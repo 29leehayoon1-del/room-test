@@ -1,5 +1,5 @@
-import {KNIGHT,knightStats,resolve} from './knight.js?v=19';
-import {FORMS,formOf,tempestStats,perks,RANGED_TIMING,splashContains} from './tempest.js?v=23';
+import {KNIGHT,knightStats,resolve} from './knight-v28.js';
+import {FORMS,formOf,tempestStats,perks,RANGED_TIMING,splashContains} from './tempest-v28.js';
 const dist=(a,b)=>Math.hypot(a.x-b.x,(a.y-b.y)*1.157);
 function closest(a,arr){let best=null,d=Infinity;for(const b of arr){if(b.hp<=0)continue;const n=dist(a,b);if(n<d||(n===d&&String(b.id)<String(best?.id))){best=b;d=n;}}return best;}
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -67,10 +67,11 @@ function airScreen(s,allies,enemies,defs){
 export function createCombat(number,formation,entries,defs,hp=500,rewardLedger={}){
  return {number,t:0,hp,enemies:entries.map(([type,maxHp],i)=>({
   id:'e'+i,type,maxHp,hp:maxHp,baseMaxHp:maxHp,x:formation.spawn[i],y:formation.spawnY?.[i]??31,postX:formation.spawn[i],postY:formation.spawnY?.[i]??31,baseX:formation.target[i],baseY:formation.y[i],next:0,attackUntil:0,pose:'idle',locked:null,claws:0,chargeUntil:0,fireUntil:0,healNext:1.5,slowUntil:0,slow:0,damage:defs[type]?.damage??0,baseDamage:defs[type]?.baseDamage??0,stealBonus:0,inheritedDamage:0,distributed:false,dashReady:false,gatherReady:20,cocoonUntil:0,deadAllies:0
- })),allies:[],kills:[],rewardLedger:{...rewardLedger},deployed:{},secretRanks:{},enemyDeaths:0,done:false};
+ })),allies:[],kills:[],rewardLedger:{...rewardLedger},deployed:{},secretRanks:{},enemyDeaths:0,effects:[],effectSeq:0,done:false};
 }
 export function addDeployment(sim,owner,cycle,plan,seat=0,coop=false){const key=owner+':'+cycle;if(sim.deployed[key]||sim.done)return;sim.deployed[key]=true;const seen=new Set();for(const original of plan||[]){const p={...original};if(!['knight','tempest'].includes(p.unitId)||!Number.isInteger(p.rank)||p.rank<1||p.rank>10||!Number.isInteger(p.level)||p.level<1||p.level>6||p.unitId==='tempest'&&p.rank<1)continue;const special=p.unitId==='tempest';if(special){if(!Number.isInteger(p.cell)||p.cell<0||p.cell>=15||p.level!==1)continue;sim.secretRanks??={};const rank=Math.max(sim.secretRanks[owner]||1,p.rank);sim.secretRanks[owner]=rank;const living=sim.allies.find(a=>a.owner===owner&&a.unitId==='tempest'&&a.hp>0);if(living&&rank>living.rank){const fraction=living.hp/living.maxHp,stats=tempestStats(rank,1,living.form);living.rank=rank;living.maxHp=stats.maxHp;living.hp=fraction*stats.maxHp;living.damage=Math.max(0,stats.damage-(living.stolenDamage||0));}if(living||p.upgradeOnly===true)continue;p.rank=rank;}else if(p.upgradeOnly)continue;if(!Number.isInteger(p.cell)||p.cell<0||p.cell>=15||seen.has(p.cell))continue;seen.add(p.cell);const form=formOf(p.form),st=p.unitId==='knight'?knightStats(p.rank,p.level):tempestStats(p.rank,p.level,form),row=Math.floor(p.cell/5),x=30+(p.cell%5)*10+(coop?(seat===0?-2.6:2.6):0),y=83+row*2+(coop?seat*0.7:0),delay=row*0.26+(coop?seat*0.18:0);sim.allies.push({id:owner+'-'+cycle+'-'+(special?'rimuru':p.cell),unitId:p.unitId,form,owner,rank:p.rank,level:p.level,hp:st.maxHp,maxHp:st.maxHp,damage:st.damage,x,y,next:sim.t+(p.unitId==='tempest'&&form==='heal'?3+delay:0),attackUntil:0,pose:'idle',flying:false,ready:sim.t+delay,attacks:0});}}
 
+function emitEffect(s,e){s.effects??=[];s.effectSeq=(s.effectSeq||0)+1;s.effects.push({...e,id:'fx'+s.effectSeq,at:s.t});if(s.effects.length>40)s.effects.splice(0,s.effects.length-40);}
 function strike(a,b,damage,sim){
  if(b.hp<=0&&b.id!=='base')return;
  damage*=frenzyMultiplier(sim.t);
@@ -90,6 +91,7 @@ function strike(a,b,damage,sim){
    if(allies.length&&b.stealBonus>0){
     const share=b.stealBonus/allies.length;
     for(const ally of allies){ally.damage=(ally.damage||0)+share;ally.inheritedDamage=(ally.inheritedDamage||0)+share;}
+    emitEffect(sim,{kind:'greed',x:b.x,y:b.y,targets:allies.map(a=>({id:a.id,x:a.x,y:a.y,amount:share}))});
    }
   }
   const reward={id:b.id,wave:sim.number,x:b.x,y:b.y};sim.kills.push(reward);sim.rewardLedger??={};sim.rewardLedger['w'+sim.number+'_'+b.id]=reward;
@@ -97,7 +99,7 @@ function strike(a,b,damage,sim){
 }
 // Deterministic, local spatial buckets prevent overlapping co-op sprites without pairwise O(n²) collision scans.
 function separate(allies,dt){const buckets=new Map(),size=4.2,offsets=new Map();for(const a of allies){const ix=Math.floor(a.x/size),iy=Math.floor(a.y/size);for(let x=ix-1;x<=ix+1;x++)for(let y=iy-1;y<=iy+1;y++)for(const b of buckets.get(x+','+y)||[]){let u=a.x-b.x,v=(a.y-b.y)*1.157,d=Math.hypot(u,v);if(d<.001){u=1;v=.2;d=1;}if(d>=3.8)continue;const n=Math.min(2.1*dt,(3.8-d)*.15),dx=u/d*n,dy=v/d*n/1.157;for(const [c,sign] of [[a,1],[b,-1]]){if(c.unitId==='tempest'&&c.form==='heal'||c.pose==='attack')continue;const q=offsets.get(c)||[0,0];q[0]+=dx*sign;q[1]+=dy*sign;offsets.set(c,q);}}const k=ix+','+iy;if(!buckets.has(k))buckets.set(k,[]);buckets.get(k).push(a);}for(const [a,[dx,dy]] of offsets){a.x=clamp(a.x+clamp(dx,-2.1*dt,2.1*dt),25,75);a.y=clamp(a.y+clamp(dy,-2.1*dt,2.1*dt),27,89);}}
-export function stepCombat(s,dt,defs,unitDamage){if(s.done)return;s.t+=dt;const t=s.t,aliveE=()=>s.enemies.filter(e=>e.hp>0),aliveA=()=>s.allies.filter(a=>a.hp>0&&a.ready<=t);
+export function stepCombat(s,dt,defs,unitDamage){if(s.done)return;s.t+=dt;const t=s.t;s.effects=(s.effects||[]).filter(f=>t-f.at<3);const aliveE=()=>s.enemies.filter(e=>e.hp>0),aliveA=()=>s.allies.filter(a=>a.hp>0&&a.ready<=t);
  const screen=airScreen(s,aliveA(),aliveE(),defs);
  for(const a of aliveA()){
   if(a.hp<=0)continue;
@@ -120,7 +122,7 @@ const d=defs[e.type];if(e.type==='summoner'){e.pose='idle';if(t>=e.healNext){e.h
 const post={x:e.postX,y:e.postY};let candidates=aliveA().filter(a=>e.type!=='guard'||dist(a,post)<=18);let target=candidates.find(a=>a.id===e.locked)||closest(e,candidates);if(!target)e.locked=null;
 const slow=e.slowUntil>t?1-e.slow:1;
 if(e.type==='guard'&&!target){e.pose=move(e,post,3.25*slow,dt)?'idle':'walk';continue;}
-if(e.type==='stormboss'&&e.cocoonUntil){e.pose='cocoon';if(t>=e.cocoonUntil){e.cocoonUntil=0;e.pose='idle';const gain=(e.maxHp||e.baseMaxHp)*(0.1*(e.deadAllies||0));if(gain>0){e.maxHp+=gain;e.hp+=gain;}}continue;}
+if(e.type==='stormboss'&&e.cocoonUntil){e.pose='cocoon';if(t>=e.cocoonUntil){e.cocoonUntil=0;e.pose='idle';const count=e.deadAllies||0,hpPct=count*10,dmgPct=count*5;const gain=e.maxHp*hpPct/100;if(gain>0){e.maxHp+=gain;e.hp+=gain;e.damage*=1+dmgPct/100;e.baseDamage*=1+dmgPct/100;}emitEffect(s,{kind:'hatch',x:e.x,y:e.y,target:e.id,hpPct,dmgPct});}continue;}
 if(e.type==='stormboss'&&t>=e.gatherReady&&t>=e.attackUntil&&!e.dashReady){e.gatherReady=t+20;e.cocoonUntil=t+10;e.attackUntil=e.cocoonUntil;e.pose='cocoon';continue;}
 if(e.type==='stormboss'&&e.dashReady&&t>=e.attackUntil){e.dashReady=false;const victim=closest(e,aliveA());if(victim){e.x=clamp(victim.x,25,75);e.y=clamp(victim.y-1.2,27,89);strike(e,victim,(e.damage||d.damage)*0.5,s);e.locked=victim.hp>0?victim.id:null;e.attackUntil=t+.35;e.pose='dash';continue;}}
 const b=target||base,goal=target||{x:e.baseX,y:e.baseY};const speed=(e.type==='warrior'?3.25*.85:e.type==='dragon'?3.8:e.type==='stormboss'?3.25*.85:3.25)*slow,range=e.type==='dragon'?10:e.type==='stormboss'?4.6:4.1;
@@ -129,9 +131,9 @@ if(t<e.attackUntil){e.pose=e.fireUntil>t?'fire':e.pose==='dash'?'dash':'attack';
 if(dist(e,goal)>(target?range:.1)){move(e,goal,speed,dt,target?range-.05:0);e.pose=e.type==='dragon'?'hover':'walk';continue;}
 e.pose='idle';if(t<e.next)continue;if(target)e.locked=target.id;
 if(e.type==='dragon'){e.aim={x:b.x,y:b.y};if(e.claws>=3){e.chargeUntil=t+3;e.pose='charge';continue;}e.claws++;for(const a of aliveA())if(Math.abs(a.x-b.x)<=6&&Math.abs(a.y-b.y)<=5.4)strike(e,a,d.damage,s);if(Math.abs(base.x-b.x)<=6&&Math.abs(base.y-b.y)<=5.4)strike(e,base,d.baseDamage,s);e.attackUntil=t+.65;e.next=t+2;}
-else{strike(e,b,target?unitDamage(e,t*1000,s.number):d.baseDamage,s);e.attackUntil=t+(e.type==='stormboss'?.65:.45);e.next=t+d.attackEvery/1000;}
+else{strike(e,b,target?unitDamage(e,t*1000,s.number):e.type==='stormboss'?e.baseDamage:d.baseDamage,s);e.attackUntil=t+(e.type==='stormboss'?.65:.45);e.next=t+d.attackEvery/1000;}
 e.pose='attack';}
  s.allies=s.allies.filter(a=>a.hp>0);separate(aliveA(),dt);if(!aliveE().length||s.hp<=0)s.done=true;
 }
 
-export function snapshot(s){return {number:s.number,t:s.t,hp:s.hp,done:s.done,enemies:s.enemies.map(({id,type,hp,maxHp,x,y,pose,attackUntil,chargeUntil,fireUntil,aim,damage,deadAllies,cocoonUntil,inheritedDamage,stealBonus})=>({id,type,hp,maxHp,x,y,pose,attackUntil,chargeUntil,fireUntil,damage,deadAllies,cocoonUntil,inheritedDamage,stealBonus,...(aim?{aim}:{})})),allies:s.allies.map(({id,owner,unitId,form,hp,maxHp,x,y,pose,attackUntil,ready,rank,level,damage,aim,teleportUntil})=>({id,owner,unitId,form,hp,maxHp,x,y,pose,attackUntil,ready,rank,level,damage,...(aim?{aim}:{}),...(teleportUntil?{teleportUntil}:{})})),kills:s.kills,rewardLedger:s.rewardLedger||{}};}
+export function snapshot(s){return {number:s.number,t:s.t,hp:s.hp,done:s.done,enemies:s.enemies.map(({id,type,hp,maxHp,x,y,pose,attackUntil,chargeUntil,fireUntil,aim,damage,deadAllies,cocoonUntil,inheritedDamage,stealBonus,baseDamage})=>({id,type,hp,maxHp,x,y,pose,attackUntil,chargeUntil,fireUntil,damage,deadAllies,cocoonUntil,inheritedDamage,stealBonus,baseDamage,...(aim?{aim}:{})})),allies:s.allies.map(({id,owner,unitId,form,hp,maxHp,x,y,pose,attackUntil,ready,rank,level,damage,aim,teleportUntil})=>({id,owner,unitId,form,hp,maxHp,x,y,pose,attackUntil,ready,rank,level,damage,...(aim?{aim}:{}),...(teleportUntil?{teleportUntil}:{})})),kills:s.kills,rewardLedger:s.rewardLedger||{},effects:s.effects||[]};}

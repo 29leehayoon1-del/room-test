@@ -5,7 +5,7 @@ export const FORMS=Object.freeze({
 });
 export const TEMPEST=Object.freeze({id:'tempest',name:'Rimuru',rarity:'secret',icon:'assets/units/rimuru-secret.webp',ascensionOnly:true});
 export const formOf=f=>Object.hasOwn(FORMS,f)?f:'assassin';
-const levels=[0,1,1.8,2.35,2.85,3.3,3.7];
+const levels=[0,1,1.1,1.2,1.3,1.4,1.5];
 export function tempestStats(rank,level,form){const f=FORMS[formOf(form)];const k=Math.pow(1.8,Math.max(0,Math.min(9,rank-1)))*levels[Math.max(1,Math.min(6,level))];return {maxHp:Math.round(f.hp*k),damage:f.damage*k};}
 export function perks(rank){return {teleportEvery:rank>=6?2:3,splash:rank>=6?.8:.5,slow:rank>=6?.15:.1,heal:rank>=6?.07:.05};}
 export const RANGED_TIMING=Object.freeze({charge:0.36,impact:0.85,end:1.65});

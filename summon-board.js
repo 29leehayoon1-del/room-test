@@ -1,5 +1,5 @@
-import {TEMPEST,formIcon,formOf} from './tempest.js?v=23';
-import {KNIGHT} from './knight.js?v=19';
+import {TEMPEST,formIcon,formOf} from './tempest-v28.js';
+import {KNIGHT} from './knight-v28.js';
 export const COLS=5, ROWS=3, MAX_RANK=10, MAX_LEVEL=6, DEPLOY_MS=15000;
 export const RARITIES=Object.freeze([{id:'rare',label:'Rare',weight:60},{id:'epic',label:'Epic',weight:30},{id:'legendary',label:'Legendary',weight:10}]);
 export const TEST_POOL=Object.freeze(RARITIES.map(r=>Object.freeze({id:'test-'+r.id,name:r.label+' seal',rarity:r.id,icon:'assets/currency-crystal.webp',test:true})));
