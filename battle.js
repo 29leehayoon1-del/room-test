@@ -1,6 +1,6 @@
-import {KNIGHT,knightPath,resolve} from './knight.js?v=16';
-import {createCombat,addDeployment,stepCombat,snapshot} from './combat.js?v=16';
-import {createSummonBoard} from './summon-board.js?v=16';
+import {KNIGHT,knightPath,resolve} from './knight.js?v=17';
+import {createCombat,addDeployment,stepCombat,snapshot} from './combat.js?v=17';
+import {createSummonBoard} from './summon-board.js?v=17';
 export const MONSTERS=Object.freeze({
  dragon:Object.freeze({id:'dragon',name:'Dreadwing Dragon',hp:300,damage:12,fireDamage:45,baseDamage:3,fireBaseDamage:10,attackEvery:2000,walkMs:13500,footprint:3,flying:true,ability:{name:'Inferno',description:'Flying: only flying units can target it. Claw hits a 2 × 2 area (4 tiles) for 12 damage per unit. After three claws, charges for 3 seconds and breathes fire over 4 × 2 tiles for 45 damage per unit. Claw deals 3 damage to the crystal; fire deals 10.'},frames:{idle:[0,1,2,3,2,1],walk:[0,1,2,3,2,1],attack:[4,5,6,7,8],charge:[8,9,10,11],fire:[12,13,14,15]}}),
  summoner:Object.freeze({id:'goblin-summoner',name:'Goblin Dragonkeeper',hp:30,damage:0,baseDamage:0,attackEvery:1000,walkMs:0,footprint:1,stationary:true,ability:{name:'Dragon Bond',description:'Remains in the rear. While alive, restores 10 HP to the dragon every 1.5 seconds, up to its maximum HP.'},frames:{idle:[0,0,1,0,3],walk:[0],attack:[2,3]}}),
@@ -44,6 +44,33 @@ export function matchState(now,m){let base=500,number=1,startAt=m.startAt,votes=
  return {...waveState(now,startAt,votes,m.players,number,base),number,startAt,votes};
 }
 const $=id=>document.getElementById(id), path=(type,i)=>`assets/monsters/${MONSTERS[type].id}-${String(i).padStart(2,'0')}.webp${type==='dragon'?'?v=13':type==='warrior'&&(i===6||i===7)?'?v=11':''}`;
+// Direction convention: N, NE, E, SE, S, SW, W, NW. Never rotate the flat character image.
+export function directionalSprite(type,dir,pose,frame,progress=0){
+ dir=Number.isInteger(dir)?((dir%8)+8)%8:(type==='knight'?0:4);
+ const key=type==='guard'?'goblin':type;
+ if(type==='knight'&&dir===1)return knightPath(frame);
+ if(type!=='knight'&&dir===4)return path(type,frame);
+ const attacking=pose==='attack'||pose==='fire'||pose==='charge'||pose==='heal';
+ const strike=attacking&&(pose==='charge'||pose==='fire'||progress>.18&&progress<.87);
+ return `assets/directional/${key}-${dir}-${strike?'attack':'idle'}.webp?v=17`;
+}
+function directArt(n,type,actor,pose,frame,time,now){
+ const dir=Number.isInteger(actor.dir)?actor.dir:(type==='knight'?0:4);
+ const len=type==='knight'?.42:type==='dragon'?(pose==='fire'?.85:.65):.45;
+ const p=pose==='charge'?1:Math.max(0,Math.min(1,1-((actor.attackUntil||0)-time)/len));
+ const url=directionalSprite(type,dir,pose,frame,p);if(n.last!==url){n.last=url;n.img.src=url;}
+ // Motion on the sprite only, keeping its HP bar and ground coordinate stable.
+ const custom=type==='knight'?dir!==1:dir!==4;
+ n.el.dataset.facing=String(dir);n.el.classList.toggle('directional',custom);
+ n.el.style.setProperty('--facing-angle',`${dir*45}deg`);
+ n.el.style.setProperty('--fx-opacity',custom&&(pose==='attack'||pose==='fire')?String(Math.max(0,Math.sin(Math.PI*p))):'0');
+ n.el.style.setProperty('--fx-x',`${Math.sin(dir*Math.PI/4)*31}%`);n.el.style.setProperty('--fx-y',`${-Math.cos(dir*Math.PI/4)*31}%`);
+ const a=dir*Math.PI/4,walk=pose==='walk',strike=pose==='attack'||pose==='fire';
+ const bump=custom&&strike?Math.sin(Math.PI*p)*3.6:0;
+ const step=custom&&walk?Math.sin(now/90)*1.1:0;
+ n.el.style.setProperty('--dx',`${Math.sin(a)*bump}%`);
+ n.el.style.setProperty('--dy',`${-Math.cos(a)*bump+step}%`);
+}
 export function createBattleController(api){
  const {db,ref,get,set,push,onValue,runTransaction,serverTimestamp,identity,query,orderByChild,equalTo}=api;
  const workspace=document.querySelector('.workspace'), arena=document.querySelector('.arena-shell'), field=$('field'), layer=$('battleLayer');
@@ -131,7 +158,7 @@ export function createBattleController(api){
   const live=host?sim:(remoteCombat?.number===number?remoteCombat:null);s.hp=live?.hp??oldHP;
   // Board ticks for both players; host resolves all combat and guest only publishes its own deployments.
   board.tick(s,m);
-  if(host&&sim&&!s.prep&&!sim.done){for(const owner of m.players){if(owner===m.self)continue;for(const [cy,plan] of Object.entries(remotePlans[owner]?.[number]||{})){const cycle=Number(cy);if(Number.isInteger(cycle)&&cycle>=1&&cycle<=Math.floor(Math.max(0,s.elapsed)/15000))addDeployment(sim,owner,cycle,Array.isArray(plan.units)?plan.units:Object.values(plan.units||{}));}}
+  if(host&&sim&&!s.prep&&!sim.done){for(const owner of m.players){if(owner===m.self)continue;for(const [cy,plan] of Object.entries(remotePlans[owner]?.[number]||{})){const cycle=Number(cy);if(Number.isInteger(cycle)&&cycle>=0&&cycle<=Math.floor(Math.max(0,s.elapsed)/15000))addDeployment(sim,owner,cycle,Array.isArray(plan.units)?plan.units:Object.values(plan.units||{}));}}
    const dt=Math.min(.25,Math.max(0,(now-lastTick)/1000));let remaining=dt;while(remaining>1e-6){const step=Math.min(.05,remaining);stepCombat(sim,step,MONSTERS,unitDamage);remaining-=step;}}
   lastTick=now;const state=host?sim:live;s.hp=state?.hp??oldHP;
   if(host&&m.kind==='coop'&&sim&&!writing&&(now-lastPublish>250||sim.done&&!finishedAt)){writing=true;lastPublish=now;set(ref(db,collections[m.roomKind]+'/'+m.id+'/combat'),snapshot(sim)).catch(e=>{$('battleNotice').textContent='Combat sync: '+e.message;}).finally(()=>{if(match===m)writing=false;});}
@@ -140,9 +167,9 @@ export function createBattleController(api){
   nodes.forEach((n,i)=>{const def=MONSTERS[n.type],e=enemies[i]||{x:form.spawn[i],y:form.spawnY?.[i]??31,hp:n.hp,maxHp:n.hp,pose:'idle',attackUntil:0},phase=i*.23,pose=s.prep?'idle':e.pose||'idle';n.current=e;n.el.hidden=e.hp<=0;n.el.style.display=e.hp<=0?'none':'';if(e.hp<=0){n.area?.replaceChildren();return;}let f=def.frames[pose==='hover'?'walk':pose]||def.frames.idle,frameNo=f[Math.floor((now/1000+phase)*(pose==='walk'?7:3))%f.length];let extra='';
    if(n.type==='dragon'){if(pose==='attack'){const q=Math.max(0,.65-(e.attackUntil-time));frameNo=[4,5,6,7,8][Math.min(4,Math.floor(q/.13))];}else if(pose==='charge'){const left=Math.max(0,e.chargeUntil-time);frameNo=left>2.25?8:left>1.5?9:left>.65?10:11;extra=' charging';n.charge.textContent='FIRE '+left.toFixed(1)+'s';}else if(pose==='fire'){frameNo=[12,13,14,15][Math.min(3,Math.floor(Math.max(0,.85-(e.fireUntil-time))/.21))];extra=' breathing-fire';}drawDragonImpact(n,{phase:pose==='attack'?'claw':pose,local:pose==='attack'?800:0});if(n.area&&e.aim){n.area.style.transform=`translate(${e.aim.x-50}%,${e.aim.y-83}%)`;}}
    else if(pose==='attack'){const q=Math.max(0,.45-(e.attackUntil-time));const ff=def.frames.attack;frameNo=ff[Math.min(ff.length-1,Math.floor(q/.45*ff.length))];}else if(n.type==='summoner'&&e.attackUntil>time){frameNo=2;extra=' healing';}
-   n.el.className='monster '+pose+(s.prep?' phantom':'')+(['warrior','dragon','summoner','guard'].includes(n.type)?' '+n.type:'')+(selected===n?' selected':'')+extra;n.el.style.left=e.x+'%';n.el.style.top=e.y+'%';n.el.style.zIndex=String(Math.floor(e.y*10)+i);n.text.textContent=Math.ceil(e.hp);n.fill.style.width=100*e.hp/e.maxHp+'%';if(frameNo!==n.last){n.last=frameNo;n.img.src=path(n.type,frameNo);}
+   n.el.className='monster '+pose+(s.prep?' phantom':'')+(['warrior','dragon','summoner','guard'].includes(n.type)?' '+n.type:'')+(selected===n?' selected':'')+extra;n.el.style.left=e.x+'%';n.el.style.top=e.y+'%';n.el.style.zIndex=String(Math.floor(e.y*10)+i);n.text.textContent=Math.ceil(e.hp);n.fill.style.width=100*e.hp/e.maxHp+'%';directArt(n,n.type,e,n.type==='summoner'&&e.attackUntil>time?'heal':pose,frameNo,time,now);
   });
-  const ids=new Set();for(const a of allies){if(!a||a.hp<=0||a.ready>time)continue;ids.add(a.id);const n=actorNode(a),pose=a.pose||'idle',buff=resolve(a.hp,a.maxHp);let frameNo=pose==='walk'?[4,5,6,7][Math.floor(now/150)%4]:pose==='attack'?[8,9,10,11,12,13][Math.min(5,Math.floor(Math.max(0,.42-(a.attackUntil-time))/.07))]:Math.floor(now/350)%4;n.el.className='monster friendly '+pose+(selectedAlly===a.id?' selected':'');n.el.style.left=a.x+'%';n.el.style.top=a.y+'%';n.el.style.zIndex=String(Math.floor(a.y*10));n.fill.style.width=100*a.hp/a.maxHp+'%';n.text.textContent=Math.ceil(a.hp);if(n.last!==frameNo){n.last=frameNo;n.img.src=knightPath(frameNo);}if(selectedAlly===a.id)showAlly(a);}
+  const ids=new Set();for(const a of allies){if(!a||a.hp<=0||a.ready>time)continue;ids.add(a.id);const n=actorNode(a),pose=a.pose||'idle',buff=resolve(a.hp,a.maxHp);let frameNo=pose==='walk'?[4,5,6,7][Math.floor(now/150)%4]:pose==='attack'?[8,9,10,11,12,13][Math.min(5,Math.floor(Math.max(0,.42-(a.attackUntil-time))/.07))]:Math.floor(now/350)%4;n.el.className='monster friendly '+pose+(selectedAlly===a.id?' selected':'');n.el.style.left=a.x+'%';n.el.style.top=a.y+'%';n.el.style.zIndex=String(Math.floor(a.y*10));n.fill.style.width=100*a.hp/a.maxHp+'%';n.text.textContent=Math.ceil(a.hp);directArt(n,'knight',a,pose,frameNo,time,now);if(selectedAlly===a.id)showAlly(a);}
   for(const [id,n] of friendlyNodes)if(!ids.has(id)){n.el.remove();friendlyNodes.delete(id);if(selectedAlly===id){selectedAlly=null;$('enemyDetails').hidden=true;}}
   for(const kill of state?.kills||[])if(kill)board.enemyKilled(number,kill.id,kill);
   if(selected){if(selected.current?.hp<=0){selected=null;$('enemyDetails').hidden=true;}else{updateDetails({...s,elapsed:time*1000});$('enemyHP').textContent=Math.ceil(selected.current?.hp??selected.hp)+' / '+selected.hp;}}
@@ -150,7 +177,7 @@ export function createBattleController(api){
   if(state?.done&&s.hp>0){if(!finishedAt)finishedAt=now;if(number===5){$('resultPanel').querySelector('h2').textContent='Victory';$('resultWave').textContent='Wave 5';$('resultPanel').hidden=false;return;}if(host&&now-finishedAt>1600&&!advancing)$('testNextWave').click();}
   frame=requestAnimationFrame(render);
  }
- for(let i=0;i<16;i++){const im=new Image();im.src=knightPath(i);}
+ for(let i=0;i<16;i++){const im=new Image();im.src=knightPath(i);}for(const type of ['goblin','warrior','knight','dragon','summoner'])for(let d=0;d<8;d++)for(const pose of ['idle','attack']){const im=new Image();im.src=`assets/directional/${type}-${d}-${pose}.webp?v=17`;}
  for(const [type,def] of Object.entries(MONSTERS))for(const i of new Set(Object.values(def.frames).flat())){const img=new Image();img.src=path(type,i);}const preload=new Image();preload.src='assets/monsters/crystal.webp?v=11';
  return {reset,leave};
 }
