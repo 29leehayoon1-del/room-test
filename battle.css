@@ -57,3 +57,5 @@
 .breathing-fire .dragon-fire{animation:flame13 1s ease-out both;}
 @keyframes flame13{0%{opacity:.2;transform:translateX(-50%) scaleY(.4)}18%{opacity:1;transform:translateX(-50%) scaleY(.9)}42%{opacity:.95;transform:translateX(-50%) scaleY(1)}72%{opacity:.5;transform:translateX(-50%) scaleY(1)}100%{opacity:0;transform:translateX(-50%) scaleY(1)}}
 @media(prefers-reduced-motion:reduce){.monster.dragon img,.dragon-area polygon,.dragon-fire{animation:none!important}}
+.monster.friendly{width:10.5%;filter:none}.monster.friendly .monster-hp{left:50%;width:55%;background:#162f47}.monster.friendly .monster-hp i{background:#70d9ff}.monster.friendly img{animation:none!important}.monster.friendly.hit img{filter:brightness(1.3)}.monster.friendly.selected{filter:drop-shadow(0 0 3px #b5ddff)}.monster.friendly .monster-hp b{color:#dcfaff}
+.remote-combat .monster{transition:left .23s linear,top .23s linear}

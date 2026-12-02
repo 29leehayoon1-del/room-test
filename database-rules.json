@@ -166,7 +166,7 @@
         "$other": {
           ".validate": false
         },
-        ".read": "auth != null && root.child('profiles').child(auth.uid).exists()",
+        ".read": "auth != null && root.child('profiles').child(auth.uid).exists() && (!data.exists() || data.child('state').val() === 'waiting' || data.child('host').val() === auth.uid || data.child('guest').val() === auth.uid)",
         "roomName": {
           ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 32"
         },
@@ -236,6 +236,20 @@
             },
             "$other": {
               ".validate": false
+            }
+          }
+        },
+        "combat": {
+          ".write": "auth != null && data.parent().child('state').val() === 'active' && data.parent().child('host').val() === auth.uid",
+          ".validate": "newData.hasChildren(['number','t','hp','done']) && newData.child('number').isNumber() && newData.child('number').val() >= 1 && newData.child('number').val() <= 5 && newData.child('hp').isNumber() && newData.child('hp').val() >= 0 && newData.child('hp').val() <= 500"
+        },
+        "deployments": {
+          "$uid": {
+            "$wave": {
+              "$cycle": {
+                ".write": "auth != null && auth.uid === $uid && data.parent().parent().parent().parent().child('state').val() === 'active' && (data.parent().parent().parent().parent().child('host').val() === auth.uid || data.parent().parent().parent().parent().child('guest').val() === auth.uid) && !data.exists()",
+                ".validate": "newData.hasChildren(['at']) && newData.child('at').isNumber()"
+              }
             }
           }
         }
@@ -275,7 +289,7 @@
         "$other": {
           ".validate": false
         },
-        ".read": "auth != null && root.child('profiles').child(auth.uid).exists()",
+        ".read": "auth != null && root.child('profiles').child(auth.uid).exists() && (!data.exists() || data.child('state').val() === 'waiting' || data.child('host').val() === auth.uid || data.child('guest').val() === auth.uid)",
         "roomName": {
           ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 32"
         },
@@ -345,6 +359,20 @@
             },
             "$other": {
               ".validate": false
+            }
+          }
+        },
+        "combat": {
+          ".write": "auth != null && data.parent().child('state').val() === 'active' && data.parent().child('host').val() === auth.uid",
+          ".validate": "newData.hasChildren(['number','t','hp','done']) && newData.child('number').isNumber() && newData.child('number').val() >= 1 && newData.child('number').val() <= 5 && newData.child('hp').isNumber() && newData.child('hp').val() >= 0 && newData.child('hp').val() <= 500"
+        },
+        "deployments": {
+          "$uid": {
+            "$wave": {
+              "$cycle": {
+                ".write": "auth != null && auth.uid === $uid && data.parent().parent().parent().parent().child('state').val() === 'active' && (data.parent().parent().parent().parent().child('host').val() === auth.uid || data.parent().parent().parent().parent().child('guest').val() === auth.uid) && !data.exists()",
+                ".validate": "newData.hasChildren(['at']) && newData.child('at').isNumber()"
+              }
             }
           }
         }
