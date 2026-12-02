@@ -1,4 +1,4 @@
-import {KNIGHT} from './knight.js?v=17';
+import {KNIGHT} from './knight.js?v=18';
 // Summoning run state. Kept independent of the arena render and account progress.
 export const COLS=5, ROWS=3, MAX_RANK=10, MAX_LEVEL=6, DEPLOY_MS=15000;
 export const RARITIES=Object.freeze([{id:'rare',label:'Rare',weight:60},{id:'epic',label:'Epic',weight:30},{id:'legendary',label:'Legendary',weight:10}]);
