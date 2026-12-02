@@ -195,7 +195,7 @@
             },
             "votes": {
               "$uid": {
-                ".write": "auth != null && root.child('profiles').child(auth.uid).exists() && auth.uid === $uid && (data.parent().parent().parent().parent().child('host').val() === auth.uid || data.parent().parent().parent().parent().child('guest').val() === auth.uid) && data.parent().parent().parent().parent().child('state').val() === 'active' && data.parent().parent().child('startAt').isNumber() && now >= data.parent().parent().child('startAt').val() && now <= data.parent().parent().child('startAt').val() + 30000 && !data.exists() && newData.val() === now",
+                ".write": "auth != null && root.child('profiles').child(auth.uid).exists() && auth.uid === $uid && (data.parent().parent().parent().parent().child('host').val() === auth.uid || data.parent().parent().parent().parent().child('guest').val() === auth.uid) && data.parent().parent().parent().parent().child('state').val() === 'active' && data.parent().parent().child('startAt').isNumber() && now >= data.parent().parent().child('startAt').val() && now <= data.parent().parent().child('startAt').val() + 30000 && !data.exists() && newData.val() === now && !data.parent().parent().parent().parent().child('testWaves/4/startAt').exists()",
                 ".validate": "newData.isNumber()"
               }
             },
@@ -205,6 +205,38 @@
           },
           "$other": {
             ".validate": false
+          },
+          "4": {
+            ".validate": "newData.hasChildren(['startAt'])",
+            "startAt": {
+              ".write": "auth != null && root.child('profiles').child(auth.uid).exists() && auth.uid === data.parent().parent().parent().child('host').val() && data.parent().parent().parent().child('state').val() === 'active' && !data.exists() && newData.val() === now && data.parent().parent().parent().child('testWaves/3/startAt').isNumber()",
+              ".validate": "newData.isNumber()"
+            },
+            "votes": {
+              "$uid": {
+                ".write": "auth != null && root.child('profiles').child(auth.uid).exists() && auth.uid === $uid && (data.parent().parent().parent().parent().child('host').val() === auth.uid || data.parent().parent().parent().parent().child('guest').val() === auth.uid) && data.parent().parent().parent().parent().child('state').val() === 'active' && data.parent().parent().child('startAt').isNumber() && now >= data.parent().parent().child('startAt').val() && now <= data.parent().parent().child('startAt').val() + 30000 && !data.exists() && newData.val() === now && !data.parent().parent().parent().parent().child('testWaves/5/startAt').exists()",
+                ".validate": "newData.isNumber()"
+              }
+            },
+            "$other": {
+              ".validate": false
+            }
+          },
+          "5": {
+            ".validate": "newData.hasChildren(['startAt'])",
+            "startAt": {
+              ".write": "auth != null && root.child('profiles').child(auth.uid).exists() && auth.uid === data.parent().parent().parent().child('host').val() && data.parent().parent().parent().child('state').val() === 'active' && !data.exists() && newData.val() === now && data.parent().parent().parent().child('testWaves/4/startAt').isNumber()",
+              ".validate": "newData.isNumber()"
+            },
+            "votes": {
+              "$uid": {
+                ".write": "auth != null && root.child('profiles').child(auth.uid).exists() && auth.uid === $uid && (data.parent().parent().parent().parent().child('host').val() === auth.uid || data.parent().parent().parent().parent().child('guest').val() === auth.uid) && data.parent().parent().parent().parent().child('state').val() === 'active' && data.parent().parent().child('startAt').isNumber() && now >= data.parent().parent().child('startAt').val() && now <= data.parent().parent().child('startAt').val() + 30000 && !data.exists() && newData.val() === now",
+                ".validate": "newData.isNumber()"
+              }
+            },
+            "$other": {
+              ".validate": false
+            }
           }
         }
       }
@@ -272,7 +304,7 @@
             },
             "votes": {
               "$uid": {
-                ".write": "auth != null && root.child('profiles').child(auth.uid).exists() && auth.uid === $uid && (data.parent().parent().parent().parent().child('host').val() === auth.uid || data.parent().parent().parent().parent().child('guest').val() === auth.uid) && data.parent().parent().parent().parent().child('state').val() === 'active' && data.parent().parent().child('startAt').isNumber() && now >= data.parent().parent().child('startAt').val() && now <= data.parent().parent().child('startAt').val() + 30000 && !data.exists() && newData.val() === now",
+                ".write": "auth != null && root.child('profiles').child(auth.uid).exists() && auth.uid === $uid && (data.parent().parent().parent().parent().child('host').val() === auth.uid || data.parent().parent().parent().parent().child('guest').val() === auth.uid) && data.parent().parent().parent().parent().child('state').val() === 'active' && data.parent().parent().child('startAt').isNumber() && now >= data.parent().parent().child('startAt').val() && now <= data.parent().parent().child('startAt').val() + 30000 && !data.exists() && newData.val() === now && !data.parent().parent().parent().parent().child('testWaves/4/startAt').exists()",
                 ".validate": "newData.isNumber()"
               }
             },
@@ -282,6 +314,38 @@
           },
           "$other": {
             ".validate": false
+          },
+          "4": {
+            ".validate": "newData.hasChildren(['startAt'])",
+            "startAt": {
+              ".write": "auth != null && root.child('profiles').child(auth.uid).exists() && auth.uid === data.parent().parent().parent().child('host').val() && data.parent().parent().parent().child('state').val() === 'active' && !data.exists() && newData.val() === now && data.parent().parent().parent().child('testWaves/3/startAt').isNumber()",
+              ".validate": "newData.isNumber()"
+            },
+            "votes": {
+              "$uid": {
+                ".write": "auth != null && root.child('profiles').child(auth.uid).exists() && auth.uid === $uid && (data.parent().parent().parent().parent().child('host').val() === auth.uid || data.parent().parent().parent().parent().child('guest').val() === auth.uid) && data.parent().parent().parent().parent().child('state').val() === 'active' && data.parent().parent().child('startAt').isNumber() && now >= data.parent().parent().child('startAt').val() && now <= data.parent().parent().child('startAt').val() + 30000 && !data.exists() && newData.val() === now && !data.parent().parent().parent().parent().child('testWaves/5/startAt').exists()",
+                ".validate": "newData.isNumber()"
+              }
+            },
+            "$other": {
+              ".validate": false
+            }
+          },
+          "5": {
+            ".validate": "newData.hasChildren(['startAt'])",
+            "startAt": {
+              ".write": "auth != null && root.child('profiles').child(auth.uid).exists() && auth.uid === data.parent().parent().parent().child('host').val() && data.parent().parent().parent().child('state').val() === 'active' && !data.exists() && newData.val() === now && data.parent().parent().parent().child('testWaves/4/startAt').isNumber()",
+              ".validate": "newData.isNumber()"
+            },
+            "votes": {
+              "$uid": {
+                ".write": "auth != null && root.child('profiles').child(auth.uid).exists() && auth.uid === $uid && (data.parent().parent().parent().parent().child('host').val() === auth.uid || data.parent().parent().parent().parent().child('guest').val() === auth.uid) && data.parent().parent().parent().parent().child('state').val() === 'active' && data.parent().parent().child('startAt').isNumber() && now >= data.parent().parent().child('startAt').val() && now <= data.parent().parent().child('startAt').val() + 30000 && !data.exists() && newData.val() === now",
+                ".validate": "newData.isNumber()"
+              }
+            },
+            "$other": {
+              ".validate": false
+            }
           }
         }
       }

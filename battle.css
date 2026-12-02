@@ -22,3 +22,18 @@
 .crystal img{object-fit:contain;filter:none;animation:crystalGroundGlow 2.4s ease-in-out infinite alternate;}
 .crystal:before{inset:8% 20% 23%;background:radial-gradient(ellipse,#62e7ff55 0%,#40c6ff20 40%,transparent 72%);}
 @keyframes crystalGroundGlow{from{filter:brightness(1)}to{filter:brightness(1.08)}}
+
+/* Wave 5: airborne boss and rear guard formation. */
+.monster.dragon{width:23.37%;isolation:isolate;filter:none;transform:translate(-50%,-94%);}
+.monster.dragon img{position:relative;z-index:1;transform:translateY(-12%);animation:dragonHover 1.6s ease-in-out infinite alternate;}
+.monster.dragon:before{content:'';position:absolute;left:23%;right:23%;bottom:4%;height:12%;border-radius:50%;background:#10140d65;filter:blur(3px);z-index:0;}
+.monster.dragon .monster-hp{left:50%;width:58%;height:5px;top:-9%;z-index:5;background:#33232b;}.monster.dragon .monster-hp i{background:#ef8261;}
+.monster.summoner .monster-hp{left:50%;}.monster.summoner .monster-hp i{background:#f1ce71;}
+.monster.summoner.healing img{filter:drop-shadow(0 0 5px #ffe99a);}
+.monster.dragon.selected img,.monster.dragon:focus-visible img{filter:drop-shadow(0 0 4px #f7df83);}
+@keyframes dragonHover{from{transform:translateY(-10%)}to{transform:translateY(-17%)}}
+.dragon-charge{display:none;position:absolute;top:-24%;left:50%;transform:translateX(-50%);font-size:clamp(8px,1.15vw,13px);font-weight:800;color:#ffe8a4;white-space:nowrap;text-shadow:0 1px 3px #000;z-index:6;}
+.charging .dragon-charge{display:block;}.monster.dragon.charging img{filter:drop-shadow(0 0 8px #ff8c35);}
+.dragon-fire{display:none;position:absolute;left:50%;top:69%;width:62%;height:95%;transform:translateX(-50%);z-index:2;pointer-events:none;clip-path:polygon(46% 0%,54% 0%,100% 100%,0% 100%);background:radial-gradient(ellipse at 50% 8%,#fffce3 0%,#ffef91 13%,#ffc54e 32%,#f87522d9 60%,#d63a0b00 85%);filter:drop-shadow(0 0 9px #ff9a34);}
+.breathing-fire .dragon-fire{display:block;animation:dragonFlame .45s ease-out both;}@keyframes dragonFlame{0%{opacity:.95;transform:translateX(-50%) scaleY(.65)}35%{opacity:1;transform:translateX(-50%) scaleY(1)}100%{opacity:.25;transform:translateX(-50%) scaleY(1)}}
+@media(prefers-reduced-motion:reduce){.monster.dragon img,.dragon-fire{animation:none}}
