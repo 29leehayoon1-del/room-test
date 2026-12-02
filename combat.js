@@ -5,6 +5,64 @@ function closest(a,arr){let best=null,d=Infinity;for(const b of arr){if(b.hp<=0)
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function move(a,b,speed,dt,range=0){let d=dist(a,b);if(d<=range)return true;let k=Math.min(1,(d-range)/d,speed*dt/d);a.x=clamp(a.x+(b.x-a.x)*k,25,75);a.y=clamp(a.y+(b.y-a.y)*k,27,89);return dist(a,b)<=range+.02;}
 const base={id:'base',x:50,y:87,flying:false};
+// Frenzy is per wave, starts when combat (not preparation) reaches 60 seconds.
+export function frenzyMultiplier(seconds){
+ if(!Number.isFinite(seconds)||seconds<60-1e-8)return 1;
+ return (20+Math.floor((Math.max(60,seconds)-60+1e-8)/10))/10;
+}
+const meleeGround=a=>!a.flying&&(a.unitId==='knight'||a.unitId==='tempest'&&formOf(a.form)==='assassin');
+const byId=(a,b)=>String(a.id).localeCompare(String(b.id));
+const inside=p=>p.x>=25&&p.x<=75&&p.y>=27&&p.y<=89;
+// Elliptical in percentage coordinates, circular in the arena's projected pixel plane.
+// A 20-unit minimum ring radius exceeds both the dragon fire splash and the 3x3 spell footprint.
+export function airScreenSlots(units,air){
+ const result=new Map();if(!units.length||!air)return result;
+ const ordered=[...units].sort((a,b)=>Number(b.unitId==='knight')-Number(a.unitId==='knight')||b.hp-a.hp||byId(a,b));
+ const decoys=Math.min(3,Math.max(1,Math.floor(ordered.length/4)));
+ const inner=[{x:0,y:2.1},{x:-3.9,y:0},{x:3.9,y:0}];
+ for(let i=0;i<decoys;i++){
+  const p=inner[i];result.set(ordered[i].id,{x:clamp(air.x+p.x,25,75),y:clamp(air.y+p.y,27,89),role:'stall'});
+ }
+ const outer=ordered.slice(decoys).sort(byId),chosen=[];
+ const pool=[];for(const radius of [20,26,32,38,44])for(let k=0;k<32;k++){
+  const angle=Math.PI/2+k*Math.PI/16;
+  const p={x:air.x+radius*Math.cos(angle),y:air.y+radius*Math.sin(angle)/1.157,radius,angle};
+  if(inside(p))pool.push(p);
+ }
+ // Spread the first ring evenly, then use wider rings only if required.
+ for(let i=0;i<outer.length;i++){
+  const available=pool.filter(p=>chosen.every(q=>dist(p,q)>=5.6));
+  if(!available.length)break;
+  const radius=Math.min(...available.map(p=>p.radius));
+  const candidates=available.filter(p=>p.radius===radius);
+  const score=p=>chosen.length?Math.min(...chosen.map(q=>dist(p,q))):p.y;
+  const p=candidates.reduce((best,q)=>score(q)>score(best)?q:best);
+  chosen.push(p);pool.splice(pool.indexOf(p),1);
+ }
+ // Assign the nearest available position to each remaining actor, not a shared destination.
+ for(const a of outer){
+  if(!chosen.length)break;
+  const p=chosen.reduce((best,q)=>dist(a,q)<dist(a,best)?q:best);
+  chosen.splice(chosen.indexOf(p),1);result.set(a.id,{x:p.x,y:p.y,role:'screen'});
+ }
+ return result;
+}
+function airScreen(s,allies,enemies,defs){
+ // Melee units resume normal targeting immediately if a ground enemy is alive.
+ if(enemies.some(e=>!defs[e.type].flying)){s.airScreen=null;return new Map();}
+ const air=enemies.filter(e=>defs[e.type].flying).sort(byId);
+ const melee=allies.filter(meleeGround).sort(byId);
+ if(!air.length||!melee.length){s.airScreen=null;return new Map();}
+ const key=melee.map(a=>a.id).join('|')+';'+air.map(e=>e.id).join('|');
+ const old=s.airScreen;
+ if(old&&old.key===key&&air.every((e,i)=>dist(e,old.centers[i])<1.5))return old.slots;
+ const slots=new Map();for(const target of air){
+  const group=melee.filter(a=>closest(a,air)?.id===target.id);
+  for(const [id,p] of airScreenSlots(group,target))slots.set(id,p);
+ }
+ s.airScreen={key,centers:air.map(({x,y})=>({x,y})),slots};return slots;
+}
+
 
 export function createCombat(number,formation,entries,defs,hp=500,rewardLedger={}){
  return {number,t:0,hp,enemies:entries.map(([type,maxHp],i)=>({
@@ -15,6 +73,7 @@ export function addDeployment(sim,owner,cycle,plan,seat=0,coop=false){const key=
 
 function strike(a,b,damage,sim){
  if(b.hp<=0&&b.id!=='base')return;
+ damage*=frenzyMultiplier(sim.t);
  if(b.id==='base'){sim.hp=Math.max(0,sim.hp-damage);return;}
  if(b.type==='stormboss'&&b.cocoonUntil>sim.t)return;
  const old=b.hp;
@@ -39,6 +98,7 @@ function strike(a,b,damage,sim){
 // Deterministic, local spatial buckets prevent overlapping co-op sprites without pairwise O(n²) collision scans.
 function separate(allies,dt){const buckets=new Map(),size=4.2,offsets=new Map();for(const a of allies){const ix=Math.floor(a.x/size),iy=Math.floor(a.y/size);for(let x=ix-1;x<=ix+1;x++)for(let y=iy-1;y<=iy+1;y++)for(const b of buckets.get(x+','+y)||[]){let u=a.x-b.x,v=(a.y-b.y)*1.157,d=Math.hypot(u,v);if(d<.001){u=1;v=.2;d=1;}if(d>=3.8)continue;const n=Math.min(2.1*dt,(3.8-d)*.15),dx=u/d*n,dy=v/d*n/1.157;for(const [c,sign] of [[a,1],[b,-1]]){if(c.unitId==='tempest'&&c.form==='heal'||c.pose==='attack')continue;const q=offsets.get(c)||[0,0];q[0]+=dx*sign;q[1]+=dy*sign;offsets.set(c,q);}}const k=ix+','+iy;if(!buckets.has(k))buckets.set(k,[]);buckets.get(k).push(a);}for(const [a,[dx,dy]] of offsets){a.x=clamp(a.x+clamp(dx,-2.1*dt,2.1*dt),25,75);a.y=clamp(a.y+clamp(dy,-2.1*dt,2.1*dt),27,89);}}
 export function stepCombat(s,dt,defs,unitDamage){if(s.done)return;s.t+=dt;const t=s.t,aliveE=()=>s.enemies.filter(e=>e.hp>0),aliveA=()=>s.allies.filter(a=>a.hp>0&&a.ready<=t);
+ const screen=airScreen(s,aliveA(),aliveE(),defs);
  for(const a of aliveA()){
   if(a.hp<=0)continue;
   const special=a.unitId==='tempest',form=formOf(a.form),f=FORMS[form],p=perks(a.rank),sameOwnerTempests=s.allies.filter(u=>u.hp>0&&u.unitId==='tempest'&&u.owner===a.owner),eligible=aliveE().filter(e=>special&&form==='ranged'||!defs[e.type].flying);let e=special&&form!=='heal'?(eligible.find(b=>b.id===a.targetId)||closest(a,eligible)):closest(a,eligible);
@@ -46,7 +106,7 @@ export function stepCombat(s,dt,defs,unitDamage){if(s.done)return;s.t+=dt;const 
   if(special&&sameOwnerTempests.length>1){a.pose='idle';continue;}if(special&&form==='heal'){a.pose=t<a.attackUntil?'attack':'idle';if(t>=a.next){for(const ally of aliveA())ally.hp=Math.min(ally.maxHp,ally.hp+ally.maxHp*p.heal);for(const enemy of aliveE()){enemy.slow=Math.max(enemy.slowUntil>t?enemy.slow:0,p.slow);enemy.slowUntil=t+2;}a.next=t+3;a.attackUntil=t+.65;a.pose='attack';}continue;}
   if(a.pending?.ranged){const tracking=aliveE().find(e=>e.id===a.pending.id);if(tracking)a.aim={x:tracking.x,y:tracking.y,flying:!!defs[tracking.type].flying};}
   if(t<a.attackUntil||a.pending){a.pose=t<a.attackUntil?'attack':'idle';if(a.pending&&t>=a.pending.at){const victim=aliveE().find(e=>e.id===a.pending.id);if(victim&&(a.pending.ranged||dist(a,victim)<=5.2)){if(a.pending.ranged)a.aim={x:victim.x,y:victim.y,flying:!!defs[victim.type].flying};strike(a,victim,a.pending.damage,s);if(a.pending.ranged)for(const other of aliveE())if(other!==victim&&splashContains(victim,other))strike(a,other,a.pending.damage*p.splash,s);}a.pending=null;}continue;}
-  if(!e){a.pose='idle';continue;}
+  if(!e){const slot=screen.get(a.id);if(slot){const speed=special?f.speed:KNIGHT.speed;a.pose=move(a,slot,speed,dt,.25)?'idle':'walk';}else a.pose='idle';continue;}
   const range=special?f.range:4.2,speed=special?f.speed:KNIGHT.speed,d=dist(a,e);
   if(special&&form==='ranged'&&!a.engaged&&d<range-3){const vx=a.x-e.x,vy=a.y-e.y,k=speed*dt/Math.max(.01,d);const x=clamp(a.x+vx*k,25,75),y=clamp(a.y+vy*k,27,89);if(Math.hypot(x-a.x,y-a.y)>.001){a.x=x;a.y=y;a.pose='walk';continue;}}
   if(d>range){move(a,e,speed,dt,range-.1);a.pose='walk';continue;}
