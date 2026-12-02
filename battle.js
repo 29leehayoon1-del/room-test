@@ -1,10 +1,10 @@
 export const MONSTERS=Object.freeze({
  goblin:Object.freeze({id:'goblin',name:'Goblin',hp:10,damage:1,baseDamage:1,attackEvery:1500,walkMs:16000,footprint:1,frames:{idle:[0,1,2,1,0,3],walk:[4,5,6,7],attack:[8,9,10,0]}}),
- warrior:Object.freeze({id:'goblin-warrior',name:'Goblin Warrior',hp:50,damage:2,baseDamage:1,attackEvery:1500,walkMs:18000,footprint:2,ability:{name:'Bloodlust',description:'Every second alive, damage to units is multiplied by 1.01. Compounds indefinitely; base damage stays at 1.'},frames:{idle:[0,1,2,3,1,0],walk:[4,5,6,7],attack:[8,9,10,11,0]}})
+ warrior:Object.freeze({id:'goblin-warrior',name:'Goblin Warrior',hp:50,damage:2,baseDamage:1,attackEvery:1500,walkMs:16000*52/(0.85*Math.hypot(54,5*1166/1349)),footprint:2,ability:{name:'Bloodlust',description:'Every second alive, damage to units is multiplied by 1.01. Compounds indefinitely; base damage stays at 1.'},frames:{idle:[0,1,2,3,1,0],walk:[4,5,6,7],attack:[8,9,10,11,0]}})
 });
 const WAVE={prepMs:30000,baseMax:500};
 export const WAVES=Object.freeze({1:[['goblin',10],['goblin',10],['goblin',10]],2:Array.from({length:5},()=>['goblin',15]),3:[['goblin',30],['warrior',50],['goblin',30]]});
-const formations={1:{spawn:[35,50,65],target:[40.5,50,59.5],y:[85,79.5,85]},2:{spawn:[30,40,50,60,70],target:[34,42,50,58,66],y:[85,80,78,80,85]},3:{spawn:[32,50,68],target:[37,50,63],y:[85,78,85]}};
+const formations={1:{spawn:[35,50,65],target:[40.5,50,59.5],y:[85,79.5,85]},2:{spawn:[30,40,50,60,70],target:[34,42,50,58,66],y:[85,80,78,80,85]},3:{spawn:[32,50,68],target:[37,50,63],y:[85,83,85]}};
 export function unitDamage(type,aliveMs){const def=MONSTERS[type];return def.damage*(def.ability?Math.pow(1.01,Math.max(0,Math.floor(aliveMs/1000))):1);}
 export function waveState(now,startAt,votes,players,number=1,baseMax=500){
  const valid=players.map(uid=>votes?.[uid]).filter(v=>typeof v==='number'&&v>=startAt&&v<=startAt+WAVE.prepMs);
@@ -18,7 +18,7 @@ export function matchState(now,m){let base=500,number=1,startAt=m.startAt,votes=
  for(let n=2;n<=3;n++){const next=m.testWaves?.[n];if(!next||typeof next.startAt!=='number'||next.startAt<startAt||next.startAt>now)break;const previous=waveState(next.startAt,startAt,votes,m.players,number,base);if(previous.hp<=0)break;base=previous.hp;number=n;startAt=next.startAt;votes=next.votes||{};}
  return {...waveState(now,startAt,votes,m.players,number,base),number,startAt,votes};
 }
-const $=id=>document.getElementById(id), path=(type,i)=>`assets/monsters/${MONSTERS[type].id}-${String(i).padStart(2,'0')}.webp`;
+const $=id=>document.getElementById(id), path=(type,i)=>`assets/monsters/${MONSTERS[type].id}-${String(i).padStart(2,'0')}.webp${type==='warrior'&&(i===6||i===7)?'?v=11':''}`;
 export function createBattleController(api){
  const {db,ref,get,set,push,onValue,runTransaction,serverTimestamp,identity,query,orderByChild,equalTo}=api;
  const workspace=document.querySelector('.workspace'), arena=document.querySelector('.arena-shell'), field=$('field'), layer=$('battleLayer');
@@ -45,7 +45,7 @@ export function createBattleController(api){
   clearTimers();status='playing';match=data;pendingId=null;pendingUid=null;pendingKind=null;pendingName=null;setBusy(false);workspace.classList.remove('browsing');workspace.classList.add('playing');arena.hidden=false;$('queuePanel').hidden=true;lockLobby();$('matchKind').textContent=data.kind==='solo'?'SOLO':'CO-OP';
   $('playerRight').textContent=label(data.selfName);$('playerRight').hidden=false;$('playerLeft').textContent=label(data.otherName||'');$('playerLeft').hidden=data.kind==='solo';
   layer.replaceChildren();nodes=[];oldHP=500;currentWave=0;selected=null;advancing=false;$('enemyDetails').hidden=true;voted=Boolean(data.votes?.[data.self]);voting=false;
-  const crystal=document.createElement('div');crystal.className='crystal';crystal.id='crystal';const ci=new Image();ci.src='assets/monsters/crystal.webp';ci.alt='';ci.draggable=false;crystal.append(ci);layer.append(crystal);
+  const crystal=document.createElement('div');crystal.className='crystal';crystal.id='crystal';const ci=new Image();ci.src='assets/monsters/crystal.webp?v=11';ci.alt='';ci.draggable=false;crystal.append(ci);layer.append(crystal);
   $('baseHP').textContent='500 / 500';$('baseFill').style.width='100%';$('prepPanel').hidden=false;$('resultPanel').hidden=true;$('waveBanner').hidden=true;
   if(data.id)stopRoom=onValue(matchRef(data.id,data.roomKind),s=>{if(status!=='playing'||match?.id!==data.id)return;const r=s.val();if(!r)return;if(typeof r.startAt==='number')match.startAt=r.startAt;match.votes=r.votes||{};match.testWaves=r.testWaves||{};},e=>{console.warn('Match sync:',e.message);});
   frame=requestAnimationFrame(render);
@@ -81,13 +81,13 @@ export function createBattleController(api){
  function render(){if(status!=='playing'||!match)return;const m=match,now=serverNow(),s=matchState(now,m),number=s.number,form=formations[number];if(currentWave!==number){rebuild(number);$('battleNotice').textContent='';}
   voted=Boolean(s.votes[m.self]);$('prepPanel').hidden=!s.prep;$('prepTime').textContent=String(s.remaining);$('skipPrep').disabled=voting||voted||!s.prep;$('skipPrep').textContent=voted?'Voted to skip':'Skip prep';$('voteNote').textContent=m.kind==='coop'?`${s.validVotes} / 2 players voted`:'Start when ready';$('waveBanner').hidden=!(s.elapsed>=0&&s.elapsed<2100);$('baseHP').textContent=`${s.hp} / ${WAVE.baseMax}`;$('baseFill').style.width=(100*s.hp/WAVE.baseMax)+'%';$('testNextWave').hidden=number>=3||m.kind==='coop'&&m.self!==m.players[0];$('testNextWave').disabled=advancing||s.hp<=0;$('testNextWave').textContent='Test wave '+(number+1);if(s.hp<oldHP){const crystal=$('crystal');crystal.classList.remove('hit');void crystal.offsetWidth;crystal.classList.add('hit');}oldHP=s.hp;
   nodes.forEach((n,i)=>{const def=MONSTERS[n.type],elapsed=Math.max(0,s.elapsed),walk=def.walkMs,t=Math.min(1,elapsed/walk),phase=i*.23;let pose,frameNo,x,y;
-   if(s.prep){pose='idle';const f=def.frames.idle;frameNo=f[Math.floor((now/1000+phase)*2)%f.length];x=form.spawn[i];y=n.type==='warrior'?36:31;}
-   else if(elapsed<walk){pose='walk';const f=def.frames.walk;frameNo=f[Math.floor((elapsed/1000+phase)*7)%f.length];x=form.spawn[i]+(form.target[i]-form.spawn[i])*t;const startY=n.type==='warrior'?36:31;y=startY+(form.y[i]-startY)*t;}
+   if(s.prep){pose='idle';const f=def.frames.idle;frameNo=f[Math.floor((now/1000+phase)*2)%f.length];x=form.spawn[i];y=31;}
+   else if(elapsed<walk){pose='walk';const f=def.frames.walk;frameNo=f[Math.floor((elapsed/1000+phase)*7*(n.type==='warrior'?.85:1))%f.length];x=form.spawn[i]+(form.target[i]-form.spawn[i])*t;const startY=31;y=startY+(form.y[i]-startY)*t;}
    else{pose='attack';const strike=375+i*150,p=((elapsed-walk-strike+def.attackEvery)%def.attackEvery)/def.attackEvery;frameNo=n.type==='warrior'?(p<.12?10:p<.28?11:p<.70?0:p<.85?8:9):(p<.15?9:p<.30?10:p<.78?0:8);x=form.target[i];y=form.y[i];}
    n.el.className='monster '+pose+(s.prep?' phantom':'')+(n.type==='warrior'?' warrior':'')+(selected===n?' selected':'');n.el.style.left=x+'%';n.el.style.top=y+'%';n.el.style.zIndex=String(Math.floor(y*10)+i);if(frameNo!==n.last){n.last=frameNo;n.img.src=path(n.type,frameNo);}
   });updateDetails(s);
   if(s.hp<=0){$('resultPanel').hidden=false;return;}frame=requestAnimationFrame(render);
  }
- for(const [type,def] of Object.entries(MONSTERS))for(const i of new Set(Object.values(def.frames).flat())){const img=new Image();img.src=path(type,i);}const preload=new Image();preload.src='assets/monsters/crystal.webp';
+ for(const [type,def] of Object.entries(MONSTERS))for(const i of new Set(Object.values(def.frames).flat())){const img=new Image();img.src=path(type,i);}const preload=new Image();preload.src='assets/monsters/crystal.webp?v=11';
  return {reset,leave};
 }
