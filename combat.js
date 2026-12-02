@@ -1,5 +1,5 @@
 import {KNIGHT,knightStats,resolve} from './knight-v28.js';
-import {FORMS,formOf,tempestStats,perks,RANGED_TIMING,splashContains} from './tempest-v28.js';
+import {FORMS,formOf,tempestStats,perks,RANGED_TIMING,splashContains} from './tempest-v29.js';
 const dist=(a,b)=>Math.hypot(a.x-b.x,(a.y-b.y)*1.157);
 function closest(a,arr){let best=null,d=Infinity;for(const b of arr){if(b.hp<=0)continue;const n=dist(a,b);if(n<d||(n===d&&String(b.id)<String(best?.id))){best=b;d=n;}}return best;}
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));

@@ -1,6 +1,6 @@
 export const FORMS=Object.freeze({
  assassin:{name:'Rimuru (Assassin)',short:'Assassin',hp:100,damage:8,attackEvery:0.8,speed:6.8,range:4.1},
- ranged:{name:'Rimuru (Ranged)',short:'Ranged',hp:80,damage:18,attackEvery:5,speed:4.2,range:30},
+ ranged:{name:'Rimuru (Ranged)',short:'Ranged',hp:80,damage:27,attackEvery:5,speed:4.2,range:30},
  heal:{name:'Rimuru (Slime)',short:'Slime',hp:50,damage:0,attackEvery:3,speed:0,range:0}
 });
 export const TEMPEST=Object.freeze({id:'tempest',name:'Rimuru',rarity:'secret',icon:'assets/units/rimuru-secret.webp',ascensionOnly:true});
