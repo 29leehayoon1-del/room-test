@@ -64,6 +64,65 @@ function airScreen(s,allies,enemies,defs){
 }
 
 
+
+// Same target selection for threat prediction and enemy AI. A locked enemy does
+// not magically change targets just because Rimuru moves behind a Knight.
+function enemyTarget(e,allies){
+ const post={x:e.postX,y:e.postY};
+ const candidates=allies.filter(a=>a.hp>0&&(e.type!=='guard'||dist(a,post)<=18));
+ return candidates.find(a=>a.id===e.locked)||closest(e,candidates);
+}
+const atWall=a=>a.x<=25.03||a.x>=74.97||a.y<=27.03||a.y>=88.97;
+function retreatThreat(a,allies,enemies,t){
+ return closest(a,enemies.filter(e=>{
+  if(e.type==='summoner'||e.cocoonUntil>t)return false;
+  const pursuing=enemyTarget(e,allies)?.id===a.id;
+  const recent=a.lastHitBy===e.id&&t-(a.lastHitAt??-Infinity)<1.0;
+  return recent||(pursuing&&dist(a,e)<=(e.type==='dragon'?17:11));
+ }));
+}
+function segmentDistance(p,a,b){
+ const dx=b.x-a.x,dy=(b.y-a.y)*1.157;
+ const px=p.x-a.x,py=(p.y-a.y)*1.157;
+ const k=clamp((px*dx+py*dy)/Math.max(.00001,dx*dx+dy*dy),0,1);
+ return Math.hypot(px-k*dx,py-k*dy);
+}
+export function tankCover(a,threat,allies){
+ let best=null,bestScore=Infinity;
+ for(const tank of allies){
+  // Knight is the current tank; neither ranged nor slime nor assassin is a tank.
+  if(tank===a||tank.unitId!=='knight'||tank.hp<=0||tank.flying)continue;
+  const d=dist(tank,threat);if(d<.01)continue;
+  const ux=(tank.x-threat.x)/d,uy=(tank.y-threat.y)/d;
+  const point={x:tank.x+ux*5,y:tank.y+uy*5};
+  if(!inside(point))continue;
+  // Avoid retreat paths that run through the attacker, or cover closer to it.
+  if(segmentDistance(threat,a,point)<Math.min(4.5,dist(a,threat)-.1)||dist(point,threat)<dist(a,threat)-1)continue;
+  const score=dist(a,point)-Math.min(3,tank.hp/Math.max(1,tank.maxHp)*3);
+  if(score<bestScore){bestScore=score;best={...point,tankId:tank.id};}
+ }
+ return best;
+}
+// A retreat is bounded by the wall and by reaching a useful position behind a tank.
+// Return false to let the ordinary cooldown/range/target-lock attack logic run.
+function rangedRetreat(a,allies,enemies,t,dt,speed){
+ const threat=retreatThreat(a,allies,enemies,t);
+ if(!threat){a.wallFight=false;return false;}
+ if(a.wallFight||atWall(a)){a.wallFight=true;return false;}
+ // A Knight already between Rimuru and the attacker is sufficient cover.
+ if(allies.some(tank=>tank.unitId==='knight'&&!tank.flying&&tank.hp>0&&dist(tank,threat)<dist(a,threat)-3&&segmentDistance(tank,threat,a)<2.5))return false;
+ const cover=tankCover(a,threat,allies);
+ if(cover){
+  if(dist(a,cover)<=1.1)return false;
+  move(a,cover,speed,dt,.8);
+ }else{
+  const d=dist(a,threat),dx=d>.01?(a.x-threat.x)/d:0,dy=d>.01?(a.y-threat.y)/d:1/1.157;
+  a.x=clamp(a.x+dx*speed*dt,25,75);a.y=clamp(a.y+dy*speed*dt,27,89);
+ }
+ if(atWall(a)){a.wallFight=true;return false;}
+ a.pose='walk';return true;
+}
+
 export function createCombat(number,formation,entries,defs,hp=500,rewardLedger={}){
  return {number,t:0,hp,enemies:entries.map(([type,maxHp],i)=>({
   id:'e'+i,type,maxHp,hp:maxHp,baseMaxHp:maxHp,x:formation.spawn[i],y:formation.spawnY?.[i]??31,postX:formation.spawn[i],postY:formation.spawnY?.[i]??31,baseX:formation.target[i],baseY:formation.y[i],next:0,attackUntil:0,pose:'idle',locked:null,claws:0,chargeUntil:0,fireUntil:0,healNext:1.5,slowUntil:0,slow:0,damage:defs[type]?.damage??0,baseDamage:defs[type]?.baseDamage??0,stealBonus:0,inheritedDamage:0,distributed:false,dashReady:false,gatherReady:20,cocoonUntil:0,deadAllies:0
@@ -79,6 +138,7 @@ function strike(a,b,damage,sim){
  if(b.type==='stormboss'&&b.cocoonUntil>sim.t)return;
  const old=b.hp;
  b.hp=Math.max(0,b.hp-damage);
+ if(b.unitId&&a?.type&&damage>0){b.lastHitAt=sim.t;b.lastHitBy=a.id;}
  if(a?.type==='greed'&&b.unitId){a.damage=(a.damage||0)+1;a.stealBonus=(a.stealBonus||0)+1;b.damage=Math.max(0,b.damage-1);b.stolenDamage=(b.stolenDamage||0)+1;}
  if(b?.type==='greed'&&a?.unitId){b.damage=(b.damage||0)+1;b.stealBonus=(b.stealBonus||0)+1;a.damage=Math.max(0,a.damage-1);a.stolenDamage=(a.stolenDamage||0)+1;}
  if(old>0&&b.hp<=0&&b.unitId&&a?.type==='stormboss')a.dashReady=true;
@@ -109,9 +169,9 @@ export function stepCombat(s,dt,defs,unitDamage){if(s.done)return;s.t+=dt;const 
   if(a.pending?.ranged){const tracking=aliveE().find(e=>e.id===a.pending.id);if(tracking)a.aim={x:tracking.x,y:tracking.y,flying:!!defs[tracking.type].flying};}
   if(t<a.attackUntil||a.pending){a.pose=t<a.attackUntil?'attack':'idle';if(a.pending&&t>=a.pending.at){const victim=aliveE().find(e=>e.id===a.pending.id);if(victim&&(a.pending.ranged||dist(a,victim)<=5.2)){if(a.pending.ranged)a.aim={x:victim.x,y:victim.y,flying:!!defs[victim.type].flying};strike(a,victim,a.pending.damage,s);if(a.pending.ranged)for(const other of aliveE())if(other!==victim&&splashContains(victim,other))strike(a,other,a.pending.damage*p.splash,s);}a.pending=null;}continue;}
   if(!e){const slot=screen.get(a.id);if(slot){const speed=special?f.speed:KNIGHT.speed;a.pose=move(a,slot,speed,dt,.25)?'idle':'walk';}else a.pose='idle';continue;}
-  const range=special?f.range:4.2,speed=special?f.speed:KNIGHT.speed,d=dist(a,e);
-  if(special&&form==='ranged'&&!a.engaged&&d<range-3){const vx=a.x-e.x,vy=a.y-e.y,k=speed*dt/Math.max(.01,d);const x=clamp(a.x+vx*k,25,75),y=clamp(a.y+vy*k,27,89);if(Math.hypot(x-a.x,y-a.y)>.001){a.x=x;a.y=y;a.pose='walk';continue;}}
-  if(d>range){move(a,e,speed,dt,range-.1);a.pose='walk';continue;}
+  const range=special?f.range:4.2,speed=special?f.speed:KNIGHT.speed;
+  if(special&&form==='ranged'&&rangedRetreat(a,aliveA(),aliveE(),t,dt,speed))continue;
+  if(dist(a,e)>range){move(a,e,speed,dt,range-.1);a.pose='walk';continue;}
   a.pose='idle';if(t<a.next)continue;const buff=special?{damage:1,speed:1}:resolve(a.hp,a.maxHp);a.attacks++;let damage=a.damage*buff.damage;
   if(special&&form==='assassin'&&a.attacks%p.teleportEvery===0){const others=eligible.filter(b=>b.id!==e.id);e=others.reduce((best,b)=>!best||b.hp<best.hp||b.hp===best.hp&&dist(a,b)<dist(a,best)?b:best,null)||e;a.targetId=e.id;a.x=clamp(e.x,25,75);a.y=clamp(e.y+3.3,27,89);damage*=2;a.teleportUntil=t+.65;}
   const ranged=special&&form==='ranged';if(ranged)a.engaged=true;a.pending={id:e.id,at:t+(ranged?RANGED_TIMING.impact:.21),damage,ranged};a.aim={x:e.x,y:e.y,flying:!!defs[e.type].flying};a.attackUntil=t+(ranged?RANGED_TIMING.end:.42);a.next=t+(special?f.attackEvery:KNIGHT.attackEvery/1000/buff.speed);a.pose='attack';
@@ -119,7 +179,7 @@ export function stepCombat(s,dt,defs,unitDamage){if(s.done)return;s.t+=dt;const 
 
 for(const e of aliveE()){
 const d=defs[e.type];if(e.type==='summoner'){e.pose='idle';if(t>=e.healNext){e.healNext+=1.5;const dragon=aliveE().find(x=>x.type==='dragon');if(dragon)dragon.hp=Math.min(dragon.maxHp,dragon.hp+10);e.attackUntil=t+.28;}continue;}
-const post={x:e.postX,y:e.postY};let candidates=aliveA().filter(a=>e.type!=='guard'||dist(a,post)<=18);let target=candidates.find(a=>a.id===e.locked)||closest(e,candidates);if(!target)e.locked=null;
+const post={x:e.postX,y:e.postY};let target=enemyTarget(e,aliveA());if(!target)e.locked=null;
 const slow=e.slowUntil>t?1-e.slow:1;
 if(e.type==='guard'&&!target){e.pose=move(e,post,3.25*slow,dt)?'idle':'walk';continue;}
 if(e.type==='stormboss'&&e.cocoonUntil){e.pose='cocoon';if(t>=e.cocoonUntil){e.cocoonUntil=0;e.pose='idle';const count=e.deadAllies||0,hpPct=count*10,dmgPct=count*5;const gain=e.maxHp*hpPct/100;if(gain>0){e.maxHp+=gain;e.hp+=gain;e.damage*=1+dmgPct/100;e.baseDamage*=1+dmgPct/100;}emitEffect(s,{kind:'hatch',x:e.x,y:e.y,target:e.id,hpPct,dmgPct});}continue;}
