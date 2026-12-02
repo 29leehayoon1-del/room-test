@@ -1,0 +1,56 @@
+/* Compact portrait game shell and lobby navigation. */
+#game[hidden],.lobby-page[hidden],.lobby-nav[hidden],.sb-notice[hidden]{display:none!important}
+#game>header{padding:8px 14px;min-height:44px;max-width:520px;margin:auto;border:0;background:#171e23}
+#game>header .toolbar button{padding:5px 10px;font-size:12px}
+#game>header strong{font-size:14px}
+.workspace{max-width:520px;padding:12px 10px 110px;min-height:calc(100dvh - 46px);position:relative}
+.workspace .arena-title h1{font-size:23px}.workspace .arena-title{margin-bottom:0}
+.workspace #modeStatus:empty{display:none}.workspace .mode-picker{gap:12px;padding:22px 0}
+.workspace .mode-picker button{width:calc(50% - 6px);max-width:245px}
+.workspace .mode-picker button img{width:100%}
+.workspace[data-lobby-page=shop] .game-layout,.workspace[data-lobby-page=layout] .game-layout,.workspace[data-lobby-page=shop] .arena-title,.workspace[data-lobby-page=layout] .arena-title{display:none}
+.lobby-page h1{font-size:24px;margin:8px 5px}
+.lobby-nav{position:fixed;bottom:0;bottom:env(safe-area-inset-bottom,0);left:50%;transform:translateX(-50%);z-index:30;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));width:min(100%,520px);background:#302e39;box-shadow:0 -3px 12px #0008;border-top:2px solid #bcb0a0;border-radius:9px 9px 0 0;isolation:isolate;align-items:end}
+.lobby-nav .lobby-tab{position:relative;padding:6px 1px 5px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:1px;height:70px;border-radius:0;border-right:1px solid #6f616077;background:linear-gradient(180deg,#686170,#3f3a47);color:#f6eee2;text-shadow:0 1px 2px #181521;overflow:visible;min-width:0;line-height:1.1;font-size:12px;font-weight:850}
+.lobby-nav .lobby-tab img{display:block;width:48px;height:48px;object-fit:contain;filter:drop-shadow(0 2px 2px #0005)}
+.lobby-nav .lobby-tab.selected{height:83px;margin-top:-12px;background:linear-gradient(#d1c2ab,#827163);border-top:2px solid #f9dfaa;border-left:1px solid #ebd5b4;border-right:1px solid #ebd5b4;border-radius:8px 8px 0 0;z-index:1;box-shadow:0 -2px 9px #0004}
+.lobby-nav .lobby-tab.selected img{width:57px;height:57px}
+.lobby-nav .lobby-tab.locked{opacity:1;cursor:default;background:linear-gradient(#49454e,#37323c)}
+.lobby-tab.locked img{filter:grayscale(.7) brightness(.55)}
+.nav-chain{position:absolute;left:-2%;right:-2%;top:28px;display:flex;justify-content:center;transform:rotate(-25deg);z-index:2;pointer-events:none;filter:drop-shadow(0 1px 1px #000)}
+.nav-chain i{height:8px;width:13px;border:2px solid #c2bfc4;border-radius:5px;margin-left:-3px;background:#28242e6b;box-shadow:inset 0 1px 1px #fff4;flex:0 1 13px}
+.nav-chain i:nth-child(even){height:5px;align-self:center;background:#a9a7af;border-width:1px}
+.nav-locked-label{font-size:clamp(8px,2.6vw,10px);color:#d0cbd3;white-space:nowrap}
+.workspace.playing .lobby-nav,.workspace.browsing .lobby-nav{display:none}
+.workspace.browsing{padding-bottom:16px}
+#game:has(.workspace.playing)>header{display:none}
+.workspace.playing{padding:0 0 0;max-width:520px;min-height:0;width:100%}
+.workspace.playing .arena-shell{width:min(100%,520px,max(265px,calc((100dvh - 93px)/1.65)));margin:0 auto}
+.workspace.playing .field{border-radius:5px 5px 0 0;box-shadow:none}
+.match-hud{padding:3px 4px;margin:0;gap:6px;min-height:31px;justify-content:flex-end}
+.match-hud strong{margin-right:auto;font-size:16px;line-height:1}
+#matchKind{display:none}.match-hud button{padding:4px 8px;font-size:11px;border-radius:4px}
+.player-label{top:auto;bottom:1.8%;max-width:27%;padding:2px 5px;border-radius:4px;font-size:clamp(9px,2.8vw,13px);text-align:center;line-height:1.4;min-width:19%}
+.player-label.left{left:0;background:#579433}.player-label.right{right:0;background:#2988b1}
+.base-hud{width:41%;bottom:1.1%}.base-hud strong{font-size:clamp(10px,3.5vw,17px)}
+.prep-note:empty{display:none}.prep-panel{padding:6px 8px}.prep-panel .prep-label{font-size:9px}
+.room-help{display:none}
+/* The board hugs the bottom of the arena with currency at left and summon at right. */
+.summon-board{margin:0;padding:4px 5px 5px;border:1px solid #4a5266;border-top:0;border-radius:0 0 7px 7px;background:#202334;position:relative;box-shadow:none}
+.sb-timer{height:9px;border-radius:2px;margin:0 0 5px;background:#0e1321;border-color:#5b6580}
+.sb-timer span{line-height:7px;font-size:8px}.sb-timer>div{background:linear-gradient(90deg,#7665c1,#a499ff)}
+.sb-layout{grid-template-columns:minmax(35px,13.5%) minmax(0,1fr) minmax(48px,16%);gap:4px;align-items:stretch}
+.sb-wallet{flex-direction:column;justify-content:center;align-self:start;padding:7px 0;background:#151b29;border-color:#556781;gap:1px;min-width:0;border-radius:5px}
+.sb-wallet img{width:23px;height:25px}.sb-wallet b{font-size:clamp(14px,4.3vw,20px);line-height:1.2}
+.sb-grid{gap:3px}.summon-board button.sb-slot{border-radius:4px;background:#141926;border-color:#384055}
+.sb-empty-mark{visibility:hidden}.sb-rank{font-size:11px;bottom:1px;right:3px}
+.summon-board button.sb-roll{background:linear-gradient(#f8d674,#c28a32);color:#31250f;border-color:#ffe0a0;gap:3px;padding:3px 1px;text-shadow:none}
+.sb-roll strong{font-size:clamp(9px,2.5vw,11px)}.sb-roll small{font-size:10px;font-weight:850;background:#493512;color:#fff3cd;padding:2px 7px;border-radius:4px}
+.sb-rates{padding:3px 0;gap:8px;font-size:9px}
+.sb-upgrades{gap:4px;border-top:1px solid #49506b;padding-top:4px}
+.summon-board button.sb-upgrade{padding:3px;gap:3px;background:#30374b;border-radius:4px;min-height:33px}
+.sb-upgrade .sb-piece-icon{width:17px;height:17px}.sb-upgrade strong,.sb-upgrade small{font-size:9px}
+.sb-upgrade>span:last-child{margin-left:auto}.sb-upgrade-cost{display:flex;align-items:center;font-size:9px;gap:1px;flex-shrink:0}.sb-upgrade-cost img{width:12px;height:13px;object-fit:contain}
+.sb-notice{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);background:#1b202dec;color:#ffefd1;padding:5px 8px;max-width:95%;width:max-content;text-align:center;border-radius:5px;z-index:25;font-size:11px;pointer-events:none}
+@media(max-width:520px){.workspace.playing .arena-shell{width:min(100%,max(265px,calc((100dvh - 88px)/1.65)))}.workspace .mode-picker{padding:18px 0}.lobby-nav .lobby-tab img{width:43px;height:43px}.lobby-nav .lobby-tab.selected img{width:53px;height:53px}}
+@media(prefers-reduced-motion:reduce){.lobby-tab{transition:none}}
