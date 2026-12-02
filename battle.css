@@ -59,30 +59,3 @@
 @media(prefers-reduced-motion:reduce){.monster.dragon img,.dragon-area polygon,.dragon-fire{animation:none!important}}
 .monster.friendly{width:10.5%;filter:none}.monster.friendly .monster-hp{left:50%;width:55%;background:#162f47}.monster.friendly .monster-hp i{background:#70d9ff}.monster.friendly img{animation:none!important}.monster.friendly.hit img{filter:brightness(1.3)}.monster.friendly.selected{filter:drop-shadow(0 0 3px #b5ddff)}.monster.friendly .monster-hp b{color:#dcfaff}
 .remote-combat .monster{transition:left .23s linear,top .23s linear}
-
-/* Directional sprite-only offsets; never rotate or move HP labels. */
-.monster.directional:not(.dragon) img{transform:translate(var(--dx,0%),var(--dy,0%));will-change:transform;}
-.monster.directional.dragon img{animation:dragonDirectional17 1.8s ease-in-out infinite alternate;}
-@keyframes dragonDirectional17{from{transform:translate(var(--dx,0%),calc(-24% + var(--dy,0%)));}to{transform:translate(var(--dx,0%),calc(-30% + var(--dy,0%)));}}
-@media(prefers-reduced-motion:reduce){.monster.directional img{animation:none!important}}
-
-.monster.directional.attack:not(.summoner):after,.monster.directional.dragon.fire:after{content:'';position:absolute;pointer-events:none;z-index:4;left:9%;top:18%;width:82%;height:82%;background:url('assets/directional/slash.webp') center/contain no-repeat;transform:translate(var(--fx-x),var(--fx-y)) rotate(var(--facing-angle));opacity:var(--fx-opacity,0);}
-.monster.directional.dragon.fire:after{background-image:url('assets/directional/fire.webp');height:130%;top:0;transform:translate(var(--fx-x),var(--fx-y)) rotate(calc(var(--facing-angle) + 180deg));}
-
-/* V0.18: real per-direction multi-frame atlases and a single target-aligned dragon effect. */
-.monster.atlas18 img{background-repeat:no-repeat;background-size:800% 500%;image-rendering:auto;animation:none!important;transform:none!important;}
-.monster.atlas18.dragon img{transform:translateY(-25%)!important;}
-.monster.atlas18 .monster-hp{left:50%;}
-.monster.atlas18.dragon:after,.monster.atlas18:after,.dragon-fire{display:none!important;}
-.dragon-area{transform:none!important;z-index:2;}
-.dragon-area[data-mode="claw-warning"] polygon{fill:#ffc75a32;stroke:#ffce71;}
-.dragon-area[data-mode="fire-warning"] polygon{fill:#ff702b4d;stroke:#ffab56;}
-.dragon-area[data-mode="fire-hit"] polygon{fill:#ff78238c;stroke:#ffd785;animation:none;}
-.dragon-area[data-mode="claw-hit"] polygon{fill:#ffd48e99;stroke:#fff1ad;animation:none;}
-.flame18-beam{filter:drop-shadow(0 0 4px #ff8a33);}
-.flame18-cone{opacity:.85;}
-.flame18-core{stroke-dasharray:3 1;animation:flameStream18 .18s linear infinite;}
-.flame18-stream{opacity:.65;stroke-dasharray:2 4;animation:flameStream18 .32s linear infinite;}
-@keyframes flameStream18{to{stroke-dashoffset:-12}}
-.claw18-slashes{filter:drop-shadow(0 0 3px #ffe0a3);}
-@media(prefers-reduced-motion:reduce){.flame18-core,.flame18-stream{animation:none;}}
