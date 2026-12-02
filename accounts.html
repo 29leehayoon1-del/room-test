@@ -56,7 +56,7 @@ try{
  const [{initializeApp},{getAuth,setPersistence,browserLocalPersistence,createUserWithEmailAndPassword,signInWithEmailAndPassword,onAuthStateChanged,signOut},{getDatabase,ref,get,set,update,push,onValue,runTransaction,serverTimestamp,query,orderByChild,equalTo}]=await Promise.all([import(base+'firebase-app.js'),import(base+'firebase-auth.js'),import(base+'firebase-database.js')]);
  const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getDatabase(app);await setPersistence(auth,browserLocalPersistence);
  let busy=false,me=null,admin=false,activeUid=null,stopProgress=null,stopList=null,epoch=0,connectionStop=null,connected=false,changing=false;
- const {createBattleController}=await import('./battle-v25.js');
+ const {createBattleController}=await import('./battle-v26.js');
  const battle=createBattleController({db,ref,get,set,push,onValue,runTransaction,serverTimestamp,query,orderByChild,equalTo,identity:()=>me?{uid:me.uid,name:me.username,display:display(me.username),activeUid,connected}:null});
  function cleanup(){battle.reset();selectBattleMode('solo');epoch++;stopProgress?.();stopProgress=null;stopList?.();stopList=null;connectionStop?.();connectionStop=null;activeUid=null;me=null;admin=false;connected=false;changing=false;$('drawer').hidden=true;$('list').replaceChildren();$('game').hidden=true;$('entry').hidden=false;$('addPoint').disabled=true;}
  async function profile(user){const uid=user.uid;let snap=await get(ref(db,'profiles/'+uid));let owner=await get(ref(db,'adminUid'));let isAdmin=owner.val()===uid;let n=user.email?.split('@')[0];if(!validName(n||'')||user.email!==email(n))throw Error('This is not a game account.');if(n==='belde'&&!isAdmin)throw Error('Belde is reserved for the administrator.');

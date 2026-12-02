@@ -1,7 +1,7 @@
 import {createChat} from './chat.js?v=22';
 import {TEMPEST,FORMS,formOf,perks,formIcon,tempestPath,northPath,RANGED_TIMING,splashFootprint} from './tempest.js?v=23';
 import {KNIGHT,knightPath,resolve} from './knight.js?v=19';
-import {createCombat,addDeployment,stepCombat,snapshot} from './combat-v25.js';
+import {createCombat,addDeployment,stepCombat,snapshot} from './combat-v26.js';
 import {createSummonBoard} from './summon-board.js?v=23';
 
 const BASE_MONSTERS=Object.freeze({
@@ -11,7 +11,7 @@ const BASE_MONSTERS=Object.freeze({
  goblin:Object.freeze({id:'goblin',name:'Goblin',hp:10,damage:1,baseDamage:1,attackEvery:1500,walkMs:16000,footprint:1,frames:{idle:[0,1,2,1,0,3],walk:[4,5,6,7],attack:[8,9,10,0]}}),
  warrior:Object.freeze({id:'goblin-warrior',name:'Goblin Warrior',hp:50,damage:2,baseDamage:1,attackEvery:1500,walkMs:16000*52/(0.85*Math.hypot(54,5*1166/1349)),footprint:2,ability:{name:'Bloodlust',description:'Every second alive, damage to units is multiplied by 1.01. Compounds indefinitely; base damage stays at 2.'},frames:{idle:[0,1,2,3,1,0],walk:[4,5,6,7],attack:[8,9,10,11,0]}}),
  greed:Object.freeze({id:'greed-v25',name:'Greed Goblin',hp:95,damage:0,baseDamage:1,attackEvery:1600,walkMs:16500,footprint:1,ability:{name:'Greed',description:'Starts at 0 unit damage. Steals 1 damage whenever it attacks or is hit by a friendly unit. When it dies, the bonus damage it gained is split between its living allies.'},frames:{idle:[0],walk:[0,1,2,3],attack:[4,5,6,7,0]}}),
- stormboss:Object.freeze({id:'warlord-v25',name:'Tempest Warlord',hp:700,damage:16,baseDamage:4,attackEvery:2500,walkMs:17500,footprint:2,ability:{name:'Storm Dash / Damage Gather',description:'After every kill, dashes to the nearest unit and deals 50% damage on contact. Every 20 seconds enters an immortal cocoon, then gains 10% current max HP for each dead ally.'},frames:{idle:[0],walk:[0,1,2,3],attack:[4,5,6,7,0],cocoon:[0],dash:[5,6,7]}})
+ stormboss:Object.freeze({id:'warlord-v25',name:'Tempest Warlord',hp:700,damage:16,baseDamage:4,attackEvery:2500,walkMs:17500,footprint:2,ability:{name:'Storm Dash / Damage Gather',description:'After every kill, dashes to the nearest unit and deals 50% damage on contact. Every 20 seconds enters an immortal cocoon for 10 seconds, then gains 10% current max HP for each dead ally.'},frames:{idle:[0],walk:[0,1,2,3],attack:[4,5,6,7,0],cocoon:[0],dash:[5,6,7]}})
 });
 export const MONSTERS=Object.freeze(Object.fromEntries(Object.entries(BASE_MONSTERS).map(([k,d])=>[k,Object.freeze({...d,hp:d.hp*2,damage:d.damage*2,baseDamage:d.baseDamage*2,...(d.fireDamage?{fireDamage:d.fireDamage*2,fireBaseDamage:d.fireBaseDamage*2}:{})})])));
 const WAVE={prepMs:30000,baseMax:500};
@@ -29,7 +29,20 @@ const BASE_WAVES=Object.freeze({
  10:[['greed',160],['greed',160],['stormboss',700],['greed',160],['greed',160]]
 });
 export const WAVES=Object.freeze(Object.fromEntries(Object.entries(BASE_WAVES).map(([n,entries])=>[n,entries.map(([type,hp])=>[type,hp*2])])));
-const formations={1:{spawn:[35,50,65],target:[40.5,50,59.5],y:[85,79.5,85]},2:{spawn:[30,40,50,60,70],target:[34,42,50,58,66],y:[85,80,78,80,85]},3:{spawn:[32,50,68],target:[37,50,63],y:[85,83,85]},4:{spawn:[28,39,50,61,72],target:[34,42,50,58,66],y:[85,80,78,80,85]},5:{spawn:[50,36,50,64,50],spawnY:[29,35,39,35,51],target:[50,36,50,64,50],y:[29,35,39,35,77]},6:{spawn:[29,39,50,61,71],target:[34,42,50,58,66],y:[85,81,79,81,85]},7:{spawn:[31,40,50,60,69],target:[35,42.5,50,57.5,65],y:[85,81,79,81,85]},8:{spawn:[28,37,46,54,63,72],target:[32,39,46,54,61,68],y:[85,82,79,79,82,85]},9:{spawn:[26,34,42,50,58,66,74],target:[30,36.5,43,50,57,63.5,70],y:[85,83,80,78,80,83,85]},10:{spawn:[28,40,50,60,72],target:[33,42,50,58,67],y:[85,82,79,82,85]}};
+// Larger Y is closer to the friendly base. Frontline tanks protect rear damage dealers.
+// Keep formation arrays aligned with WAVES, including during preparation and guest rendering.
+export const formations={
+ 1:{spawn:[35,50,65],target:[40.5,50,59.5],y:[85,79.5,85]},
+ 2:{spawn:[30,40,50,60,70],spawnY:[34,42,34,42,34],target:[34,42,50,58,66],y:[85,80,78,80,85]},
+ 3:{spawn:[36,50,64],spawnY:[43,33,43],target:[37,50,63],y:[85,83,85]},
+ 4:{spawn:[30,40,50,60,70],spawnY:[38,47,33,47,38],target:[34,42,50,58,66],y:[85,80,78,80,85]},
+ 5:{spawn:[50,36,50,64,50],spawnY:[29,35,39,35,51],target:[50,36,50,64,50],y:[29,35,39,35,77]},
+ 6:{spawn:[30,38,50,62,70],spawnY:[39,48,33,48,39],target:[34,42,50,58,66],y:[85,81,79,81,85]},
+ 7:{spawn:[30,38,50,62,70],spawnY:[40,51,32,51,40],target:[35,42.5,50,57.5,65],y:[85,81,79,81,85]},
+ 8:{spawn:[29,36,39,61,64,71],spawnY:[40,50,32,32,50,40],target:[32,39,46,54,61,68],y:[85,82,79,79,82,85]},
+ 9:{spawn:[32,30,39,50,61,70,68],spawnY:[49,39,32,53,32,39,49],target:[30,36.5,43,50,57,63.5,70],y:[85,83,80,78,80,83,85]},
+ 10:{spawn:[29,43,50,57,71],spawnY:[47,54,33,54,47],target:[33,42,50,58,67],y:[85,82,79,82,85]}
+};
 
 export function unitDamage(subject,aliveMs,number=1){
  const type=typeof subject==='string'?subject:subject?.type;
@@ -152,7 +165,7 @@ export function createBattleController(api){
   }
  }
  function selectEnemy(n){selectedAlly=null;selected=n;for(const node of nodes)node.el.classList.toggle('selected',node===n);$('enemyDetails').hidden=false;const def=MONSTERS[n.type];$('enemyPortrait').src=path(n.type,0);$('enemyName').textContent=def.name;$('enemyHP').textContent=n.hp+' / '+n.hp;$('enemyAbility').hidden=!def.ability;$('enemyAbilityName').textContent=def.ability?.name||'';$('enemyAbilityText').textContent=def.ability?.description||'';if(match)updateDetails(matchState(serverNow(),match));}
- function updateDetails(s){if(!selected)return;const def=MONSTERS[selected.type],alive=Math.max(0,s.elapsed);const damage=unitDamage({...selected.current,type:selected.type},alive,s.number);$('enemyDamage').textContent=damage>=10000?damage.toExponential(2):Number(damage.toFixed(2)).toString();$('enemyBaseDamage').textContent=selected.type==='dragon'?'6 / 20':String(def.baseDamage);$('enemyMultiplier').textContent=selected.type==='warrior'?(Math.pow(1.01,Math.floor(alive/1000)).toFixed(2)+'× damage · '+Math.floor(alive/1000)+'s alive'):selected.type==='dragon'?'Fire damage: 90 · Flying · '+(s.prep?'Preparing':selected.current?.pose||'idle'):selected.type==='summoner'?'Healing: 10 HP / 1.5s':selected.type==='guard'?'Guard radius: 3 tiles · Ground':selected.type==='greed'?`Stolen bonus: +${Math.round(selected.current?.stealBonus||0)} damage`:selected.type==='stormboss'?`SPA 2.5s · Dash on kill · Dead allies: ${selected.current?.deadAllies||0}`:'';}
+ function updateDetails(s){if(!selected)return;const def=MONSTERS[selected.type],alive=Math.max(0,s.elapsed);const damage=unitDamage({...selected.current,type:selected.type},alive,s.number);$('enemyDamage').textContent=damage>=10000?damage.toExponential(2):Number(damage.toFixed(2)).toString();$('enemyBaseDamage').textContent=selected.type==='dragon'?'6 / 20':String(def.baseDamage);$('enemyMultiplier').textContent=selected.type==='warrior'?(Math.pow(1.01,Math.floor(alive/1000)).toFixed(2)+'× damage · '+Math.floor(alive/1000)+'s alive'):selected.type==='dragon'?'Fire damage: 90 · Flying · '+(s.prep?'Preparing':selected.current?.pose||'idle'):selected.type==='summoner'?'Healing: 10 HP / 1.5s':selected.type==='guard'?'Guard radius: 3 tiles · Ground':selected.type==='greed'?`Stolen bonus: +${Math.round(selected.current?.stealBonus||0)} damage`:selected.type==='stormboss'?`SPA 2.5s · Dead allies: ${selected.current?.deadAllies||0}${selected.current?.pose==='cocoon'?' · Cocoon: '+Math.max(0,Math.ceil((selected.current.cocoonUntil||0)-alive/1000))+'s':''}`:'';}
  $('closeEnemy').onclick=()=>{selectedAlly=null;selected=null;$('enemyDetails').hidden=true;nodes.forEach(n=>n.el.classList.remove('selected'));};
  $('testNextWave').onclick=async()=>{if(!match||advancing)return;const m=match,s=matchState(serverNow(),m);if(s.number>=10||oldHP<=0||m.kind==='coop'&&m.self!==m.players[0])return;advancing=true;$('testNextWave').disabled=true;const next=s.number+1;try{if(m.kind==='solo'){m.testWaves??={};m.testWaves[next]={startAt:serverNow(),votes:{}};}else{if(sim)await set(ref(db,collections[m.roomKind]+'/'+m.id+'/combat'),snapshot(sim));await set(ref(db,collections[m.roomKind]+'/'+m.id+'/testWaves/'+next+'/startAt'),serverTimestamp());}}catch(e){$('battleNotice').textContent='Could not advance the test wave: '+e.message;}finally{if(match===m)advancing=false;}};
  $('skipPrep').onclick=async()=>{if(!match||voting)return;const active=match,s=matchState(serverNow(),active);if(!s.prep||s.votes[active.self])return;voting=true;$('skipPrep').disabled=true;try{if(active.kind==='solo'){const votes=s.number===1?active.votes:active.testWaves[s.number].votes;votes[active.self]=Math.max(s.startAt,serverNow());}else{const sub=s.number===1?'votes':'testWaves/'+s.number+'/votes';await set(ref(db,collections[active.roomKind]+'/'+active.id+'/'+sub+'/'+active.self),serverTimestamp());}}catch(e){if(match===active)$('battleNotice').textContent='Vote failed. Try again.';}finally{if(match===active)voting=false;}};

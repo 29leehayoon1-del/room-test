@@ -61,7 +61,7 @@ const post={x:e.postX,y:e.postY};let candidates=aliveA().filter(a=>e.type!=='gua
 const slow=e.slowUntil>t?1-e.slow:1;
 if(e.type==='guard'&&!target){e.pose=move(e,post,3.25*slow,dt)?'idle':'walk';continue;}
 if(e.type==='stormboss'&&e.cocoonUntil){e.pose='cocoon';if(t>=e.cocoonUntil){e.cocoonUntil=0;e.pose='idle';const gain=(e.maxHp||e.baseMaxHp)*(0.1*(e.deadAllies||0));if(gain>0){e.maxHp+=gain;e.hp+=gain;}}continue;}
-if(e.type==='stormboss'&&t>=e.gatherReady&&t>=e.attackUntil&&!e.dashReady){e.gatherReady=t+20;e.cocoonUntil=t+2;e.attackUntil=e.cocoonUntil;e.pose='cocoon';continue;}
+if(e.type==='stormboss'&&t>=e.gatherReady&&t>=e.attackUntil&&!e.dashReady){e.gatherReady=t+20;e.cocoonUntil=t+10;e.attackUntil=e.cocoonUntil;e.pose='cocoon';continue;}
 if(e.type==='stormboss'&&e.dashReady&&t>=e.attackUntil){e.dashReady=false;const victim=closest(e,aliveA());if(victim){e.x=clamp(victim.x,25,75);e.y=clamp(victim.y-1.2,27,89);strike(e,victim,(e.damage||d.damage)*0.5,s);e.locked=victim.hp>0?victim.id:null;e.attackUntil=t+.35;e.pose='dash';continue;}}
 const b=target||base,goal=target||{x:e.baseX,y:e.baseY};const speed=(e.type==='warrior'?3.25*.85:e.type==='dragon'?3.8:e.type==='stormboss'?3.25*.85:3.25)*slow,range=e.type==='dragon'?10:e.type==='stormboss'?4.6:4.1;
 if(e.type==='dragon'&&e.chargeUntil){e.pose='charge';if(t>=e.chargeUntil){e.chargeUntil=0;e.claws=0;e.fireUntil=t+.85;e.attackUntil=e.fireUntil;e.next=t+1.1;const p=e.aim;for(const a of aliveA())if(Math.abs(a.x-p.x)<=12&&Math.abs(a.y-p.y)<=5.4)strike(e,a,d.fireDamage,s);if(Math.abs(base.x-p.x)<=12&&Math.abs(base.y-p.y)<=5.4)strike(e,base,d.fireBaseDamage,s);e.pose='fire';}continue;}
