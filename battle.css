@@ -37,3 +37,23 @@
 .dragon-fire{display:none;position:absolute;left:50%;top:69%;width:62%;height:95%;transform:translateX(-50%);z-index:2;pointer-events:none;clip-path:polygon(46% 0%,54% 0%,100% 100%,0% 100%);background:radial-gradient(ellipse at 50% 8%,#fffce3 0%,#ffef91 13%,#ffc54e 32%,#f87522d9 60%,#d63a0b00 85%);filter:drop-shadow(0 0 9px #ff9a34);}
 .breathing-fire .dragon-fire{display:block;animation:dragonFlame .45s ease-out both;}@keyframes dragonFlame{0%{opacity:.95;transform:translateX(-50%) scaleY(.65)}35%{opacity:1;transform:translateX(-50%) scaleY(1)}100%{opacity:.25;transform:translateX(-50%) scaleY(1)}}
 @media(prefers-reduced-motion:reduce){.monster.dragon img,.dragon-fire{animation:none}}
+
+/* V0.13: clearly airborne; projected, tile-aligned AoE indicators. */
+.monster.dragon img{transform:translateY(-24%);animation:dragonAir13 1.8s ease-in-out infinite alternate;}
+.monster.dragon:before{left:28%;right:28%;bottom:0;height:10%;background:#111b2560;filter:blur(5px);}
+.monster.dragon .monster-hp{top:-19%;}
+.monster.dragon .dragon-charge{top:-33%;}
+@keyframes dragonAir13{from{transform:translateY(-23%)}to{transform:translateY(-30%)}}
+.dragon-area{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;overflow:hidden}
+.dragon-area polygon{stroke-width:1.5;stroke-linejoin:round;vector-effect:non-scaling-stroke;}
+.dragon-area[data-mode="claw-warning"] polygon{fill:#ffc75a25;stroke:#ffdb7fbb;}
+.dragon-area[data-mode="fire-warning"] polygon{fill:#ee722b35;stroke:#ffb35dcc;animation:dangerPulse13 .7s ease-in-out infinite alternate;}
+.dragon-area[data-mode="claw-hit"] polygon{fill:#ffd48eaa;stroke:#fff3c6;animation:impact13 .45s ease-out both;}
+.dragon-area[data-mode="fire-hit"] polygon{fill:#ff7823b8;stroke:#ffce70;animation:impact13 1s ease-out both;}
+@keyframes dangerPulse13{to{fill-opacity:.55;stroke-opacity:.6}}
+@keyframes impact13{from{opacity:1}to{opacity:.1}}
+/* Fire is visibly directed down toward the board; generated mouth-flame frames supply the source. */
+.dragon-fire{top:43%;height:115%;width:76%;background:radial-gradient(ellipse at 50% 12%,#fff9cc 0%,#ffe47d 15%,#ffae31de 35%,#f55e17b8 62%,#d63a0b00 84%);}
+.breathing-fire .dragon-fire{animation:flame13 1s ease-out both;}
+@keyframes flame13{0%{opacity:.2;transform:translateX(-50%) scaleY(.4)}18%{opacity:1;transform:translateX(-50%) scaleY(.9)}42%{opacity:.95;transform:translateX(-50%) scaleY(1)}72%{opacity:.5;transform:translateX(-50%) scaleY(1)}100%{opacity:0;transform:translateX(-50%) scaleY(1)}}
+@media(prefers-reduced-motion:reduce){.monster.dragon img,.dragon-area polygon,.dragon-fire{animation:none!important}}

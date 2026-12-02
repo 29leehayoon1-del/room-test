@@ -1,44 +1,46 @@
 export const MONSTERS=Object.freeze({
- dragon:Object.freeze({id:'dragon',name:'Dreadwing Dragon',hp:300,damage:12,fireDamage:45,baseDamage:1,attackEvery:2000,walkMs:13500,footprint:3,flying:true,ability:{name:'Inferno',description:'Flying: only flying units can target it. Claw hits a 2 × 2 area (4 tiles) for 12 damage per unit. After three claws, charges for 3 seconds and breathes fire over 3 × 3 tiles for 45 damage per unit. Each attack deals just 1 damage to the crystal.'},frames:{idle:[0,2,1,2],walk:[0,2,1,2],attack:[3,4,5,6,7]}}),
- summoner:Object.freeze({id:'goblin-summoner',name:'Goblin Dragonkeeper',hp:30,damage:0,baseDamage:0,attackEvery:1000,walkMs:0,footprint:1,stationary:true,ability:{name:'Dragon Bond',description:'Remains in the rear. While alive, restores 10 HP to the dragon every second, up to its maximum HP.'},frames:{idle:[0,0,1,0,3],walk:[0],attack:[2,3]}}),
- guard:Object.freeze({id:'goblin',name:'Goblin Guard',hp:70,damage:1,baseDamage:0,attackEvery:1500,walkMs:0,footprint:1,stationary:true,ability:{name:'Bodyguard',description:'Defends its spawn tile. Pursues a ground enemy within 3 tiles of that spawn point, returning to its post when no eligible enemy remains in range.'},frames:{idle:[0,1,2,1,0,3],walk:[4,5,6,7],attack:[8,9,10,0]}}),
+ dragon:Object.freeze({id:'dragon',name:'Dreadwing Dragon',hp:300,damage:12,fireDamage:45,baseDamage:3,fireBaseDamage:10,attackEvery:2000,walkMs:13500,footprint:3,flying:true,ability:{name:'Inferno',description:'Flying: only flying units can target it. Claw hits a 2 × 2 area (4 tiles) for 12 damage per unit. After three claws, charges for 3 seconds and breathes fire over 3 × 3 tiles for 45 damage per unit. Claw deals 3 damage to the crystal; fire deals 10.'},frames:{idle:[0,1,2,3,2,1],walk:[0,1,2,3,2,1],attack:[4,5,6,7,8],charge:[8,9,10,11],fire:[12,13,14,15]}}),
+ summoner:Object.freeze({id:'goblin-summoner',name:'Goblin Dragonkeeper',hp:30,damage:0,baseDamage:0,attackEvery:1000,walkMs:0,footprint:1,stationary:true,ability:{name:'Dragon Bond',description:'Remains in the rear. While alive, restores 10 HP to the dragon every 1.5 seconds, up to its maximum HP.'},frames:{idle:[0,0,1,0,3],walk:[0],attack:[2,3]}}),
+ guard:Object.freeze({id:'goblin',name:'Goblin Guard',hp:70,damage:2,baseDamage:0,attackEvery:1500,walkMs:0,footprint:1,stationary:true,ability:{name:'Bodyguard',description:'Defends its spawn tile. Pursues a ground enemy within 3 tiles of that spawn point, returning to its post when no eligible enemy remains in range.'},frames:{idle:[0,1,2,1,0,3],walk:[4,5,6,7],attack:[8,9,10,0]}}),
  goblin:Object.freeze({id:'goblin',name:'Goblin',hp:10,damage:1,baseDamage:1,attackEvery:1500,walkMs:16000,footprint:1,frames:{idle:[0,1,2,1,0,3],walk:[4,5,6,7],attack:[8,9,10,0]}}),
  warrior:Object.freeze({id:'goblin-warrior',name:'Goblin Warrior',hp:50,damage:2,baseDamage:1,attackEvery:1500,walkMs:16000*52/(0.85*Math.hypot(54,5*1166/1349)),footprint:2,ability:{name:'Bloodlust',description:'Every second alive, damage to units is multiplied by 1.01. Compounds indefinitely; base damage stays at 1.'},frames:{idle:[0,1,2,3,1,0],walk:[4,5,6,7],attack:[8,9,10,11,0]}})
 });
 const WAVE={prepMs:30000,baseMax:500};
 export const WAVES=Object.freeze({1:[['goblin',10],['goblin',10],['goblin',10]],2:Array.from({length:5},()=>['goblin',15]),3:[['goblin',30],['warrior',50],['goblin',30]],4:[['goblin',45],['goblin',45],['warrior',80],['goblin',45],['goblin',45]],5:[['summoner',30],['guard',70],['guard',70],['guard',70],['dragon',300]]});
 const formations={1:{spawn:[35,50,65],target:[40.5,50,59.5],y:[85,79.5,85]},2:{spawn:[30,40,50,60,70],target:[34,42,50,58,66],y:[85,80,78,80,85]},3:{spawn:[32,50,68],target:[37,50,63],y:[85,83,85]},4:{spawn:[28,39,50,61,72],target:[34,42,50,58,66],y:[85,80,78,80,85]},5:{spawn:[50,36,50,64,50],spawnY:[29,35,39,35,51],target:[50,36,50,64,50],y:[29,35,39,35,77]}};
-export function unitDamage(type,aliveMs){const def=MONSTERS[type];return def.damage*(type==='warrior'?Math.pow(1.01,Math.max(0,Math.floor(aliveMs/1000))):1);}
+export function unitDamage(type,aliveMs,number=1){const def=MONSTERS[type];const base=type==='goblin'?([1,1,1.25,1.5,1.75,2][number]??1):type==='warrior'?(number>=4?2.25:2):def.damage;return base*(type==='warrior'?Math.pow(1.01,Math.max(0,Math.floor(aliveMs/1000))):1);}
 // Shared deterministic boss timing: three claw strikes, then a three-second windup.
 // Tiles use board coordinates, not screen pixels.
-export const BOSS_TIMING=Object.freeze({clawEvery:2000,chargeMs:3000,cycleMs:9000});
+export const BOSS_TIMING=Object.freeze({clawEvery:2000,chargeMs:3000,cycleMs:10000,clawImpactMs:700,fireImpactMs:9000});
 export function dragonAttackState(elapsed){
  const t=elapsed-MONSTERS.dragon.walkMs;
- if(t<0)return {phase:'fly',hits:0,remaining:0};
- const cycles=Math.floor(t/9000),p=t%9000;
- // Claws land at 0.7, 2.7, 4.7 seconds; flame at the end of the 3s charge (9s).
- const claws=[700,2700,4700].filter(x=>p>=x).length;
- return {phase:p>=6000?'charge':p%2000<1050?'claw':'hover',hits:cycles*4+claws,remaining:p>=6000?(9000-p)/1000:0,local:p,fire:cycles>0&&p<450};
+ if(t<0)return {phase:'fly',hits:0,claws:0,fires:0,baseDamage:0,remaining:0,local:0,fire:false};
+ const cycles=Math.floor(t/BOSS_TIMING.cycleMs),p=t%BOSS_TIMING.cycleMs;
+ const claws=cycles*3+[700,2700,4700].filter(x=>p>=x).length;
+ const fires=cycles+(p>=9000?1:0);
+ const phase=p>=9000?'fire':p>=6000?'charge':p%2000<1250?'claw':'hover';
+ return {phase,hits:claws+fires,claws,fires,baseDamage:claws*MONSTERS.dragon.baseDamage+fires*MONSTERS.dragon.fireBaseDamage,remaining:phase==='charge'?(9000-p)/1000:0,local:p,fire:phase==='fire'};
 }
 export function canTarget(attacker,target){return attacker.flying===true||target.flying!==true;}
 export function guardTarget(post,units){return units.filter(u=>u.hp>0&&canTarget({flying:false},u)&&Math.hypot(u.x-post.x,u.y-post.y)<=3).sort((a,b)=>Math.hypot(a.x-post.x,a.y-post.y)-Math.hypot(b.x-post.x,b.y-post.y)||String(a.id).localeCompare(String(b.id)))[0]||null;}
 export function dragonAreaTargets(units,x,y,fire=false){const size=fire?3:2;return units.filter(u=>u.hp>0&&u.x>=x&&u.x<x+size&&u.y>=y&&u.y<y+size);}
 export function applyDragonAreaAttack(units,x,y,fire=false){const targets=new Set(dragonAreaTargets(units,x,y,fire));return units.map(u=>targets.has(u)?{...u,hp:Math.max(0,u.hp-(fire?MONSTERS.dragon.fireDamage:MONSTERS.dragon.damage))}:u);}
-export function healDragon(dragonHp,summonerHp,seconds=1){return dragonHp<=0||summonerHp<=0?dragonHp:Math.min(MONSTERS.dragon.hp,dragonHp+10*Math.max(0,Math.floor(seconds)));}
+export function healDragon(dragonHp,summonerHp,seconds=1){return dragonHp<=0||summonerHp<=0?dragonHp:Math.min(MONSTERS.dragon.hp,dragonHp+10*Math.max(0,Math.floor(seconds/1.5)));}
 export function guardStep(guard,post,units,tilesPerSecond,dt){const target=guardTarget(post,units)||post;const dx=target.x-guard.x,dy=target.y-guard.y,d=Math.hypot(dx,dy),step=Math.min(d,Math.max(0,dt)*tilesPerSecond);return d?{...guard,x:guard.x+dx/d*step,y:guard.y+dy/d*step}:guard;}
 export function waveState(now,startAt,votes,players,number=1,baseMax=500){
  const valid=players.map(uid=>votes?.[uid]).filter(v=>typeof v==='number'&&v>=startAt&&v<=startAt+WAVE.prepMs);
  const go=valid.length===players.length?Math.min(startAt+WAVE.prepMs,Math.max(...valid)):startAt+WAVE.prepMs;
  const elapsed=now-go;
  const hits=WAVES[number].map(([type],i)=>{const d=MONSTERS[type],strikeOffset=375+i*150;if(d.stationary)return 0;if(type==='dragon')return dragonAttackState(elapsed).hits;return Math.max(0,Math.floor((elapsed-d.walkMs-strikeOffset)/d.attackEvery)+1);});
- const hp=Math.max(0,baseMax-hits.reduce((a,b)=>a+b,0));
+ const damage=WAVES[number].map(([type],i)=>type==='dragon'?dragonAttackState(elapsed).baseDamage:hits[i]*MONSTERS[type].baseDamage);
+ const hp=Math.max(0,baseMax-damage.reduce((a,b)=>a+b,0));
  return {go,elapsed,prep:elapsed<0,remaining:Math.max(0,Math.ceil(-elapsed/1000)),hp,hits,validVotes:valid.length,travel:Math.min(1,Math.max(0,elapsed/MONSTERS.goblin.walkMs))};
 }
 export function matchState(now,m){let base=500,number=1,startAt=m.startAt,votes=m.votes||{};
  for(let n=2;n<=5;n++){const next=m.testWaves?.[n];if(!next||typeof next.startAt!=='number'||next.startAt<startAt||next.startAt>now)break;const previous=waveState(next.startAt,startAt,votes,m.players,number,base);if(previous.hp<=0)break;base=previous.hp;number=n;startAt=next.startAt;votes=next.votes||{};}
  return {...waveState(now,startAt,votes,m.players,number,base),number,startAt,votes};
 }
-const $=id=>document.getElementById(id), path=(type,i)=>`assets/monsters/${MONSTERS[type].id}-${String(i).padStart(2,'0')}.webp${type==='warrior'&&(i===6||i===7)?'?v=11':''}`;
+const $=id=>document.getElementById(id), path=(type,i)=>`assets/monsters/${MONSTERS[type].id}-${String(i).padStart(2,'0')}.webp${type==='dragon'?'?v=13':type==='warrior'&&(i===6||i===7)?'?v=11':''}`;
 export function createBattleController(api){
  const {db,ref,get,set,push,onValue,runTransaction,serverTimestamp,identity,query,orderByChild,equalTo}=api;
  const workspace=document.querySelector('.workspace'), arena=document.querySelector('.arena-shell'), field=$('field'), layer=$('battleLayer');
@@ -83,18 +85,30 @@ export function createBattleController(api){
  $('soloMode').onclick=()=>{const u=identity();if(!u||status!=='lobby')return;const name=u.activeUid===u.uid?u.name:($('swapName').textContent||u.name);start({kind:'solo',self:u.uid,selfName:name,players:[u.uid],startAt:serverNow(),votes:{}});};
  $('coopMode').onclick=()=>{const u=identity();if(!u||status!=='lobby')return;if(u.activeUid!==u.uid){$('modeStatus').textContent='Return to your own profile for online co-op.';return;}openBrowser();};
  $('cancelQueue').onclick=()=>leave();$('leaveMatch').onclick=()=>leave();$('backLobby').onclick=()=>leave();
+ function drawDragonImpact(n,a){
+  const svg=n.area;if(!svg)return;const phase=a.phase,q=a.local%2000;
+  const mode=phase==='charge'?'fire-warning':phase==='fire'?'fire-hit':phase==='claw'?(q<700?'claw-warning':q<1150?'claw-hit':''):'',old=svg.dataset.mode;
+  if(old===mode)return;svg.dataset.mode=mode;svg.replaceChildren();if(!mode)return;
+  const fire=mode.startsWith('fire'),startRow=fire?0:1,columns=fire?3:2;
+  // Coordinates measured on a 600 x 694 projection of the arena. The grid widens toward the base.
+  const rows=[518,547,577,607],edges=[[266,300,334,368],[265,300,335,370],[264,300,336,372],[263,300,337,374]];
+  for(let r=startRow;r<3;r++)for(let c=0;c<columns;c++){
+   const polygon=document.createElementNS('http://www.w3.org/2000/svg','polygon');
+   polygon.setAttribute('points',`${edges[r][c]},${rows[r]} ${edges[r][c+1]},${rows[r]} ${edges[r+1][c+1]},${rows[r+1]} ${edges[r+1][c]},${rows[r+1]}`);svg.append(polygon);
+  }
+ }
  function rebuild(number){
-  for(const n of nodes)n.el.remove();nodes=[];selected=null;$('enemyDetails').hidden=true;currentWave=number;
+  for(const n of nodes){n.el.remove();n.area?.remove();}nodes=[];selected=null;$('enemyDetails').hidden=true;currentWave=number;
   $('waveTitle').textContent='WAVE '+number;$('waveBanner').textContent='Wave '+number;$('resultWave').textContent='Wave '+number+' · Defeat';
   for(const [i,[type,hp]] of WAVES[number].entries()){
    const def=MONSTERS[type],el=document.createElement('div');el.className='monster phantom idle'+(['warrior','dragon','summoner','guard'].includes(type)?' '+type:'');el.tabIndex=0;el.setAttribute('role','button');el.setAttribute('aria-label',`Inspect ${def.name}, ${hp} HP`);
    const img=new Image();img.src=path(type,0);img.alt='';img.draggable=false;
    const bar=document.createElement('div');bar.className='monster-hp';const fill=document.createElement('i'),text=document.createElement('b');text.textContent=String(hp);bar.append(fill,text);el.append(img,bar);layer.append(el);
-   const n={el,img,last:-1,type,hp,i,fill,text};if(type==='dragon'){const fx=document.createElement('div');fx.className='dragon-fire';fx.setAttribute('aria-hidden','true');el.append(fx);const charge=document.createElement('span');charge.className='dragon-charge';el.append(charge);n.charge=charge;} nodes.push(n);el.onclick=e=>{e.stopPropagation();selectEnemy(n);};el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();selectEnemy(n);}};
+   const n={el,img,last:-1,type,hp,i,fill,text};if(type==='dragon'){const area=document.createElementNS('http://www.w3.org/2000/svg','svg');area.setAttribute('viewBox','0 0 600 694');area.setAttribute('preserveAspectRatio','none');area.setAttribute('aria-hidden','true');area.setAttribute('class','dragon-area');layer.prepend(area);n.area=area;const fx=document.createElement('div');fx.className='dragon-fire';fx.setAttribute('aria-hidden','true');el.append(fx);const charge=document.createElement('span');charge.className='dragon-charge';el.append(charge);n.charge=charge;} nodes.push(n);el.onclick=e=>{e.stopPropagation();selectEnemy(n);};el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();selectEnemy(n);}};
   }
  }
  function selectEnemy(n){selected=n;for(const node of nodes)node.el.classList.toggle('selected',node===n);$('enemyDetails').hidden=false;const def=MONSTERS[n.type];$('enemyPortrait').src=path(n.type,0);$('enemyName').textContent=def.name;$('enemyHP').textContent=n.hp+' / '+n.hp;$('enemyAbility').hidden=!def.ability;$('enemyAbilityName').textContent=def.ability?.name||'';$('enemyAbilityText').textContent=def.ability?.description||'';if(match)updateDetails(matchState(serverNow(),match));}
- function updateDetails(s){if(!selected)return;const def=MONSTERS[selected.type],alive=Math.max(0,s.elapsed);const damage=unitDamage(selected.type,alive);$('enemyDamage').textContent=damage>=10000?damage.toExponential(2):damage.toFixed(selected.type==='warrior'?2:0);$('enemyBaseDamage').textContent=String(def.baseDamage);$('enemyMultiplier').textContent=selected.type==='warrior'?(Math.pow(1.01,Math.floor(alive/1000)).toFixed(2)+'× damage · '+Math.floor(alive/1000)+'s alive'):selected.type==='dragon'?'Fire damage: 45 · Flying · '+(s.prep?'Preparing':dragonAttackState(s.elapsed).phase):selected.type==='summoner'?'Healing: 10 HP / second':selected.type==='guard'?'Guard radius: 3 tiles · Ground':'';}
+ function updateDetails(s){if(!selected)return;const def=MONSTERS[selected.type],alive=Math.max(0,s.elapsed);const damage=unitDamage(selected.type,alive,s.number);$('enemyDamage').textContent=damage>=10000?damage.toExponential(2):Number(damage.toFixed(2)).toString();$('enemyBaseDamage').textContent=selected.type==='dragon'?'3 / 10':String(def.baseDamage);$('enemyMultiplier').textContent=selected.type==='warrior'?(Math.pow(1.01,Math.floor(alive/1000)).toFixed(2)+'× damage · '+Math.floor(alive/1000)+'s alive'):selected.type==='dragon'?'Fire damage: 45 · Flying · '+(s.prep?'Preparing':dragonAttackState(s.elapsed).phase):selected.type==='summoner'?'Healing: 10 HP / 1.5s':selected.type==='guard'?'Guard radius: 3 tiles · Ground':'';}
  $('closeEnemy').onclick=()=>{selected=null;$('enemyDetails').hidden=true;nodes.forEach(n=>n.el.classList.remove('selected'));};
  $('testNextWave').onclick=async()=>{if(!match||advancing)return;const m=match,s=matchState(serverNow(),m);if(s.number>=5||s.hp<=0||m.kind==='coop'&&m.self!==m.players[0])return;advancing=true;$('testNextWave').disabled=true;const next=s.number+1;try{if(m.kind==='solo'){m.testWaves??={};m.testWaves[next]={startAt:serverNow(),votes:{}};}else{await set(ref(db,collections[m.roomKind]+'/'+m.id+'/testWaves/'+next+'/startAt'),serverTimestamp());}}catch(e){$('battleNotice').textContent='Could not advance the test wave: '+e.message;}finally{if(match===m)advancing=false;}};
  $('skipPrep').onclick=async()=>{if(!match||voting)return;const active=match,s=matchState(serverNow(),active);if(!s.prep||s.votes[active.self])return;voting=true;$('skipPrep').disabled=true;try{if(active.kind==='solo'){const votes=s.number===1?active.votes:active.testWaves[s.number].votes;votes[active.self]=Math.max(s.startAt,serverNow());}else{const sub=s.number===1?'votes':'testWaves/'+s.number+'/votes';await set(ref(db,collections[active.roomKind]+'/'+active.id+'/'+sub+'/'+active.self),serverTimestamp());}}catch(e){if(match===active)$('battleNotice').textContent='Vote failed. Try again.';}finally{if(match===active)voting=false;}};
@@ -102,13 +116,14 @@ export function createBattleController(api){
   voted=Boolean(s.votes[m.self]);$('prepPanel').hidden=!s.prep;$('prepTime').textContent=String(s.remaining);$('skipPrep').disabled=voting||voted||!s.prep;$('skipPrep').textContent=voted?'Voted to skip':'Skip prep';$('voteNote').textContent=m.kind==='coop'?`${s.validVotes} / 2 players voted`:'Start when ready';$('waveBanner').hidden=!(s.elapsed>=0&&s.elapsed<2100);$('baseHP').textContent=`${s.hp} / ${WAVE.baseMax}`;$('baseFill').style.width=(100*s.hp/WAVE.baseMax)+'%';$('testNextWave').hidden=number>=5||m.kind==='coop'&&m.self!==m.players[0];$('testNextWave').disabled=advancing||s.hp<=0;$('testNextWave').textContent='Test wave '+(number+1);if(s.hp<oldHP){const crystal=$('crystal');crystal.classList.remove('hit');void crystal.offsetWidth;crystal.classList.add('hit');}oldHP=s.hp;
   nodes.forEach((n,i)=>{const def=MONSTERS[n.type],elapsed=Math.max(0,s.elapsed),walk=def.walkMs,t=walk>0?Math.min(1,elapsed/walk):0,phase=i*.23;let pose,frameNo,x,y,extra='';const startY=form.spawnY?.[i]??31;
    if(s.prep){pose='idle';const f=def.frames.idle;frameNo=f[Math.floor((now/1000+phase)*2)%f.length];x=form.spawn[i];y=startY;}
-   else if(def.stationary){x=form.spawn[i];y=startY;pose='idle';const f=def.frames.idle;frameNo=f[Math.floor((elapsed/1000+phase)*2)%f.length];if(n.type==='summoner'&&elapsed%1000<280){frameNo=2;extra=' healing';}}
+   else if(def.stationary){x=form.spawn[i];y=startY;pose='idle';const f=def.frames.idle;frameNo=f[Math.floor((elapsed/1000+phase)*2)%f.length];if(n.type==='summoner'&&elapsed>=1500&&elapsed%1500<280){frameNo=2;extra=' healing';}}
    else if(n.type==='dragon'){
     const a=dragonAttackState(elapsed);x=form.spawn[i]+(form.target[i]-form.spawn[i])*t;y=startY+(form.y[i]-startY)*t;
     pose='hover';const fly=def.frames.walk;frameNo=fly[Math.floor(elapsed/220)%fly.length];
-    if(a.phase==='claw'){pose='attack';const q=a.local%2000;frameNo=q<450?3:q<820?4:5;}
-    if(a.phase==='charge'){pose='charge';frameNo=a.remaining>1.4?6:7;extra=' charging';n.charge.textContent='FIRE '+a.remaining.toFixed(1)+'s';}
-    if(a.fire){pose='fire';frameNo=7;extra=' breathing-fire';}
+    if(a.phase==='claw'){pose='attack';const q=a.local%2000;frameNo=q<180?4:q<480?5:q<700?5:q<850?6:q<1030?7:8;}
+    if(a.phase==='charge'){pose='charge';frameNo=a.remaining>2.25?8:a.remaining>1.5?9:a.remaining>.65?10:11;extra=' charging';n.charge.textContent='FIRE '+a.remaining.toFixed(1)+'s';}
+    if(a.fire){pose='fire';const q=a.local-9000;frameNo=q<180?12:q<440?13:q<720?14:15;extra=' breathing-fire';}
+    drawDragonImpact(n,a);
    }
    else if(elapsed<walk){pose='walk';const f=def.frames.walk;frameNo=f[Math.floor((elapsed/1000+phase)*7*(n.type==='warrior'?.85:1))%f.length];x=form.spawn[i]+(form.target[i]-form.spawn[i])*t;y=startY+(form.y[i]-startY)*t;}
    else{pose='attack';const strike=375+i*150,p=((elapsed-walk-strike+def.attackEvery)%def.attackEvery)/def.attackEvery;frameNo=n.type==='warrior'?(p<.12?10:p<.28?11:p<.70?0:p<.85?8:9):(p<.15?9:p<.30?10:p<.78?0:8);x=form.target[i];y=form.y[i];}
