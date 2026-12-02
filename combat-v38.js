@@ -1,0 +1,243 @@
+import {isWater,isSpirit,wallet,buyWater,spawnQueen,stepWater,waterRates,inBlood} from './water-v38.js';
+import {KNIGHT,knightStats,resolve} from './knight-v28.js';
+import {FORMS,formOf,tempestStats,perks,RANGED_TIMING,splashContains} from './tempest-v29.js';
+import {SNIPER,sniperStats,SHOT_TIMING} from './sniper-v33.js';
+const dist=(a,b)=>Math.hypot(a.x-b.x,(a.y-b.y)*1.157);
+function closest(a,arr){let best=null,d=Infinity;for(const b of arr){if(b.hp<=0)continue;const n=dist(a,b);if(n<d||(n===d&&String(b.id)<String(best?.id))){best=b;d=n;}}return best;}
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function move(a,b,speed,dt,range=0){let d=dist(a,b);if(d<=range)return true;let k=Math.min(1,(d-range)/d,speed*dt/d);a.x=clamp(a.x+(b.x-a.x)*k,25,75);a.y=clamp(a.y+(b.y-a.y)*k,27,89);return dist(a,b)<=range+.02;}
+const base={id:'base',x:50,y:87,flying:false};
+// Frenzy is per wave, starts when combat (not preparation) reaches 60 seconds.
+export function frenzyMultiplier(seconds){
+ if(!Number.isFinite(seconds)||seconds<60-1e-8)return 1;
+ return (20+Math.floor((Math.max(60,seconds)-60+1e-8)/10))/10;
+}
+const meleeGround=a=>!a.flying&&(a.unitId==='knight'||a.unitId==='tempest'&&formOf(a.form)==='assassin');
+const byId=(a,b)=>String(a.id).localeCompare(String(b.id));
+const inside=p=>p.x>=25&&p.x<=75&&p.y>=27&&p.y<=89;
+// Elliptical in percentage coordinates, circular in the arena's projected pixel plane.
+// A 20-unit minimum ring radius exceeds both the dragon fire splash and the 3x3 spell footprint.
+export function airScreenSlots(units,air){
+ const result=new Map();if(!units.length||!air)return result;
+ const ordered=[...units].sort((a,b)=>Number(b.unitId==='knight')-Number(a.unitId==='knight')||b.hp-a.hp||byId(a,b));
+ const decoys=Math.min(3,Math.max(1,Math.floor(ordered.length/4)));
+ const inner=[{x:0,y:2.1},{x:-3.9,y:0},{x:3.9,y:0}];
+ for(let i=0;i<decoys;i++){
+  const p=inner[i];result.set(ordered[i].id,{x:clamp(air.x+p.x,25,75),y:clamp(air.y+p.y,27,89),role:'stall'});
+ }
+ const outer=ordered.slice(decoys).sort(byId),chosen=[];
+ const pool=[];for(const radius of [20,26,32,38,44])for(let k=0;k<32;k++){
+  const angle=Math.PI/2+k*Math.PI/16;
+  const p={x:air.x+radius*Math.cos(angle),y:air.y+radius*Math.sin(angle)/1.157,radius,angle};
+  if(inside(p))pool.push(p);
+ }
+ // Spread the first ring evenly, then use wider rings only if required.
+ for(let i=0;i<outer.length;i++){
+  const available=pool.filter(p=>chosen.every(q=>dist(p,q)>=5.6));
+  if(!available.length)break;
+  const radius=Math.min(...available.map(p=>p.radius));
+  const candidates=available.filter(p=>p.radius===radius);
+  const score=p=>chosen.length?Math.min(...chosen.map(q=>dist(p,q))):p.y;
+  const p=candidates.reduce((best,q)=>score(q)>score(best)?q:best);
+  chosen.push(p);pool.splice(pool.indexOf(p),1);
+ }
+ // Assign the nearest available position to each remaining actor, not a shared destination.
+ for(const a of outer){
+  if(!chosen.length)break;
+  const p=chosen.reduce((best,q)=>dist(a,q)<dist(a,best)?q:best);
+  chosen.splice(chosen.indexOf(p),1);result.set(a.id,{x:p.x,y:p.y,role:'screen'});
+ }
+ return result;
+}
+function airScreen(s,allies,enemies,defs){
+ // Melee units resume normal targeting immediately if a ground enemy is alive.
+ if(enemies.some(e=>!defs[e.type].flying)){s.airScreen=null;return new Map();}
+ const air=enemies.filter(e=>defs[e.type].flying).sort(byId);
+ const melee=allies.filter(meleeGround).sort(byId);
+ if(!air.length||!melee.length){s.airScreen=null;return new Map();}
+ const key=melee.map(a=>a.id).join('|')+';'+air.map(e=>e.id).join('|');
+ const old=s.airScreen;
+ if(old&&old.key===key&&air.every((e,i)=>dist(e,old.centers[i])<1.5))return old.slots;
+ const slots=new Map();for(const target of air){
+  const group=melee.filter(a=>closest(a,air)?.id===target.id);
+  for(const [id,p] of airScreenSlots(group,target))slots.set(id,p);
+ }
+ s.airScreen={key,centers:air.map(({x,y})=>({x,y})),slots};return slots;
+}
+
+
+
+// Same target selection for threat prediction and enemy AI. A locked enemy does
+// not magically change targets just because Rimuru moves behind a Knight.
+function enemyTarget(e,allies){
+ const post={x:e.postX,y:e.postY};
+ const candidates=allies.filter(a=>a.hp>0&&!a.invulnerable&&(e.type!=='guard'||dist(a,post)<=18));
+ return candidates.find(a=>a.id===e.locked)||closest(e,candidates);
+}
+const atWall=a=>a.x<=25.03||a.x>=74.97||a.y<=27.03||a.y>=88.97;
+function retreatThreat(a,allies,enemies,t){
+ return closest(a,enemies.filter(e=>{
+  if(e.type==='summoner'||e.cocoonUntil>t)return false;
+  const pursuing=enemyTarget(e,allies)?.id===a.id;
+  const recent=a.lastHitBy===e.id&&t-(a.lastHitAt??-Infinity)<1.0;
+  return recent||(pursuing&&dist(a,e)<=(e.type==='dragon'?17:11));
+ }));
+}
+function segmentDistance(p,a,b){
+ const dx=b.x-a.x,dy=(b.y-a.y)*1.157;
+ const px=p.x-a.x,py=(p.y-a.y)*1.157;
+ const k=clamp((px*dx+py*dy)/Math.max(.00001,dx*dx+dy*dy),0,1);
+ return Math.hypot(px-k*dx,py-k*dy);
+}
+export function tankCover(a,threat,allies){
+ let best=null,bestScore=Infinity;
+ for(const tank of allies){
+  // Knight is the current tank; neither ranged nor slime nor assassin is a tank.
+  if(tank===a||tank.unitId!=='knight'||tank.hp<=0||tank.flying)continue;
+  const d=dist(tank,threat);if(d<.01)continue;
+  const ux=(tank.x-threat.x)/d,uy=(tank.y-threat.y)/d;
+  const point={x:tank.x+ux*5,y:tank.y+uy*5};
+  if(!inside(point))continue;
+  // Avoid retreat paths that run through the attacker, or cover closer to it.
+  if(segmentDistance(threat,a,point)<Math.min(4.5,dist(a,threat)-.1)||dist(point,threat)<dist(a,threat)-1)continue;
+  const score=dist(a,point)-Math.min(3,tank.hp/Math.max(1,tank.maxHp)*3);
+  if(score<bestScore){bestScore=score;best={...point,tankId:tank.id};}
+ }
+ return best;
+}
+// A retreat is bounded by the wall and by reaching a useful position behind a tank.
+// Return false to let the ordinary cooldown/range/target-lock attack logic run.
+function rangedRetreat(a,allies,enemies,t,dt,speed){
+ const threat=retreatThreat(a,allies,enemies,t);
+ if(!threat){a.wallFight=false;return false;}
+ if(a.wallFight||atWall(a)){a.wallFight=true;return false;}
+ // A Knight already between Rimuru and the attacker is sufficient cover.
+ if(allies.some(tank=>tank.unitId==='knight'&&!tank.flying&&tank.hp>0&&dist(tank,threat)<dist(a,threat)-3&&segmentDistance(tank,threat,a)<2.5))return false;
+ const cover=tankCover(a,threat,allies);
+ if(cover){
+  if(dist(a,cover)<=1.1)return false;
+  move(a,cover,speed,dt,.8);
+ }else{
+  const d=dist(a,threat),dx=d>.01?(a.x-threat.x)/d:0,dy=d>.01?(a.y-threat.y)/d:1/1.157;
+  a.x=clamp(a.x+dx*speed*dt,25,75);a.y=clamp(a.y+dy*speed*dt,27,89);
+ }
+ if(atWall(a)){a.wallFight=true;return false;}
+ a.pose='walk';return true;
+}
+
+export function createCombat(number,formation,entries,defs,hp=500,rewardLedger={},runStats={},waterShop={}){
+ return {number,t:0,hp,enemies:entries.map(([type,maxHp],i)=>({
+  id:'e'+i,type,maxHp,hp:maxHp,baseMaxHp:maxHp,x:formation.spawn[i],y:formation.spawnY?.[i]??31,postX:formation.spawn[i],postY:formation.spawnY?.[i]??31,baseX:formation.target[i],baseY:formation.y[i],next:0,attackUntil:0,pose:'idle',locked:null,claws:0,chargeUntil:0,fireUntil:0,healNext:1.5,slowUntil:0,slow:0,damage:defs[type]?.damage??0,baseDamage:defs[type]?.baseDamage??0,stealBonus:0,inheritedDamage:0,distributed:false,dashReady:false,gatherReady:25,cocoonUntil:0,deadAllies:0
+ })),allies:[],kills:[],rewardLedger:{...rewardLedger},runStats:structuredClone(runStats),waterShop:structuredClone(waterShop),bloodPools:[],waterSeq:0,deployed:{},secretRanks:{},enemyDeaths:0,effects:[],effectSeq:0,done:false};
+}
+export function addDeployment(sim,owner,cycle,plan,seat=0,coop=false){const key=owner+':'+cycle;if(sim.deployed[key]||sim.done)return;sim.deployed[key]=true;sim.waveOnce??={};const seen=new Set();for(const original of plan||[]){const p={...original};if(p.unitId==='waterbuy'){buyWater(sim,owner,p.form);continue;}if(p.unitId==='waterqueen'){if(!Number.isInteger(p.cell)||p.cell<0||p.cell>=15||sim.waveOnce[owner+':waterqueen'])continue;sim.waveOnce[owner+':waterqueen']=true;sim.allies.push(spawnQueen(sim,owner,p,30+(p.cell%5)*10+(coop?(seat===0?-2.6:2.6):0),83+Math.floor(p.cell/5)*2,0));continue;}if(!['knight','tempest','sniper'].includes(p.unitId)||!Number.isInteger(p.rank)||p.rank<1||p.rank>10||!Number.isInteger(p.level)||p.level<1||p.level>6||p.unitId==='tempest'&&p.rank<1)continue;const special=p.unitId==='tempest',stationary=p.unitId==='sniper';if(special){if(!Number.isInteger(p.cell)||p.cell<0||p.cell>=15||p.level!==1)continue;sim.secretRanks??={};const rank=Math.max(sim.secretRanks[owner]||1,p.rank);sim.secretRanks[owner]=rank;const living=sim.allies.find(a=>a.owner===owner&&a.unitId==='tempest'&&a.hp>0);if(living&&rank>living.rank){const fraction=living.hp/living.maxHp,stats=tempestStats(rank,1,living.form);living.rank=rank;living.maxHp=stats.maxHp;living.hp=fraction*stats.maxHp;living.damage=Math.max(0,stats.damage-(living.stolenDamage||0));}if(living||p.upgradeOnly===true)continue;p.rank=rank;}else if(p.upgradeOnly)continue;if(!Number.isInteger(p.cell)||p.cell<0||p.cell>=15||seen.has(p.cell))continue;seen.add(p.cell);if(stationary){const copies=p.copies;if(!Array.isArray(copies)||!copies.length||copies.length>1024||copies.some(n=>!Number.isSafeInteger(n)||n<1))continue;const keys=copies.map(n=>owner+':sniper:'+n);if(keys.some(k=>sim.waveOnce[k])){for(const k of keys)sim.waveOnce[k]=true;continue;}for(const k of keys)sim.waveOnce[k]=true;}const form=formOf(p.form),st=p.unitId==='knight'?knightStats(p.rank,p.level):p.unitId==='sniper'?sniperStats(p.rank,p.level):tempestStats(p.rank,p.level,form),row=Math.floor(p.cell/5),x=30+(p.cell%5)*10+(coop?(seat===0?-2.6:2.6):0),y=83+row*2+(coop?seat*0.7:0),delay=row*0.26+(coop?seat*0.18:0);sim.allies.push({id:owner+'-'+cycle+'-'+(special?'rimuru':stationary?'sniper-'+p.cell:p.cell),unitId:p.unitId,form,owner,rank:p.rank,level:p.level,hp:st.maxHp,maxHp:st.maxHp,damage:st.damage,x,y,next:sim.t+(p.unitId==='tempest'&&form==='heal'?3+delay:0),attackUntil:0,pose:'idle',flying:false,ready:sim.t+delay,attacks:0,stationary});}}
+
+function emitEffect(s,e){s.effects??=[];s.effectSeq=(s.effectSeq||0)+1;s.effects.push({...e,id:'fx'+s.effectSeq,at:s.t});if(s.effects.length>120)s.effects.splice(0,s.effects.length-120);return s.effects.at(-1);}
+// Aggregate actual effective HP changes, not attempted damage or overheal.
+export function statKey(a){return a.unitId==='tempest'?'rimuru_'+formOf(a.form):a.unitId;}
+function statRow(s,a){
+ if(!a?.owner||!a.unitId)return null;
+ s.runStats??={};const player=s.runStats[a.owner]??=( {} );
+ return player[statKey(a)]??={damage:0,healing:0,taken:0};
+}
+function addStat(s,a,key,amount){const row=statRow(s,a);if(row&&Number.isFinite(amount)&&amount>0)row[key]+=amount;}
+function strike(a,b,damage,sim){
+ if(b.hp<=0&&b.id!=='base'||b.invulnerable)return;
+ const dot=!!a.dot; if(b.unitId==='waterqueen'&&b.shields>0&&damage>0){b.shields--;emitEffect(sim,{kind:'waterShield',x:b.x,y:b.y});return;}
+ if(b.type&&inBlood(sim,b))damage*=1.2;
+ if(!dot)damage*=frenzyMultiplier(sim.t);
+ if(b.id==='base'){sim.hp=Math.max(0,sim.hp-damage);return;}
+ if(b.type==='stormboss'&&b.cocoonUntil>sim.t&&!dot)return;
+ const old=b.hp;
+ b.hp=Math.max(0,b.hp-damage);
+ const actual=old-b.hp;if(b.type)addStat(sim,a,'damage',actual);if(b.unitId)addStat(sim,b,'taken',actual);
+ if(b.unitId&&a?.type&&damage>0){b.lastHitAt=sim.t;b.lastHitBy=a.id;}
+ if(a?.type==='greed'&&b.unitId){a.damage=(a.damage||0)+1;a.stealBonus=(a.stealBonus||0)+1;b.damage=Math.max(0,b.damage-1);b.stolenDamage=(b.stolenDamage||0)+1;}
+ if(!dot&&b?.type==='greed'&&a?.unitId){b.damage=(b.damage||0)+1;b.stealBonus=(b.stealBonus||0)+1;a.damage=Math.max(0,a.damage-1);a.stolenDamage=(a.stolenDamage||0)+1;}
+ if(old>0&&b.hp<=0&&b.unitId&&a?.type==='stormboss')a.dashReady=true;
+ if(old>0&&b.hp<=0&&b.unitId==='waterqueen'){for(const spirit of sim.allies.filter(u=>u.parent===b.id)){spirit.hp=0;emitEffect(sim,{kind:'waterSpawn',x:spirit.x,y:spirit.y});}}
+ if(old>0&&b.hp<=0&&b.type){
+  if(isSpirit(a)){wallet(sim,a.owner).shards++;emitEffect(sim,{kind:'waterShard',x:b.x,y:b.y});}
+  sim.enemyDeaths=(sim.enemyDeaths||0)+1;
+  for(const enemy of sim.enemies)if(enemy.hp>0&&enemy.id!==b.id)enemy.deadAllies=(enemy.deadAllies||0)+1;
+  if(b.type==='greed'&&!b.distributed){
+   b.distributed=true;
+   const allies=sim.enemies.filter(e=>e.hp>0&&e.id!==b.id);
+   if(allies.length&&b.stealBonus>0){
+    const share=b.stealBonus/allies.length;
+    for(const ally of allies){ally.damage=(ally.damage||0)+share;ally.inheritedDamage=(ally.inheritedDamage||0)+share;}
+    emitEffect(sim,{kind:'greed',x:b.x,y:b.y,targets:allies.map(a=>({id:a.id,x:a.x,y:a.y,amount:share}))});
+   }
+  }
+  const reward={id:b.id,wave:sim.number,x:b.x,y:b.y};sim.kills.push(reward);sim.rewardLedger??={};sim.rewardLedger['w'+sim.number+'_'+b.id]=reward;
+ }
+}
+// Deterministic, local spatial buckets prevent overlapping co-op sprites without pairwise O(n²) collision scans.
+function separate(allies,dt){const buckets=new Map(),size=4.2,offsets=new Map();for(const a of allies){const ix=Math.floor(a.x/size),iy=Math.floor(a.y/size);for(let x=ix-1;x<=ix+1;x++)for(let y=iy-1;y<=iy+1;y++)for(const b of buckets.get(x+','+y)||[]){let u=a.x-b.x,v=(a.y-b.y)*1.157,d=Math.hypot(u,v);if(d<.001){u=1;v=.2;d=1;}if(d>=3.8)continue;const n=Math.min(2.1*dt,(3.8-d)*.15),dx=u/d*n,dy=v/d*n/1.157;for(const [c,sign] of [[a,1],[b,-1]]){if(c.unitId==='sniper'||c.unitId==='tempest'&&c.form==='heal'||c.pose==='attack'||c.meleeContact)continue;const q=offsets.get(c)||[0,0];q[0]+=dx*sign;q[1]+=dy*sign;offsets.set(c,q);}}const k=ix+','+iy;if(!buckets.has(k))buckets.set(k,[]);buckets.get(k).push(a);}for(const [a,[dx,dy]] of offsets){a.x=clamp(a.x+clamp(dx,-2.1*dt,2.1*dt),25,75);a.y=clamp(a.y+clamp(dy,-2.1*dt,2.1*dt),27,89);}}
+export function stepCombat(s,dt,defs,unitDamage){if(s.done)return;s.t+=dt;const t=s.t;s.effects=(s.effects||[]).filter(f=>t-f.at<3);const aliveE=()=>s.enemies.filter(e=>e.hp>0),aliveA=()=>s.allies.filter(a=>a.hp>0&&a.ready<=t);
+ for(const e of aliveE()){for(const [id,b] of Object.entries(e.bleeds||{})){while(b.left>0&&t+1e-8>=b.next&&e.hp>0){strike({unitId:'tiger',owner:b.owner,dot:true},e,e.maxHp*.01,s);b.left--;b.next+=1;}if(!b.left)delete e.bleeds[id];}}
+ const screen=airScreen(s,aliveA(),aliveE(),defs);
+ for(const a of aliveA()){
+  if(a.hp<=0)continue;
+  statRow(s,a);a.meleeContact=false; if(isWater(a)){stepWater(s,a,defs,dt,{strike,emit:emitEffect,move,closest,dist,aliveE});continue;}
+  const special=a.unitId==='tempest',sniper=a.unitId==='sniper',form=formOf(a.form),f=FORMS[form],p=perks(a.rank),sameOwnerTempests=s.allies.filter(u=>u.hp>0&&u.unitId==='tempest'&&u.owner===a.owner),eligible=aliveE().filter(e=>sniper||special&&form==='ranged'||!defs[e.type].flying);let e=special&&form!=='heal'?(eligible.find(b=>b.id===a.targetId)||closest(a,eligible)):closest(a,eligible);
+  if(meleeGround(a)&&e&&dist(a,e)<=(special?f.range:4.2)+.25)a.meleeContact=true;
+  if(special&&form!=='heal'&&a.targetId!==e?.id){a.targetId=e?.id??null;a.engaged=false;}
+  if(special&&sameOwnerTempests.length>1){a.pose='idle';continue;}
+  if(sniper){
+   if(a.pending){
+    const shot=a.pending, victim=aliveE().find(e=>e.id===shot.id);
+    if(victim){if(shot.stage===1)a.aim={x:victim.x,y:victim.y,flying:!!defs[victim.type].flying};if(shot.fx){shot.fx.tx=victim.x;shot.fx.ty=victim.y;}}
+    if(t+1e-8>=shot.at){
+     if(victim){
+      if(shot.fx)shot.fx.hit=true;
+      strike(a,victim,shot.damage,s);
+      if(shot.hyper&&shot.stage===1){
+       const second=closest(victim,aliveE().filter(b=>b.id!==victim.id));
+       if(second){const fx=emitEffect(s,{kind:'sniperShot',x:victim.x,y:victim.y,fromAir:!!defs[victim.type].flying,tx:second.x,ty:second.y,toAir:!!defs[second.type].flying,hyper:true,bounce:true,duration:SHOT_TIMING.bounce,hit:false});a.pending={id:second.id,at:t+SHOT_TIMING.bounce,damage:shot.damage,hyper:true,stage:2,fx};a.attackUntil=t+SHOT_TIMING.bounce+.20;a.pose='attack';continue;}
+      }
+     }
+     a.pending=null;
+    }
+    a.pose='attack';continue;
+   }
+   if(t<a.attackUntil){a.pose='attack';continue;}
+   if(t+1e-8<a.next){a.pose=t-(a.shotAt??-100)<2.30?'reload':'idle';if(e)a.aim={x:e.x,y:e.y,flying:!!defs[e.type].flying};continue;}
+   if(e)a.aim={x:e.x,y:e.y,flying:!!defs[e.type].flying};if(!e||dist(a,e)>SNIPER.range){a.pose='idle';continue;}
+   a.attacks++;a.shotAt=t;const hyper=a.attacks%3===0;a.aim={x:e.x,y:e.y,flying:!!defs[e.type].flying};
+   const fx=emitEffect(s,{kind:'sniperShot',x:a.x+(e.x<a.x?-3.4:3.4),y:a.y-3.0,fromAir:false,tx:e.x,ty:e.y,toAir:!!defs[e.type].flying,hyper,bounce:false,duration:SHOT_TIMING.first,hit:false});
+   fx.at=t+SHOT_TIMING.windup;a.pending={id:e.id,at:fx.at+SHOT_TIMING.first,damage:a.damage,hyper,stage:1,fx};a.attackUntil=t+SHOT_TIMING.end;a.next=t+SNIPER.attackEvery;a.pose='attack';continue;
+  }
+  if(special&&form==='heal'){a.pose=t<a.attackUntil?'attack':'idle';if(t>=a.next){for(const ally of aliveA()){const old=ally.hp;ally.hp=Math.min(ally.maxHp,ally.hp+ally.maxHp*p.heal);addStat(s,a,'healing',ally.hp-old);}for(const enemy of aliveE()){enemy.slow=Math.max(enemy.slowUntil>t?enemy.slow:0,p.slow);enemy.slowUntil=t+2;}a.next=t+3;a.attackUntil=t+.65;a.pose='attack';}continue;}
+  if(a.pending?.ranged){const tracking=aliveE().find(e=>e.id===a.pending.id);if(tracking)a.aim={x:tracking.x,y:tracking.y,flying:!!defs[tracking.type].flying};}
+  if(t<a.attackUntil||a.pending){a.pose=t<a.attackUntil?'attack':'idle';if(a.pending&&t>=a.pending.at){const victim=aliveE().find(e=>e.id===a.pending.id);const projected=a.pending.ranged===true||a.pending.ranged==='sniper';if(victim&&(projected||dist(a,victim)<=5.2)){if(projected)a.aim={x:victim.x,y:victim.y,flying:!!defs[victim.type].flying};strike(a,victim,a.pending.damage,s);if(a.pending.ranged===true)for(const other of aliveE())if(other!==victim&&splashContains(victim,other))strike(a,other,a.pending.damage*p.splash,s);}a.pending=null;}continue;}
+  if(!e){const slot=screen.get(a.id);if(slot){const speed=special?f.speed:KNIGHT.speed;a.pose=move(a,slot,speed,dt,.25)?'idle':'walk';}else a.pose='idle';continue;}
+  const range=special?f.range:4.2,speed=special?f.speed:KNIGHT.speed;
+  if(special&&form==='ranged'&&rangedRetreat(a,aliveA(),aliveE(),t,dt,speed*1.25))continue;
+  if(dist(a,e)>range){move(a,e,speed,dt,range-.1);a.pose='walk';continue;}
+  a.meleeContact=meleeGround(a);a.pose='idle';if(t<a.next)continue;const buff=special?{damage:1,speed:1}:resolve(a.hp,a.maxHp);a.attacks++;let damage=a.damage*buff.damage;
+  if(special&&form==='assassin'&&a.attacks%p.teleportEvery===0){const others=eligible.filter(b=>b.id!==e.id);e=others.reduce((best,b)=>!best||b.hp<best.hp||b.hp===best.hp&&dist(a,b)<dist(a,best)?b:best,null)||e;a.targetId=e.id;a.x=clamp(e.x,25,75);a.y=clamp(e.y+3.3,27,89);damage*=2;a.teleportUntil=t+.65;}
+  const ranged=special&&form==='ranged';if(ranged)a.engaged=true;a.pending={id:e.id,at:t+(ranged?RANGED_TIMING.impact:.21),damage,ranged};a.aim={x:e.x,y:e.y,flying:!!defs[e.type].flying};a.attackUntil=t+(ranged?RANGED_TIMING.end:.42);a.next=t+(special?f.attackEvery:KNIGHT.attackEvery/1000/buff.speed);a.pose='attack';
+ }
+
+for(const e of aliveE()){
+const rates=waterRates(e,t);if(rates.attack<1&&e.next>t-dt)e.next+=dt*(1-rates.attack);if(!rates.attack&&!(e.cocoonUntil>0)){if(e.chargeUntil>0)e.chargeUntil+=dt;if(e.attackUntil>t-dt)e.attackUntil+=dt;e.pose='idle';continue;}
+const d=defs[e.type];if(e.type==='summoner'){e.pose='idle';if(t>=e.healNext){e.healNext+=1.5;const dragon=aliveE().find(x=>x.type==='dragon');if(dragon)dragon.hp=Math.min(dragon.maxHp,dragon.hp+10);e.attackUntil=t+.28;}continue;}
+const post={x:e.postX,y:e.postY};let target=enemyTarget(e,aliveA());if(!target)e.locked=null;
+const slow=(e.slowUntil>t?1-e.slow:1)*rates.move;
+if(e.type==='guard'&&!target){e.pose=move(e,post,3.25*slow,dt)?'idle':'walk';continue;}
+if(e.type==='stormboss'&&e.cocoonUntil){e.pose='cocoon';if(t>=e.cocoonUntil){e.cocoonUntil=0;e.pose='idle';const count=e.deadAllies||0,hpPct=count*10,dmgPct=count*5;const gain=e.maxHp*hpPct/100;if(gain>0){e.maxHp+=gain;e.hp+=gain;e.damage*=1+dmgPct/100;e.baseDamage*=1+dmgPct/100;}emitEffect(s,{kind:'hatch',x:e.x,y:e.y,target:e.id,hpPct,dmgPct});}continue;}
+if(e.type==='stormboss'&&t>=e.gatherReady&&t>=e.attackUntil&&!e.dashReady){e.gatherReady=t+25;e.cocoonUntil=t+10;e.attackUntil=e.cocoonUntil;e.pose='cocoon';continue;}
+if(e.type==='stormboss'&&e.dashReady&&t>=e.attackUntil){e.dashReady=false;const victim=closest(e,aliveA().filter(a=>!a.invulnerable));if(victim){e.x=clamp(victim.x,25,75);e.y=clamp(victim.y-1.2,27,89);strike(e,victim,(e.damage||d.damage)*0.5,s);e.locked=victim.hp>0?victim.id:null;e.attackUntil=t+.35;e.pose='dash';continue;}}
+const b=target||base,goal=target||{x:e.baseX,y:e.baseY};const speed=(e.type==='warrior'?3.25*.85:e.type==='dragon'?3.8:e.type==='stormboss'?3.25*.85:3.25)*slow,range=e.type==='dragon'?10:e.type==='stormboss'?4.6:4.1;
+if(e.type==='dragon'&&e.chargeUntil){e.pose='charge';if(t>=e.chargeUntil){e.chargeUntil=0;e.claws=0;e.fireUntil=t+.85;e.attackUntil=e.fireUntil;e.next=t+1.1;const p=e.aim;for(const a of aliveA())if(Math.abs(a.x-p.x)<=12&&Math.abs(a.y-p.y)<=5.4)strike(e,a,d.fireDamage,s);if(Math.abs(base.x-p.x)<=12&&Math.abs(base.y-p.y)<=5.4)strike(e,base,d.fireBaseDamage,s);e.pose='fire';}continue;}
+if(t<e.attackUntil){e.pose=e.fireUntil>t?'fire':e.pose==='dash'?'dash':'attack';continue;}
+if(dist(e,goal)>(target?range:.1)){move(e,goal,speed,dt,target?range-.05:0);e.pose=e.type==='dragon'?'hover':'walk';continue;}
+e.pose='idle';if(t<e.next)continue;if(target)e.locked=target.id;
+if(e.type==='dragon'){e.aim={x:b.x,y:b.y};if(e.claws>=3){e.chargeUntil=t+3;e.pose='charge';continue;}e.claws++;for(const a of aliveA())if(Math.abs(a.x-b.x)<=6&&Math.abs(a.y-b.y)<=5.4)strike(e,a,d.damage,s);if(Math.abs(base.x-b.x)<=6&&Math.abs(base.y-b.y)<=5.4)strike(e,base,d.baseDamage,s);e.attackUntil=t+.65;e.next=t+2;}
+else{strike(e,b,target?unitDamage(e,t*1000,s.number):e.type==='greed'?unitDamage(e,t*1000,s.number):e.type==='stormboss'?e.baseDamage:d.baseDamage,s);e.attackUntil=t+(e.type==='stormboss'?.65:.45);e.next=t+d.attackEvery/1000;}
+e.pose='attack';}
+ s.allies=s.allies.filter(a=>a.hp>0);separate(aliveA(),dt);if(!aliveE().length||s.hp<=0)s.done=true;
+}
+
+export function snapshot(s){return {number:s.number,t:s.t,hp:s.hp,done:s.done,enemies:s.enemies.map(({id,type,hp,maxHp,x,y,pose,attackUntil,chargeUntil,fireUntil,aim,damage,deadAllies,cocoonUntil,inheritedDamage,stealBonus,baseDamage,hydroUntil,chillUntil,freezeUntil})=>({id,type,hp,maxHp,x,y,pose,attackUntil,chargeUntil,fireUntil,damage,deadAllies,cocoonUntil,inheritedDamage,stealBonus,baseDamage,...(hydroUntil?{hydroUntil}:{}),...(chillUntil?{chillUntil}:{}),...(freezeUntil?{freezeUntil}:{}),...(aim?{aim}:{})})),allies:s.allies.map(({id,owner,unitId,form,hp,maxHp,x,y,pose,attackUntil,ready,rank,level,damage,aim,teleportUntil,shotAt,shields,spinAt})=>({id,owner,unitId,form,hp,maxHp,x,y,pose,attackUntil,ready,rank,level,damage,...(shields!=null?{shields}:{}),...(Number.isFinite(spinAt)?{spinAt}:{}),...(aim?{aim}:{}),...(teleportUntil?{teleportUntil}:{}),...(Number.isFinite(shotAt)?{shotAt}:{})})),kills:s.kills,rewardLedger:s.rewardLedger||{},effects:s.effects||[],runStats:s.runStats||{},waterShop:s.waterShop||{},bloodPools:s.bloodPools||[]};}
