@@ -1,0 +1,92 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "rooms": {
+      "$code": {
+        ".read": "auth != null && data.child(auth.uid).exists()",
+        "$uid": {
+          ".write": "auth != null && auth.uid === $uid && $code.matches(/^[A-Z0-9]{4,12}$/)",
+          ".validate": "newData.hasChildren(['name'])",
+          "name": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 24"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
+    },
+    "adminUid": {
+      ".read": "auth != null",
+      ".write": false
+    },
+    "profiles": {
+      ".read": "auth != null && auth.uid === root.child('adminUid').val()",
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid && !data.exists() && newData.exists() && auth.token.email === newData.child('username').val() + '@room-test.example' && ((newData.child('username').val() === 'belde' && auth.uid === root.child('adminUid').val() && newData.child('deviceId').val() === 'admin') || (newData.child('username').val() !== 'belde' && auth.uid !== root.child('adminUid').val() && newData.parent().parent().child('devices').child(newData.child('deviceId').val()).val() === auth.uid))",
+        ".validate": "newData.hasChildren(['username','createdAt','deviceId'])",
+        "username": {
+          ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9_]{3,24}$/)"
+        },
+        "createdAt": {
+          ".validate": "newData.isNumber() && newData.val() === now"
+        },
+        "deviceId": {
+          ".validate": "newData.isString() && (newData.val() === 'admin' || newData.val().matches(/^[a-f0-9-]{36}$/))"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "devices": {
+      "$device": {
+        ".read": false,
+        ".write": "auth != null && !data.exists() && newData.val() === auth.uid && $device.matches(/^[a-f0-9-]{36}$/) && newData.parent().parent().child('profiles').child(auth.uid).child('deviceId').val() === $device"
+      }
+    },
+    "progress": {
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || auth.uid === root.child('adminUid').val()) && root.child('profiles').child($uid).exists()",
+        ".write": "auth != null && (auth.uid === $uid || auth.uid === root.child('adminUid').val()) && root.child('profiles').child($uid).exists() && newData.exists()",
+        ".validate": "newData.hasChildren(['points','updatedAt','lastEditor'])",
+        "points": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() % 1 === 0 && ((!data.exists() && newData.val() === 1) || (data.exists() && newData.val() === data.val() + 1))"
+        },
+        "updatedAt": {
+          ".validate": "newData.isNumber() && newData.val() === now"
+        },
+        "lastEditor": {
+          ".validate": "newData.val() === auth.uid"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "adminAudit": {
+      ".read": "auth != null && auth.uid === root.child('adminUid').val()",
+      "$event": {
+        ".write": "auth != null && auth.uid === root.child('adminUid').val() && !data.exists() && newData.exists()",
+        ".validate": "newData.hasChildren(['actor','target','action','at'])",
+        "actor": {
+          ".validate": "newData.val() === auth.uid"
+        },
+        "target": {
+          ".validate": "newData.isString() && root.child('profiles').child(newData.val()).exists()"
+        },
+        "action": {
+          ".validate": "newData.val() === 'swap'"
+        },
+        "at": {
+          ".validate": "newData.isNumber() && newData.val() === now"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    }
+  }
+}
