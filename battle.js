@@ -1,5 +1,6 @@
+import {createSummonBoard} from './summon-board.js?v=14';
 export const MONSTERS=Object.freeze({
- dragon:Object.freeze({id:'dragon',name:'Dreadwing Dragon',hp:300,damage:12,fireDamage:45,baseDamage:3,fireBaseDamage:10,attackEvery:2000,walkMs:13500,footprint:3,flying:true,ability:{name:'Inferno',description:'Flying: only flying units can target it. Claw hits a 2 × 2 area (4 tiles) for 12 damage per unit. After three claws, charges for 3 seconds and breathes fire over 3 × 3 tiles for 45 damage per unit. Claw deals 3 damage to the crystal; fire deals 10.'},frames:{idle:[0,1,2,3,2,1],walk:[0,1,2,3,2,1],attack:[4,5,6,7,8],charge:[8,9,10,11],fire:[12,13,14,15]}}),
+ dragon:Object.freeze({id:'dragon',name:'Dreadwing Dragon',hp:300,damage:12,fireDamage:45,baseDamage:3,fireBaseDamage:10,attackEvery:2000,walkMs:13500,footprint:3,flying:true,ability:{name:'Inferno',description:'Flying: only flying units can target it. Claw hits a 2 × 2 area (4 tiles) for 12 damage per unit. After three claws, charges for 3 seconds and breathes fire over 4 × 2 tiles for 45 damage per unit. Claw deals 3 damage to the crystal; fire deals 10.'},frames:{idle:[0,1,2,3,2,1],walk:[0,1,2,3,2,1],attack:[4,5,6,7,8],charge:[8,9,10,11],fire:[12,13,14,15]}}),
  summoner:Object.freeze({id:'goblin-summoner',name:'Goblin Dragonkeeper',hp:30,damage:0,baseDamage:0,attackEvery:1000,walkMs:0,footprint:1,stationary:true,ability:{name:'Dragon Bond',description:'Remains in the rear. While alive, restores 10 HP to the dragon every 1.5 seconds, up to its maximum HP.'},frames:{idle:[0,0,1,0,3],walk:[0],attack:[2,3]}}),
  guard:Object.freeze({id:'goblin',name:'Goblin Guard',hp:70,damage:2,baseDamage:0,attackEvery:1500,walkMs:0,footprint:1,stationary:true,ability:{name:'Bodyguard',description:'Defends its spawn tile. Pursues a ground enemy within 3 tiles of that spawn point, returning to its post when no eligible enemy remains in range.'},frames:{idle:[0,1,2,1,0,3],walk:[4,5,6,7],attack:[8,9,10,0]}}),
  goblin:Object.freeze({id:'goblin',name:'Goblin',hp:10,damage:1,baseDamage:1,attackEvery:1500,walkMs:16000,footprint:1,frames:{idle:[0,1,2,1,0,3],walk:[4,5,6,7],attack:[8,9,10,0]}}),
@@ -23,7 +24,7 @@ export function dragonAttackState(elapsed){
 }
 export function canTarget(attacker,target){return attacker.flying===true||target.flying!==true;}
 export function guardTarget(post,units){return units.filter(u=>u.hp>0&&canTarget({flying:false},u)&&Math.hypot(u.x-post.x,u.y-post.y)<=3).sort((a,b)=>Math.hypot(a.x-post.x,a.y-post.y)-Math.hypot(b.x-post.x,b.y-post.y)||String(a.id).localeCompare(String(b.id)))[0]||null;}
-export function dragonAreaTargets(units,x,y,fire=false){const size=fire?3:2;return units.filter(u=>u.hp>0&&u.x>=x&&u.x<x+size&&u.y>=y&&u.y<y+size);}
+export function dragonAreaTargets(units,x,y,fire=false){const width=fire?4:2,height=2;return units.filter(u=>u.hp>0&&u.x>=x&&u.x<x+width&&u.y>=y&&u.y<y+height);}
 export function applyDragonAreaAttack(units,x,y,fire=false){const targets=new Set(dragonAreaTargets(units,x,y,fire));return units.map(u=>targets.has(u)?{...u,hp:Math.max(0,u.hp-(fire?MONSTERS.dragon.fireDamage:MONSTERS.dragon.damage))}:u);}
 export function healDragon(dragonHp,summonerHp,seconds=1){return dragonHp<=0||summonerHp<=0?dragonHp:Math.min(MONSTERS.dragon.hp,dragonHp+10*Math.max(0,Math.floor(seconds/1.5)));}
 export function guardStep(guard,post,units,tilesPerSecond,dt){const target=guardTarget(post,units)||post;const dx=target.x-guard.x,dy=target.y-guard.y,d=Math.hypot(dx,dy),step=Math.min(d,Math.max(0,dt)*tilesPerSecond);return d?{...guard,x:guard.x+dx/d*step,y:guard.y+dy/d*step}:guard;}
@@ -46,6 +47,8 @@ export function createBattleController(api){
  const workspace=document.querySelector('.workspace'), arena=document.querySelector('.arena-shell'), field=$('field'), layer=$('battleLayer');
  let offset=0, clockReady=false, status='lobby', generation=0, pendingId=null, pendingUid=null, pendingName=null, stopRoom=null, match=null, poll=null, polling=false, frame=0, nodes=[], oldHP=500, voted=false, voting=false;
  let currentWave=0,selected=null,advancing=false;
+ const board=createSummonBoard($('summonBoard'),{onDeploy:detail=>field.dispatchEvent(new CustomEvent('summoning:deploy',{detail}))});
+ field.addEventListener('summoning:enemy-defeated',e=>{const d=e.detail;if(d?.wave===currentWave)board.enemyKilled(d.wave,d.enemyId,d.position);});
  const serverNow=()=>Date.now()+offset;
  onValue(ref(db,'.info/serverTimeOffset'),s=>{if(typeof s.val()==='number'){offset=s.val();clockReady=true;}});
  const roomTTL=300000, collections={public:'publicRoomsV2',private:'privateRoomsV2'};
@@ -56,7 +59,7 @@ export function createBattleController(api){
  const makeCode=()=>Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>codeAlphabet[b%32]).join('');
  const setBusy=v=>{busy=v;for(const id of ['createPublic','createPrivate','joinPrivate','cancelQueue','closeRoom'])$(id).disabled=v;for(const el of $('publicRooms').querySelectorAll('button'))el.disabled=v;};
  const clearTimers=()=>{clearInterval(poll);poll=null;stopList?.();stopList=null;stopRoom?.();stopRoom=null;cancelAnimationFrame(frame);frame=0;};
- const cleanUI=()=>{workspace.classList.remove('playing','browsing');setBusy(false);arena.hidden=true;$('queuePanel').hidden=true;$('soloMode').disabled=false;$('coopMode').disabled=false;$('accounts').disabled=false;$('returnSelf').disabled=false;$('modeStatus').textContent='Choose your mode';layer.replaceChildren();$('playerLeft').hidden=true;$('playerRight').hidden=true;$('prepPanel').hidden=true;$('waveBanner').hidden=true;$('resultPanel').hidden=true;match=null;nodes=[];voted=false;voting=false;oldHP=500;currentWave=0;selected=null;advancing=false;$('enemyDetails').hidden=true;};
+ const cleanUI=()=>{board.reset();workspace.classList.remove('playing','browsing');setBusy(false);arena.hidden=true;$('queuePanel').hidden=true;$('soloMode').disabled=false;$('coopMode').disabled=false;$('accounts').disabled=false;$('returnSelf').disabled=false;$('modeStatus').textContent='Choose your mode';layer.replaceChildren();$('playerLeft').hidden=true;$('playerRight').hidden=true;$('prepPanel').hidden=true;$('waveBanner').hidden=true;$('resultPanel').hidden=true;match=null;nodes=[];voted=false;voting=false;oldHP=500;currentWave=0;selected=null;advancing=false;$('enemyDetails').hidden=true;};
  function reset(){const id=pendingId,uid=pendingUid,kind=pendingKind;generation++;clearTimers();pendingId=null;pendingUid=null;pendingKind=null;pendingName=null;status='lobby';cleanUI();if(id&&uid)cancelWaiting(id,uid,kind).catch(()=>{});}
  async function cancelWaiting(id,uid,kind){await get(matchRef(id,kind));return runTransaction(matchRef(id,kind),r=>r&&r.host===uid&&!r.guest?null:undefined,{applyLocally:false});}
  async function leave(){if(busy)return;if(status==='queue'&&pendingId){await closeWaiting();return;}reset();}
@@ -70,7 +73,7 @@ export function createBattleController(api){
   const crystal=document.createElement('div');crystal.className='crystal';crystal.id='crystal';const ci=new Image();ci.src='assets/monsters/crystal.webp?v=11';ci.alt='';ci.draggable=false;crystal.append(ci);layer.append(crystal);
   $('baseHP').textContent='500 / 500';$('baseFill').style.width='100%';$('prepPanel').hidden=false;$('resultPanel').hidden=true;$('waveBanner').hidden=true;
   if(data.id)stopRoom=onValue(matchRef(data.id,data.roomKind),s=>{if(status!=='playing'||match?.id!==data.id)return;const r=s.val();if(!r)return;if(typeof r.startAt==='number')match.startAt=r.startAt;match.votes=r.votes||{};match.testWaves=r.testWaves||{};},e=>{console.warn('Match sync:',e.message);});
-  frame=requestAnimationFrame(render);
+  board.begin(data);frame=requestAnimationFrame(render);
  }
  function fromRoom(id,r,uid,kind){if(!r||r.state!=='active'||!r.guest||typeof r.startAt!=='number'||![r.host,r.guest].includes(uid))return;const selfHost=r.host===uid;start({kind:'coop',roomKind:kind,id,self:uid,selfName:selfHost?r.hostName:r.guestName,otherName:selfHost?r.guestName:r.hostName,players:[r.host,r.guest],startAt:r.startAt,votes:r.votes||{},testWaves:r.testWaves||{}});}
  function observe(id,uid,kind,g){stopRoom?.();stopRoom=onValue(matchRef(id,kind),s=>{if(g!==generation||status!=='queue'||pendingId!==id)return;const r=s.val();if(r?.guest&&[r.host,r.guest].includes(uid))fromRoom(id,r,uid,kind);},e=>{if(g===generation&&status==='queue')queueText('Room connection issue: '+e.message);});}
@@ -89,10 +92,10 @@ export function createBattleController(api){
   const svg=n.area;if(!svg)return;const phase=a.phase,q=a.local%2000;
   const mode=phase==='charge'?'fire-warning':phase==='fire'?'fire-hit':phase==='claw'?(q<700?'claw-warning':q<1150?'claw-hit':''):'',old=svg.dataset.mode;
   if(old===mode)return;svg.dataset.mode=mode;svg.replaceChildren();if(!mode)return;
-  const fire=mode.startsWith('fire'),startRow=fire?0:1,columns=fire?3:2;
+  const fire=mode.startsWith('fire'),columns=fire?4:2;
   // Coordinates measured on a 600 x 694 projection of the arena. The grid widens toward the base.
-  const rows=[518,547,577,607],edges=[[266,300,334,368],[265,300,335,370],[264,300,336,372],[263,300,337,374]];
-  for(let r=startRow;r<3;r++)for(let c=0;c<columns;c++){
+  const rows=[547,577,607],edges=rows.map((_,r)=>{const step=35+r;return Array.from({length:columns+1},(_,c)=>300+(c-columns/2)*step);});
+  for(let r=0;r<2;r++)for(let c=0;c<columns;c++){
    const polygon=document.createElementNS('http://www.w3.org/2000/svg','polygon');
    polygon.setAttribute('points',`${edges[r][c]},${rows[r]} ${edges[r][c+1]},${rows[r]} ${edges[r+1][c+1]},${rows[r+1]} ${edges[r+1][c]},${rows[r+1]}`);svg.append(polygon);
   }
@@ -114,6 +117,7 @@ export function createBattleController(api){
  $('skipPrep').onclick=async()=>{if(!match||voting)return;const active=match,s=matchState(serverNow(),active);if(!s.prep||s.votes[active.self])return;voting=true;$('skipPrep').disabled=true;try{if(active.kind==='solo'){const votes=s.number===1?active.votes:active.testWaves[s.number].votes;votes[active.self]=Math.max(s.startAt,serverNow());}else{const sub=s.number===1?'votes':'testWaves/'+s.number+'/votes';await set(ref(db,collections[active.roomKind]+'/'+active.id+'/'+sub+'/'+active.self),serverTimestamp());}}catch(e){if(match===active)$('battleNotice').textContent='Vote failed. Try again.';}finally{if(match===active)voting=false;}};
  function render(){if(status!=='playing'||!match)return;const m=match,now=serverNow(),s=matchState(now,m),number=s.number,form=formations[number];if(currentWave!==number){rebuild(number);$('battleNotice').textContent='';}
   voted=Boolean(s.votes[m.self]);$('prepPanel').hidden=!s.prep;$('prepTime').textContent=String(s.remaining);$('skipPrep').disabled=voting||voted||!s.prep;$('skipPrep').textContent=voted?'Voted to skip':'Skip prep';$('voteNote').textContent=m.kind==='coop'?`${s.validVotes} / 2 players voted`:'Start when ready';$('waveBanner').hidden=!(s.elapsed>=0&&s.elapsed<2100);$('baseHP').textContent=`${s.hp} / ${WAVE.baseMax}`;$('baseFill').style.width=(100*s.hp/WAVE.baseMax)+'%';$('testNextWave').hidden=number>=5||m.kind==='coop'&&m.self!==m.players[0];$('testNextWave').disabled=advancing||s.hp<=0;$('testNextWave').textContent='Test wave '+(number+1);if(s.hp<oldHP){const crystal=$('crystal');crystal.classList.remove('hit');void crystal.offsetWidth;crystal.classList.add('hit');}oldHP=s.hp;
+  board.tick(s,m);
   nodes.forEach((n,i)=>{const def=MONSTERS[n.type],elapsed=Math.max(0,s.elapsed),walk=def.walkMs,t=walk>0?Math.min(1,elapsed/walk):0,phase=i*.23;let pose,frameNo,x,y,extra='';const startY=form.spawnY?.[i]??31;
    if(s.prep){pose='idle';const f=def.frames.idle;frameNo=f[Math.floor((now/1000+phase)*2)%f.length];x=form.spawn[i];y=startY;}
    else if(def.stationary){x=form.spawn[i];y=startY;pose='idle';const f=def.frames.idle;frameNo=f[Math.floor((elapsed/1000+phase)*2)%f.length];if(n.type==='summoner'&&elapsed>=1500&&elapsed%1500<280){frameNo=2;extra=' healing';}}
