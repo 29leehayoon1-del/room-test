@@ -1,19 +1,29 @@
-export const MONSTERS=Object.freeze({goblin:Object.freeze({id:'goblin',hp:10,damage:1,attackEvery:1500,walkMs:16000,footprint:1,frames:{idle:[0,1,2,1,0,3],walk:[4,5,6,7],attack:[8,9,10,0]}})});
-const WAVE={number:1,count:3,prepMs:30000,baseMax:500};
-const SPAWN=[35,50,65], TARGET=[40.5,50,59.5], TARGET_Y=[85,79.5,85];
-export function waveState(now, startAt, votes, players){
+export const MONSTERS=Object.freeze({
+ goblin:Object.freeze({id:'goblin',name:'Goblin',hp:10,damage:1,baseDamage:1,attackEvery:1500,walkMs:16000,footprint:1,frames:{idle:[0,1,2,1,0,3],walk:[4,5,6,7],attack:[8,9,10,0]}}),
+ warrior:Object.freeze({id:'goblin-warrior',name:'Goblin Warrior',hp:50,damage:2,baseDamage:1,attackEvery:1500,walkMs:18000,footprint:2,ability:{name:'Bloodlust',description:'Every second alive, damage to units is multiplied by 1.01. Compounds indefinitely; base damage stays at 1.'},frames:{idle:[0,1,2,3,1,0],walk:[4,5,6,7],attack:[8,9,10,11,0]}})
+});
+const WAVE={prepMs:30000,baseMax:500};
+export const WAVES=Object.freeze({1:[['goblin',10],['goblin',10],['goblin',10]],2:Array.from({length:5},()=>['goblin',15]),3:[['goblin',30],['warrior',50],['goblin',30]]});
+const formations={1:{spawn:[35,50,65],target:[40.5,50,59.5],y:[85,79.5,85]},2:{spawn:[30,40,50,60,70],target:[34,42,50,58,66],y:[85,80,78,80,85]},3:{spawn:[32,50,68],target:[37,50,63],y:[85,78,85]}};
+export function unitDamage(type,aliveMs){const def=MONSTERS[type];return def.damage*(def.ability?Math.pow(1.01,Math.max(0,Math.floor(aliveMs/1000))):1);}
+export function waveState(now,startAt,votes,players,number=1,baseMax=500){
  const valid=players.map(uid=>votes?.[uid]).filter(v=>typeof v==='number'&&v>=startAt&&v<=startAt+WAVE.prepMs);
  const go=valid.length===players.length?Math.min(startAt+WAVE.prepMs,Math.max(...valid)):startAt+WAVE.prepMs;
- const elapsed=now-go, walk=MONSTERS.goblin.walkMs, strike=MONSTERS.goblin.attackEvery, offsets=[375,675,975];
- const hits=offsets.map(offset=>Math.max(0,Math.floor((elapsed-walk-offset)/strike)+1));
- const hp=Math.max(0,WAVE.baseMax-MONSTERS.goblin.damage*hits.reduce((a,b)=>a+b,0));
- return {go,elapsed,prep:elapsed<0,remaining:Math.max(0,Math.ceil(-elapsed/1000)),hp,hits,validVotes:valid.length,travel:Math.min(1,Math.max(0,elapsed/walk))};
+ const elapsed=now-go;
+ const hits=WAVES[number].map(([type],i)=>{const d=MONSTERS[type],strikeOffset=375+i*150;return Math.max(0,Math.floor((elapsed-d.walkMs-strikeOffset)/d.attackEvery)+1);});
+ const hp=Math.max(0,baseMax-hits.reduce((a,b)=>a+b,0));
+ return {go,elapsed,prep:elapsed<0,remaining:Math.max(0,Math.ceil(-elapsed/1000)),hp,hits,validVotes:valid.length,travel:Math.min(1,Math.max(0,elapsed/MONSTERS.goblin.walkMs))};
 }
-const $=id=>document.getElementById(id), path=i=>`assets/monsters/goblin-${String(i).padStart(2,'0')}.webp`;
+export function matchState(now,m){let base=500,number=1,startAt=m.startAt,votes=m.votes||{};
+ for(let n=2;n<=3;n++){const next=m.testWaves?.[n];if(!next||typeof next.startAt!=='number'||next.startAt<startAt||next.startAt>now)break;const previous=waveState(next.startAt,startAt,votes,m.players,number,base);if(previous.hp<=0)break;base=previous.hp;number=n;startAt=next.startAt;votes=next.votes||{};}
+ return {...waveState(now,startAt,votes,m.players,number,base),number,startAt,votes};
+}
+const $=id=>document.getElementById(id), path=(type,i)=>`assets/monsters/${MONSTERS[type].id}-${String(i).padStart(2,'0')}.webp`;
 export function createBattleController(api){
  const {db,ref,get,set,push,onValue,runTransaction,serverTimestamp,identity,query,orderByChild,equalTo}=api;
  const workspace=document.querySelector('.workspace'), arena=document.querySelector('.arena-shell'), field=$('field'), layer=$('battleLayer');
  let offset=0, clockReady=false, status='lobby', generation=0, pendingId=null, pendingUid=null, pendingName=null, stopRoom=null, match=null, poll=null, polling=false, frame=0, nodes=[], oldHP=500, voted=false, voting=false;
+ let currentWave=0,selected=null,advancing=false;
  const serverNow=()=>Date.now()+offset;
  onValue(ref(db,'.info/serverTimeOffset'),s=>{if(typeof s.val()==='number'){offset=s.val();clockReady=true;}});
  const roomTTL=300000, collections={public:'publicRoomsV2',private:'privateRoomsV2'};
@@ -24,7 +34,7 @@ export function createBattleController(api){
  const makeCode=()=>Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>codeAlphabet[b%32]).join('');
  const setBusy=v=>{busy=v;for(const id of ['createPublic','createPrivate','joinPrivate','cancelQueue','closeRoom'])$(id).disabled=v;for(const el of $('publicRooms').querySelectorAll('button'))el.disabled=v;};
  const clearTimers=()=>{clearInterval(poll);poll=null;stopList?.();stopList=null;stopRoom?.();stopRoom=null;cancelAnimationFrame(frame);frame=0;};
- const cleanUI=()=>{workspace.classList.remove('playing','browsing');setBusy(false);arena.hidden=true;$('queuePanel').hidden=true;$('soloMode').disabled=false;$('coopMode').disabled=false;$('accounts').disabled=false;$('returnSelf').disabled=false;$('modeStatus').textContent='Choose your mode';layer.replaceChildren();$('playerLeft').hidden=true;$('playerRight').hidden=true;$('prepPanel').hidden=true;$('waveBanner').hidden=true;$('resultPanel').hidden=true;match=null;nodes=[];voted=false;voting=false;oldHP=500;};
+ const cleanUI=()=>{workspace.classList.remove('playing','browsing');setBusy(false);arena.hidden=true;$('queuePanel').hidden=true;$('soloMode').disabled=false;$('coopMode').disabled=false;$('accounts').disabled=false;$('returnSelf').disabled=false;$('modeStatus').textContent='Choose your mode';layer.replaceChildren();$('playerLeft').hidden=true;$('playerRight').hidden=true;$('prepPanel').hidden=true;$('waveBanner').hidden=true;$('resultPanel').hidden=true;match=null;nodes=[];voted=false;voting=false;oldHP=500;currentWave=0;selected=null;advancing=false;$('enemyDetails').hidden=true;};
  function reset(){const id=pendingId,uid=pendingUid,kind=pendingKind;generation++;clearTimers();pendingId=null;pendingUid=null;pendingKind=null;pendingName=null;status='lobby';cleanUI();if(id&&uid)cancelWaiting(id,uid,kind).catch(()=>{});}
  async function cancelWaiting(id,uid,kind){await get(matchRef(id,kind));return runTransaction(matchRef(id,kind),r=>r&&r.host===uid&&!r.guest?null:undefined,{applyLocally:false});}
  async function leave(){if(busy)return;if(status==='queue'&&pendingId){await closeWaiting();return;}reset();}
@@ -34,14 +44,13 @@ export function createBattleController(api){
  function start(data){
   clearTimers();status='playing';match=data;pendingId=null;pendingUid=null;pendingKind=null;pendingName=null;setBusy(false);workspace.classList.remove('browsing');workspace.classList.add('playing');arena.hidden=false;$('queuePanel').hidden=true;lockLobby();$('matchKind').textContent=data.kind==='solo'?'SOLO':'CO-OP';
   $('playerRight').textContent=label(data.selfName);$('playerRight').hidden=false;$('playerLeft').textContent=label(data.otherName||'');$('playerLeft').hidden=data.kind==='solo';
-  layer.replaceChildren();nodes=[];oldHP=500;voted=Boolean(data.votes?.[data.self]);voting=false;
+  layer.replaceChildren();nodes=[];oldHP=500;currentWave=0;selected=null;advancing=false;$('enemyDetails').hidden=true;voted=Boolean(data.votes?.[data.self]);voting=false;
   const crystal=document.createElement('div');crystal.className='crystal';crystal.id='crystal';const ci=new Image();ci.src='assets/monsters/crystal.webp';ci.alt='';ci.draggable=false;crystal.append(ci);layer.append(crystal);
-  for(let i=0;i<WAVE.count;i++){const el=document.createElement('div');el.className='monster phantom idle';const img=new Image();img.src=path(0);img.alt='';img.draggable=false;const hp=document.createElement('div');hp.className='monster-hp';hp.title='Goblin · 10 / 10 HP';hp.innerHTML='<i></i><b>10</b>';el.append(img,hp);layer.append(el);nodes.push({el,img,last:-1});}
   $('baseHP').textContent='500 / 500';$('baseFill').style.width='100%';$('prepPanel').hidden=false;$('resultPanel').hidden=true;$('waveBanner').hidden=true;
-  if(data.id)stopRoom=onValue(matchRef(data.id,data.roomKind),s=>{if(status!=='playing'||match?.id!==data.id)return;const r=s.val();if(!r)return;if(typeof r.startAt==='number')match.startAt=r.startAt;match.votes=r.votes||{};voted=Boolean(match.votes[data.self]);},e=>{console.warn('Match sync:',e.message);});
+  if(data.id)stopRoom=onValue(matchRef(data.id,data.roomKind),s=>{if(status!=='playing'||match?.id!==data.id)return;const r=s.val();if(!r)return;if(typeof r.startAt==='number')match.startAt=r.startAt;match.votes=r.votes||{};match.testWaves=r.testWaves||{};},e=>{console.warn('Match sync:',e.message);});
   frame=requestAnimationFrame(render);
  }
- function fromRoom(id,r,uid,kind){if(!r||r.state!=='active'||!r.guest||typeof r.startAt!=='number'||![r.host,r.guest].includes(uid))return;const selfHost=r.host===uid;start({kind:'coop',roomKind:kind,id,self:uid,selfName:selfHost?r.hostName:r.guestName,otherName:selfHost?r.guestName:r.hostName,players:[r.host,r.guest],startAt:r.startAt,votes:r.votes||{}});}
+ function fromRoom(id,r,uid,kind){if(!r||r.state!=='active'||!r.guest||typeof r.startAt!=='number'||![r.host,r.guest].includes(uid))return;const selfHost=r.host===uid;start({kind:'coop',roomKind:kind,id,self:uid,selfName:selfHost?r.hostName:r.guestName,otherName:selfHost?r.guestName:r.hostName,players:[r.host,r.guest],startAt:r.startAt,votes:r.votes||{},testWaves:r.testWaves||{}});}
  function observe(id,uid,kind,g){stopRoom?.();stopRoom=onValue(matchRef(id,kind),s=>{if(g!==generation||status!=='queue'||pendingId!==id)return;const r=s.val();if(r?.guest&&[r.host,r.guest].includes(uid))fromRoom(id,r,uid,kind);},e=>{if(g===generation&&status==='queue')queueText('Room connection issue: '+e.message);});}
  function showOptions(){ $('roomOptions').hidden=false;$('waitingRoom').hidden=true;$('cancelQueue').hidden=false;drawPublic(); }
  function drawPublic(){if(status!=='queue'||pendingId)return;const u=identity();const list=Object.entries(publicData).filter(([id,r])=>waitingValid(r)&&r.host!==u?.uid).sort((a,b)=>b[1].createdAt-a[1].createdAt);$('roomCount').textContent=list.length+' open';const host=$('publicRooms');host.replaceChildren();if(!list.length){const d=document.createElement('div');d.className='room-empty';d.textContent='No open rooms. Create one to get started.';host.append(d);return;}for(const [id,r] of list){const row=document.createElement('div');row.className='room-row';const info=document.createElement('div');info.className='room-row-info';const title=document.createElement('strong');title.textContent=r.roomName;const sub=document.createElement('small');sub.textContent='Host: '+label(r.hostName)+' · 1 / 2 players';info.append(title,sub);const btn=document.createElement('button');btn.textContent='Join';btn.disabled=busy;btn.onclick=()=>joinRoom('public',id);row.append(info,btn);host.append(row);}}
@@ -54,14 +63,31 @@ export function createBattleController(api){
  $('soloMode').onclick=()=>{const u=identity();if(!u||status!=='lobby')return;const name=u.activeUid===u.uid?u.name:($('swapName').textContent||u.name);start({kind:'solo',self:u.uid,selfName:name,players:[u.uid],startAt:serverNow(),votes:{}});};
  $('coopMode').onclick=()=>{const u=identity();if(!u||status!=='lobby')return;if(u.activeUid!==u.uid){$('modeStatus').textContent='Return to your own profile for online co-op.';return;}openBrowser();};
  $('cancelQueue').onclick=()=>leave();$('leaveMatch').onclick=()=>leave();$('backLobby').onclick=()=>leave();
- $('skipPrep').onclick=async()=>{if(!match||voted||voting)return;const active=match;if(!waveState(serverNow(),active.startAt,active.votes,active.players).prep)return;voting=true;$('skipPrep').disabled=true;try{if(active.kind==='solo'){active.votes[active.self]=Math.max(active.startAt,serverNow());voted=true;}else{await set(ref(db,collections[active.roomKind]+'/'+active.id+'/votes/'+active.self),serverTimestamp());if(match===active)voted=true;}}catch(e){if(match===active)$('voteNote').textContent='Vote failed. Try again.';}finally{if(match===active)voting=false;}};
- function render(){if(status!=='playing'||!match)return;const m=match,now=serverNow(),s=waveState(now,m.startAt,m.votes,m.players),elapsed=Math.min(s.elapsed,MONSTERS.goblin.walkMs+Math.ceil(500/3)*1500+1000);$('prepPanel').hidden=!s.prep;$('prepTime').textContent=String(s.remaining);$('skipPrep').disabled=voting||voted||!s.prep;$('skipPrep').textContent=voted?'Voted to skip':'Skip prep';$('voteNote').textContent=m.kind==='coop'?`${s.validVotes} / 2 players voted`:'Start when ready';$('waveBanner').hidden=!(s.elapsed>=0&&s.elapsed<2100);$('baseHP').textContent=`${s.hp} / ${WAVE.baseMax}`;$('baseFill').style.width=(100*s.hp/WAVE.baseMax)+'%';if(s.hp<oldHP){const crystal=$('crystal');crystal.classList.remove('hit');void crystal.offsetWidth;crystal.classList.add('hit');oldHP=s.hp;}
-  const t=s.travel, walk=MONSTERS.goblin.walkMs;
-  nodes.forEach((n,i)=>{let pose,frameNo,x,y;const phase=i*.23;if(s.prep){pose='idle';const f=MONSTERS.goblin.frames.idle;frameNo=f[Math.floor((now/1000+phase)*2)%f.length];x=SPAWN[i];y=31;}else if(elapsed<walk){pose='walk';const f=MONSTERS.goblin.frames.walk;frameNo=f[Math.floor((elapsed/1000+phase)*7)%f.length];x=SPAWN[i]+(TARGET[i]-SPAWN[i])*t;y=31+(TARGET_Y[i]-31)*t;}else{pose='attack';const p=((elapsed-walk-i*300+1500)%1500)/1500;frameNo=p<.25?8:p<.42?9:p<.59?10:0;x=TARGET[i];y=TARGET_Y[i];}
-   n.el.className='monster '+pose+(s.prep?' phantom':'');n.el.style.left=x+'%';n.el.style.top=y+'%';n.el.style.zIndex=String(Math.floor(y*10)+i);if(frameNo!==n.last){n.last=frameNo;n.img.src=path(frameNo);}
-  });
+ function rebuild(number){
+  for(const n of nodes)n.el.remove();nodes=[];selected=null;$('enemyDetails').hidden=true;currentWave=number;
+  $('waveTitle').textContent='WAVE '+number;$('waveBanner').textContent='Wave '+number;$('resultWave').textContent='Wave '+number+' · Defeat';
+  for(const [i,[type,hp]] of WAVES[number].entries()){
+   const def=MONSTERS[type],el=document.createElement('div');el.className='monster phantom idle'+(type==='warrior'?' warrior':'');el.tabIndex=0;el.setAttribute('role','button');el.setAttribute('aria-label',`Inspect ${def.name}, ${hp} HP`);
+   const img=new Image();img.src=path(type,0);img.alt='';img.draggable=false;
+   const bar=document.createElement('div');bar.className='monster-hp';const fill=document.createElement('i'),text=document.createElement('b');text.textContent=String(hp);bar.append(fill,text);el.append(img,bar);layer.append(el);
+   const n={el,img,last:-1,type,hp,i};nodes.push(n);el.onclick=e=>{e.stopPropagation();selectEnemy(n);};el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();selectEnemy(n);}};
+  }
+ }
+ function selectEnemy(n){selected=n;for(const node of nodes)node.el.classList.toggle('selected',node===n);$('enemyDetails').hidden=false;const def=MONSTERS[n.type];$('enemyPortrait').src=path(n.type,0);$('enemyName').textContent=def.name;$('enemyHP').textContent=n.hp+' / '+n.hp;$('enemyAbility').hidden=!def.ability;$('enemyAbilityName').textContent=def.ability?.name||'';$('enemyAbilityText').textContent=def.ability?.description||'';if(match)updateDetails(matchState(serverNow(),match));}
+ function updateDetails(s){if(!selected)return;const def=MONSTERS[selected.type],alive=Math.max(0,s.elapsed);const damage=unitDamage(selected.type,alive);$('enemyDamage').textContent=damage>=10000?damage.toExponential(2):damage.toFixed(def.ability?2:0);$('enemyBaseDamage').textContent=String(def.baseDamage);$('enemyMultiplier').textContent=def.ability?(Math.pow(1.01,Math.floor(alive/1000)).toFixed(2)+'× damage · '+Math.floor(alive/1000)+'s alive'):'';}
+ $('closeEnemy').onclick=()=>{selected=null;$('enemyDetails').hidden=true;nodes.forEach(n=>n.el.classList.remove('selected'));};
+ $('testNextWave').onclick=async()=>{if(!match||advancing)return;const m=match,s=matchState(serverNow(),m);if(s.number>=3||s.hp<=0||m.kind==='coop'&&m.self!==m.players[0])return;advancing=true;$('testNextWave').disabled=true;const next=s.number+1;try{if(m.kind==='solo'){m.testWaves??={};m.testWaves[next]={startAt:serverNow(),votes:{}};}else{await set(ref(db,collections[m.roomKind]+'/'+m.id+'/testWaves/'+next+'/startAt'),serverTimestamp());}}catch(e){$('battleNotice').textContent='Could not advance the test wave: '+e.message;}finally{if(match===m)advancing=false;}};
+ $('skipPrep').onclick=async()=>{if(!match||voting)return;const active=match,s=matchState(serverNow(),active);if(!s.prep||s.votes[active.self])return;voting=true;$('skipPrep').disabled=true;try{if(active.kind==='solo'){const votes=s.number===1?active.votes:active.testWaves[s.number].votes;votes[active.self]=Math.max(s.startAt,serverNow());}else{const sub=s.number===1?'votes':'testWaves/'+s.number+'/votes';await set(ref(db,collections[active.roomKind]+'/'+active.id+'/'+sub+'/'+active.self),serverTimestamp());}}catch(e){if(match===active)$('battleNotice').textContent='Vote failed. Try again.';}finally{if(match===active)voting=false;}};
+ function render(){if(status!=='playing'||!match)return;const m=match,now=serverNow(),s=matchState(now,m),number=s.number,form=formations[number];if(currentWave!==number){rebuild(number);$('battleNotice').textContent='';}
+  voted=Boolean(s.votes[m.self]);$('prepPanel').hidden=!s.prep;$('prepTime').textContent=String(s.remaining);$('skipPrep').disabled=voting||voted||!s.prep;$('skipPrep').textContent=voted?'Voted to skip':'Skip prep';$('voteNote').textContent=m.kind==='coop'?`${s.validVotes} / 2 players voted`:'Start when ready';$('waveBanner').hidden=!(s.elapsed>=0&&s.elapsed<2100);$('baseHP').textContent=`${s.hp} / ${WAVE.baseMax}`;$('baseFill').style.width=(100*s.hp/WAVE.baseMax)+'%';$('testNextWave').hidden=number>=3||m.kind==='coop'&&m.self!==m.players[0];$('testNextWave').disabled=advancing||s.hp<=0;$('testNextWave').textContent='Test wave '+(number+1);if(s.hp<oldHP){const crystal=$('crystal');crystal.classList.remove('hit');void crystal.offsetWidth;crystal.classList.add('hit');}oldHP=s.hp;
+  nodes.forEach((n,i)=>{const def=MONSTERS[n.type],elapsed=Math.max(0,s.elapsed),walk=def.walkMs,t=Math.min(1,elapsed/walk),phase=i*.23;let pose,frameNo,x,y;
+   if(s.prep){pose='idle';const f=def.frames.idle;frameNo=f[Math.floor((now/1000+phase)*2)%f.length];x=form.spawn[i];y=n.type==='warrior'?36:31;}
+   else if(elapsed<walk){pose='walk';const f=def.frames.walk;frameNo=f[Math.floor((elapsed/1000+phase)*7)%f.length];x=form.spawn[i]+(form.target[i]-form.spawn[i])*t;const startY=n.type==='warrior'?36:31;y=startY+(form.y[i]-startY)*t;}
+   else{pose='attack';const strike=375+i*150,p=((elapsed-walk-strike+def.attackEvery)%def.attackEvery)/def.attackEvery;frameNo=n.type==='warrior'?(p<.12?10:p<.28?11:p<.70?0:p<.85?8:9):(p<.15?9:p<.30?10:p<.78?0:8);x=form.target[i];y=form.y[i];}
+   n.el.className='monster '+pose+(s.prep?' phantom':'')+(n.type==='warrior'?' warrior':'')+(selected===n?' selected':'');n.el.style.left=x+'%';n.el.style.top=y+'%';n.el.style.zIndex=String(Math.floor(y*10)+i);if(frameNo!==n.last){n.last=frameNo;n.img.src=path(n.type,frameNo);}
+  });updateDetails(s);
   if(s.hp<=0){$('resultPanel').hidden=false;return;}frame=requestAnimationFrame(render);
  }
- for(let i=0;i<11;i++){const img=new Image();img.src=path(i);}const preload=new Image();preload.src='assets/monsters/crystal.webp';
+ for(const [type,def] of Object.entries(MONSTERS))for(const i of new Set(Object.values(def.frames).flat())){const img=new Image();img.src=path(type,i);}const preload=new Image();preload.src='assets/monsters/crystal.webp';
  return {reset,leave};
 }
