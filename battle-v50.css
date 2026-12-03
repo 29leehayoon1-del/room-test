@@ -243,3 +243,19 @@
 .field .rimuru-overlay .rimuru-pop span{font-size:clamp(7px,1.1vw,12px);max-width:100%;padding:3px 4px;}
 .field .rimuru-overlay .rimuru-forms{top:0;left:108%;margin-top:0;z-index:5;}
 .dragon-flame-v50{object-fit:fill;mix-blend-mode:normal;}
+
+
+/* v51 secret summon icon cleanup */
+.field .rimuru-overlay{width:12%;gap:8px}
+.field .rimuru-overlay .rimuru-pop{position:relative;display:block;pointer-events:auto;padding:0;background:transparent;border:0;border-radius:12px;overflow:visible;aspect-ratio:1/1;width:100%;box-shadow:none}
+.field .rimuru-overlay .rimuru-pop img{display:block;width:100%;height:100%;border-radius:12px;object-fit:cover;border:2px solid #d8c27a;box-shadow:0 3px 12px #0005,0 0 0 1px #fff1 inset;background:#162130}
+.field .rimuru-overlay .rimuru-pop span{display:none!important}
+.field .rimuru-overlay .secret-badge{position:absolute;z-index:2;font:800 clamp(8px,1.05vw,12px)/1 system-ui,sans-serif;letter-spacing:.2px;text-transform:uppercase;border-radius:999px;padding:3px 6px;box-shadow:0 2px 8px #0006;pointer-events:none}
+.field .rimuru-overlay .secret-badge-new{top:4px;right:4px;background:#46d287;color:#062d19;border:1px solid #d8fff0}
+.field .rimuru-overlay .secret-badge-rank{right:4px;bottom:4px;background:#151c2f;color:#f4f8ff;border:1px solid #9bc4ff;min-width:26px;text-align:center}
+.field .rimuru-overlay .secret-water-row .secret-badge{top:4px;right:4px;bottom:auto}
+
+/* v51 spirit size pass: summoned spirits 10% smaller */
+.monster.friendly.water-actor.leopard{width:9.6%}
+.monster.friendly.water-actor.tiger{width:11.9%}
+.monster.friendly.water-actor.waterdragon{width:15.3%}

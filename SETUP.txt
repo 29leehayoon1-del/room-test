@@ -1,0 +1,11 @@
+GAME ACCOUNTS — setup
+
+1. Firebase console > Authentication > Sign-in method > Email/Password > enable Email/Password (not email link). Keep Anonymous enabled for the old room test.
+2. Authentication > Settings > Password policy: Require, minimum 8, uppercase, lowercase, non-alphanumeric; leave numeric optional.
+3. Authentication > Users > Add user. Email: belde@room-test.example. Choose a strong unique password privately. Copy the new user's User UID. Do not share the password.
+4. Realtime Database > Data: add a child at the database root named adminUid, with its value the exact UID from step 3 (string). Never use the username as the value.
+5. Realtime Database > Rules: replace the existing rules with database-rules.json and Publish. These rules retain the old room test.
+6. GitHub room-test repository > Add file > Upload files > upload accounts.html only > Commit changes. After Pages deploys, open https://29leehayoon1-del.github.io/room-test/accounts.html . The original index.html stays in place.
+7. Log in as Belde; use a different browser profile/device to create a player account. Add points, log out, sign back in, verify saved points. As Belde, open Accounts and Swap; Return to Belde returns to your own profile. Swap actions are recorded in adminAudit and the last editor of saved progress is stored.
+
+Limitations: one registration per browser installation/storage, not physical hardware; clearing site storage or using a different browser can bypass this. Firebase Auth uses a synthetic email internally; no email password reset is supported. A failed profile creation can leave an auth-only account; retry login after fixing configuration, or remove orphan users in Firebase console. No real game mechanics yet: the counter is only a save test. Admin access is limited to game profile and progress, does not reveal passwords or change authentication identity. Code and rules are not verified against your live Firebase project. Treat this as a private prototype until account recovery, abuse controls, and server-authoritative game actions are implemented.

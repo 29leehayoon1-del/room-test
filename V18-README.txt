@@ -1,0 +1,3 @@
+V0.18 animation and dragon targeting patch for v0.17.
+New eight-direction atlas rendering; dragon has four independently generated wing poses per direction. Ground units retain original animations in their original angle; other angles use 2D articulated strides and attack transitions from prior generated poses, not independently redrawn complete animation cycles. Dragon claw and fire effects use shared combat bounds; 2x2 claw and 4x2 flame, with existing damage values. Claw hits at 0.30s into its attack. No database schema changes.
+Node tests passed for facing, atlas selection, AoE bounds, and 3/3/3/10 crystal damage. Browser navigation blocked by environment; live visuals and Firebase co-op unverified.
