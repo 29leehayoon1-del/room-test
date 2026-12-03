@@ -1,0 +1,7 @@
+Summoning Arena v0.68 — shared co-op board and hold-to-inspect
+
+Co-op: 3 rows × 6 columns, host on left and guest on right, nine local slots each. Solo remains 3 × 5. Teammate slots are read-only and never enter local move/merge logic. Both owners publish display-only board snapshots under their own existing append-only deployments/0 path, using the existing room permissions; combat still uses regular wave deployments. No additional Firebase rule change is needed if the v0.67 rules were published. Start a new room with both clients on v0.68.
+
+Tap your unit to select and tap another owned slot to move/merge, or drag directly. Press a unit icon for one second to view HP, damage, attack interval, level and ability; release to close. Works on teammate units too. Drag before the hold delay to move/merge your units. Tap a selected special unit again for its action (recruit pocket, spirit shop, form selection, dragon placement). Dragon phantoms still reposition directly during preparation. Teammate stats are planned deployment values, not transient combat buffs.
+
+Install: unzip the update into the existing repository. Commit accounts.html, accounts-v68.html, *-v68.js, battle-v68.css, V68-README.txt and test-v68.mjs. Existing assets and v0.67 rules are retained. Tests: node --experimental-default-type=module test-v68.mjs (61 checks). Actual browser navigation was blocked; live Firebase and physical touch input remain unverified.
