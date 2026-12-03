@@ -1,6 +1,6 @@
 import {PROMISES} from './promise-v55.js';
 import {WATER,WATER_NAMES,waterPath} from './water-v50.js';
-import {KNIGHT} from './knight-v55.js';
+import {KNIGHT} from './knight-v54.js';
 import {formIcon} from './tempest-v50.js';
 import {sniperIcon} from './sniper-v45.js';
 import {consolidateStats} from './combat-v55.js';

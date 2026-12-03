@@ -1,4 +1,4 @@
-import {PROMISES,RECRUITS,isPromise,isRecruit,promiseIcon,recruitIcon,pickPromise,recruitReward,promiseFrame,recruitFrame} from './promise-v54.js';
+import {PROMISES,RECRUITS,isPromise,isRecruit,promiseIcon,recruitIcon,pickPromise,recruitReward,promiseFrame,recruitFrame} from './promise-v55.js';
 import {WATER,waterEligible,claimWater,SHOP,shopCost,wheelOdds,HYDRO_SHARD} from './water-v50.js';
 import {TEMPEST,formIcon,formOf} from './tempest-v50.js';
 import {KNIGHT} from './knight-v54.js';
@@ -9,7 +9,7 @@ export const TEST_POOL=Object.freeze(RARITIES.map(r=>Object.freeze({id:'test-'+r
 export const UNIT_POOL=Object.freeze([KNIGHT,SNIPER]);
 export const createRun=()=>({
   nextCopy:1,crystals:3,freeEpic:true,form:'assassin',cells:Array(COLS*ROWS).fill(null),levels:{},kills:new Set(),
-  promisePath:0,inventory:[],recruitCells:Array(COLS*ROWS).fill(null),recruitedWaves:[],rimuruActive:null,rimuruAlive:false,rimuruDeployed:false
+  promisePath:0,inventory:Array(3).fill(null),recruitCells:[],recruitedWaves:[],rimuruActive:null,rimuruAlive:false,rimuruDeployed:false
 });
 export const rimuruCandidates=s=>s.cells.flatMap((c,i)=>c?.id==='knight'&&c.rank===3&&c.ascensionReady===true?[i]:[]);
 export function claimRimuru(s,preferred=-1){
@@ -57,28 +57,131 @@ export function createSummonBoard(root,{onDeploy=()=>{},pool=UNIT_POOL}={}){
  waterPop.querySelector('button').onclick=summonWater;waterPop.querySelector('button').setAttribute('aria-label','Summon SpiritSummoner');$('sbWaterClaim').onclick=summonWater;
  const grid=$('sbGrid'),slots=[];let noticeTimer;const notice=t=>{clearTimeout(noticeTimer);const n=$('sbNotice');n.textContent=t;n.hidden=!t;if(t)noticeTimer=setTimeout(()=>{n.hidden=true;n.textContent='';},2200);};
  const find=id=>isPromise(id)?PROMISES.find(p=>p.id===id):isRecruit(id)?{id,name:RECRUITS[id.slice(8)].name,rarity:RECRUITS[id.slice(8)].boss?'captured-boss':'captured',icon:recruitIcon(id.slice(8))}:id==='waterqueen'?WATER:realPool.find(u=>u.id===id)|| (id==='tempest'?TEMPEST:null);
- const createIcon=(u,cell)=>{const icon=el('span','sb-piece-icon'+(/^promise[123]$/.test(u.id)?' promise-icon '+u.id:''));const im=el('img');im.src=u.id==='sniper'?sniperIcon(cell):u.id==='tempest'?formIcon(state.form):u.icon;im.alt='';im.draggable=false;icon.append(im);return icon;};
+ const createIcon=(u,cell)=>{const icon=el('span','sb-piece-icon'+(isPromise(u.id)?' promise-icon '+u.id:'')+(isRecruit(u.id)?' recruit-icon':'')+(u.id==='sniper'?' sniper-icon':''));const im=el('img');im.src=u.id==='sniper'?sniperIcon(cell):u.id==='tempest'?formIcon(state.form):u.icon;im.alt='';im.draggable=false;icon.append(im);return icon;};
  for(let i=0;i<COLS*ROWS;i++){const slot=el('button','sb-slot');slot.type='button';slot.dataset.index=i;slot.addEventListener('click',()=>{if(Date.now()<swallowClick||!active||ended||rolling)return;if(selected>=0&&selected!==i){performMove(selected,i);return;}if(state.cells[i]?.id==='promise1'){selected=i;draw();openRecruitBoard();return;}if(state.cells[i]?.id==='recruit-summoner'&&inPrep){placement=state.cells[i];notice('Tap your half of the arena to place the dragon.');return;}if(state.cells[i]?.id==='waterqueen'&&selected!==i){selected=i;draw();openShop();return;}if(state.cells[i]?.id==='tempest'&&inPrep){selected=i;formOpen=true;draw();return;}selected=state.cells[i]&&selected!==i?i:-1;draw();});slot.addEventListener('pointerdown',e=>{if(!active||ended||rolling||!state.cells[i]||e.button!==0)return;drag={from:i,x:e.clientX,y:e.clientY,id:e.pointerId,moved:false};});slots.push(slot);grid.append(slot);}
  function cancelDrag(){if(drag?.ghost)drag.ghost.remove();drag=null;for(const slot of slots)slot.classList.remove('drag-over','dragging');}
  function pointerMove(e){if(!drag||drag.id!==e.pointerId)return;if(!drag.moved&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>6){drag.moved=true;const a=slots[drag.from];drag.ghost=a.cloneNode(true);drag.ghost.classList.add('sb-drag-ghost');drag.ghost.style.width=a.offsetWidth+'px';drag.ghost.style.height=a.offsetHeight+'px';document.body.append(drag.ghost);a.classList.add('dragging');}if(!drag.moved)return;e.preventDefault();drag.ghost.style.left=e.clientX+'px';drag.ghost.style.top=e.clientY+'px';const target=document.elementFromPoint(e.clientX,e.clientY)?.closest('.sb-slot');for(const slot of slots)slot.classList.toggle('drag-over',target===slot);}
  function pointerEnd(e){if(!drag||drag.id!==e.pointerId)return;const from=drag.from,moved=drag.moved,target=document.elementFromPoint(e.clientX,e.clientY)?.closest('.sb-slot');cancelDrag();if(moved){swallowClick=Date.now()+350;if(target&&grid.contains(target))performMove(from,Number(target.dataset.index));}}
  document.addEventListener('pointermove',pointerMove,{passive:false});document.addEventListener('pointerup',pointerEnd);document.addEventListener('pointercancel',cancelDrag);
  function performMove(from,to){const result=moveOrMerge(state,from,to);selected=-1;draw();if(result.ok){if(result.merged){slots[to].animate([{scale:.85},{scale:1.13},{scale:1}],{duration:320,easing:'ease-out'});}notice('');}else notice(result.reason);}
- const choice=document.createElement('dialog');choice.className='combat-stats promise-choice';document.body.append(choice);const bag=el('button','sb-stats','Recruits');bag.hidden=true;root.querySelector('.sb-side').append(bag);const inv=document.createElement('dialog');inv.className='combat-stats promise-choice promise-recruit-dialog';document.body.append(inv);let placement=null,recruitSelected=null;const field=document.getElementById('field');
- function recruitCount(){return (state.recruitCells||[]).filter(Boolean).length+(state.inventory||[]).length;}
- const recruitSel=()=>{if(!recruitSelected)return null;const kind=String(recruitSelected).startsWith('p')?'pocket':'board';const index=Number(String(recruitSelected).slice(1));const unit=(kind==='pocket'?(state.inventory||[]):(state.recruitCells||[]))[index]||null;return {kind,index,unit};};
- function recruitMoveOrMerge(from,to){const cells=state.recruitCells||[];if(from===to||from<0||to<0||from>=cells.length||to>=cells.length||!cells[from])return {ok:false,reason:'Choose a recruit and a different slot.'};const a=cells[from],b=cells[to];if(!b){cells[to]=a;cells[from]=null;return {ok:true,merged:false};}if(a.id!==b.id||a.rank!==b.rank)return {ok:false,reason:'Merge two identical recruits with the same + rank.'};if((b.rank||1)>=MAX_RANK)return {ok:false,reason:'This recruit is already +10.'};cells[to]={...b,rank:(b.rank||1)+1};cells[from]=null;return {ok:true,merged:true};}
- function moveRecruitToBoard(sel){const picked=sel&&sel.kind?sel:recruitSel();if(!picked?.unit)return false;const i=state.cells.indexOf(null);if(i<0){notice('Free a main board slot first.');return false;}state.cells[i]=picked.unit;if(picked.kind==='pocket')(state.inventory||[]).splice(picked.index,1);else state.recruitCells[picked.index]=null;recruitSelected=null;if(picked.unit.id==='recruit-summoner'){placement=picked.unit;notice('Tap your half of the arena to place the dragon.');}draw();return true;}
- function movePocketToRecruit(index){const pocket=state.inventory||[];const r=pocket[index];if(!r)return false;const cells=state.recruitCells||[];const i=cells.indexOf(null);if(i<0){notice('Promise 1 board is full.');return false;}cells[i]=r;pocket.splice(index,1);recruitSelected=null;draw();return true;}
- function storeRecruitInPocket(index){const cells=state.recruitCells||[];const r=cells[index];const pocket=state.inventory||[];if(!r)return false;if(pocket.length>=3){notice('Promise 1 pocket is full.');return false;}pocket.push(r);cells[index]=null;recruitSelected=null;draw();return true;}
- function benchRecruitFromBoard(idx){const r=state.cells[idx];if(!r||!isRecruit(r.id))return false;const cells=state.recruitCells||[];const i=cells.indexOf(null);if(i<0){notice('Promise 1 board is full.');return false;}cells[i]=r;state.cells[idx]=null;draw();return true;}
- document.addEventListener('special-access-change',()=>{if(choice.open&&!state.promisePath)choosePath();});function choosePath(){choice.replaceChildren(el('h2','','Promise'));for(const [i,p] of PROMISES.entries()){const b=el('button','promise-option');const im=el('img');im.src=p.icon;const text=el('span','',p.name);const locked=i===0&&!access('promiseAccess');b.disabled=locked;b.append(im,text,el('small','',locked?'⛓ Locked':['Steal? Maybe some Luck involved.','Resilience · short-range air attack','Shared strength · heavy sword'][i]));b.onclick=()=>{if(pickPromise(state,i+1,access('promiseAccess'))){choice.close();draw();}};choice.append(b);}choice.oncancel=e=>e.preventDefault();if(!choice.open)choice.showModal();}
- function openRecruitBoard(){if(state.promisePath!==1)return;inv.replaceChildren(el('h2','','Promise 1 Recruit Board'));const close=el('button','ghost','Close');close.onclick=()=>inv.close();inv.append(close);const help=el('p','');help.textContent='Promise 1 can keep up to 3 captured recruits in her pocket. Additional recruits go onto her recruit board. Captured enemies always keep their base stats.';inv.append(help);const pocketTitle=el('h3','','Pocket (max 3)');inv.append(pocketTitle);const pocketGrid=el('div','promise-recruit-pocket');for(let i=0;i<3;i++){const r=(state.inventory||[])[i],d=r&&find(r.id),selectedPocket=recruitSelected===`p${i}`;const b=el('button','sb-slot'+(d?' '+d.rarity:'')+(selectedPocket?' selected':''));b.type='button';if(r&&d){b.append(createIcon(d),el('b','sb-rank','+'+(r.rank||1)));b.title=`${d.name} · Base HP ${r.base?.hp??RECRUITS[r.id.slice(8)]?.hp??0} · Base DMG ${r.base?.damage??RECRUITS[r.id.slice(8)]?.damage??0}`;}else b.append(el('span','sb-empty-mark','·'));b.onclick=()=>{recruitSelected=r&&recruitSelected!==`p${i}`?`p${i}`:null;openRecruitBoard();};pocketGrid.append(b);}inv.append(pocketGrid);const recruitGrid=el('div','promise-recruit-grid');for(let i=0;i<COLS*ROWS;i++){const r=(state.recruitCells||[])[i],d=r&&find(r.id),selectedBoard=recruitSelected===`b${i}`;const b=el('button','sb-slot'+(d?' '+d.rarity:'')+(selectedBoard?' selected':''));b.type='button';b.dataset.index=i;if(r&&d){b.append(createIcon(d),el('b','sb-rank','+'+(r.rank||1)));b.title=`${d.name} · Base HP ${r.base?.hp??RECRUITS[r.id.slice(8)]?.hp??0} · Base DMG ${r.base?.damage??RECRUITS[r.id.slice(8)]?.damage??0}`;}else b.append(el('span','sb-empty-mark','·'));b.onclick=()=>{const current=recruitSel();if(current?.kind==='board'&&current.index!==i&&state.recruitCells?.[current.index]){const result=recruitMoveOrMerge(current.index,i);if(!result.ok)notice(result.reason);else notice('');if(result.merged)b.animate([{scale:.85},{scale:1.13},{scale:1}],{duration:320,easing:'ease-out'});recruitSelected=null;openRecruitBoard();draw();return;}recruitSelected=r&&recruitSelected!==`b${i}`?`b${i}`:null;openRecruitBoard();};recruitGrid.append(b);}inv.append(el('h3','','Recruit board'));inv.append(recruitGrid);
- const actionRow=el('div','promise-recruit-actions');const current=recruitSel();if(current?.unit){const move=el('button','', 'Move to board');move.onclick=()=>{if(moveRecruitToBoard(current)){inv.close();}};actionRow.append(move);if(current.kind==='pocket'){const store=el('button','ghost','Move to recruit board');store.onclick=()=>{movePocketToRecruit(current.index);openRecruitBoard();};actionRow.append(store);}else if((state.inventory||[]).length<3){const pocket=el('button','ghost','Store in pocket');pocket.onclick=()=>{storeRecruitInPocket(current.index);openRecruitBoard();};actionRow.append(pocket);}if(current.unit.id==='recruit-summoner'){const tip=el('small','', 'Dragonkeeper lets you place the dragon after moving it to the main board.');actionRow.append(tip);}}
- inv.append(actionRow);const benchWrap=el('div','promise-bench-list');for(const [i,r] of state.cells.entries()){if(!r||!isRecruit(r.id))continue;const d=find(r.id),b=el('button','promise-option '+d.rarity),im=el('img');im.src=d.icon;b.append(im,el('span','',`Bench ${d.name}`),el('small','',`Main board slot ${i+1}`));b.onclick=()=>{benchRecruitFromBoard(i);openRecruitBoard();};benchWrap.append(b);}if(benchWrap.children.length){inv.append(el('h3','','Main board recruits'));inv.append(benchWrap);}if(!inv.open)inv.showModal();}
+ const choice=document.createElement('dialog');choice.className='combat-stats promise-choice';document.body.append(choice);const bag=el('button','sb-stats','Recruits');bag.hidden=true;root.querySelector('.sb-side').append(bag);const inv=document.createElement('dialog');inv.className='combat-stats promise-choice promise-recruit-dialog';document.body.append(inv);let placement=null,recruitSelected=-1;const field=document.getElementById('field');
+ function recruitCount(){return (state.inventory||[]).filter(Boolean).length;}
+ function recruitMoveOrMerge(from,to){const cells=state.inventory||[];if(from===to||from<0||to<0||from>=cells.length||to>=cells.length||!cells[from])return {ok:false,reason:'Choose a recruit and a different pocket slot.'};const a=cells[from],b=cells[to];if(!b){cells[to]=a;cells[from]=null;return {ok:true,merged:false};}if(a.id!==b.id||a.rank!==b.rank)return {ok:false,reason:'Merge two identical recruits with the same + rank.'};if((b.rank||1)>=MAX_RANK)return {ok:false,reason:'This recruit is already +10.'};cells[to]={...b,rank:(b.rank||1)+1};cells[from]=null;return {ok:true,merged:true};}
+ function moveRecruitToBoard(idx){const r=state.inventory?.[idx];if(!r)return false;const i=state.cells.indexOf(null);if(i<0){notice('Free a main board slot first.');return false;}state.cells[i]=r;state.inventory[idx]=null;recruitSelected=-1;if(r.id==='recruit-summoner'){placement=r;notice('Tap your half of the arena to place the dragon.');}draw();return true;}
+ function benchRecruitFromBoard(idx){const r=state.cells[idx];if(!r||!isRecruit(r.id))return false;const cells=state.inventory||[];const i=cells.findIndex(v=>v==null);if(i<0){notice('Promise 1 pocket is full.');return false;}cells[i]=r;state.cells[idx]=null;draw();return true;}
+ document.addEventListener('special-access-change',()=>{if(choice.open&&!state.promisePath)choosePath();});function choosePath(){choice.replaceChildren(el('h2','','Promise'));for(const [i,p] of PROMISES.entries()){const b=el('button','promise-option '+p.id);const im=el('img');im.src=p.icon;const text=el('span','',p.name);const locked=i===0&&!access('promiseAccess');b.disabled=locked;b.append(im,text,el('small','',locked?'⛓ Locked':['Steal? Maybe some Luck involved.','Resilience · short-range air attack','Shared strength · heavy sword'][i]));b.onclick=()=>{if(pickPromise(state,i+1,access('promiseAccess'))){choice.close();draw();}};choice.append(b);}choice.oncancel=e=>e.preventDefault();if(!choice.open)choice.showModal();}
+ function openRecruitBoard(){
+ if(state.promisePath!==1)return;
+ inv.replaceChildren(el('h2','','Promise 1 Pocket'));
+ const close=el('button','ghost','Close');
+ close.onclick=()=>inv.close();
+ inv.append(close);
+ const help=el('p','');
+ help.textContent='Promise 1 can store up to 3 captured enemies in her pocket. If the pocket is full, the next recruit goes straight onto the main board. Click one recruit, then another matching recruit to merge. Click Move to board to send the selected recruit to the main board.';
+ inv.append(help);
+ const recruitGrid=el('div','promise-recruit-grid promise-pocket-grid');
+ for(let i=0;i<3;i++){
+  const r=(state.inventory||[])[i],d=r&&find(r.id),b=el('button','sb-slot'+(d?' '+d.rarity:'')+(i===recruitSelected?' selected':''));
+  b.type='button';
+  b.dataset.index=i;
+  if(r&&d){
+   b.append(createIcon(d),el('b','sb-rank','+'+(r.rank||1)));
+   b.title=`${d.name} · Base HP ${r.base?.hp??RECRUITS[r.id.slice(8)]?.hp??0} · Base DMG ${r.base?.damage??RECRUITS[r.id.slice(8)]?.damage??0}`;
+  }else b.append(el('span','sb-empty-mark','·'));
+  b.onclick=()=>{
+   if(recruitSelected>=0&&recruitSelected!==i&&(state.inventory||[])[recruitSelected]){
+    const result=recruitMoveOrMerge(recruitSelected,i);
+    if(!result.ok)notice(result.reason); else notice('');
+    if(result.merged)b.animate([{scale:.85},{scale:1.13},{scale:1}],{duration:320,easing:'ease-out'});
+    recruitSelected=-1;openRecruitBoard();draw();return;
+   }
+   recruitSelected=r&&recruitSelected!==i?i:-1;openRecruitBoard();
+  };
+  recruitGrid.append(b);
+ }
+ inv.append(recruitGrid);
+ const pocketInfo=el('p','');
+ pocketInfo.textContent=`Pocket ${recruitCount()}/3`;
+ inv.append(pocketInfo);
+ const actionRow=el('div','promise-recruit-actions');
+ if(recruitSelected>=0&&(state.inventory||[])[recruitSelected]){
+  const move=el('button','','Move to board');
+  move.onclick=()=>{if(moveRecruitToBoard(recruitSelected)){inv.close();}};
+  actionRow.append(move);
+  const r=(state.inventory||[])[recruitSelected];
+  if(r.id==='recruit-summoner')actionRow.append(el('small','','Dragonkeeper will let you place the dragon after moving it to the main board.'));
+ }
+ inv.append(actionRow);
+ const benchWrap=el('div','promise-bench-list');
+ for(const [i,r] of state.cells.entries()){
+  if(!r||!isRecruit(r.id))continue;
+  const d=find(r.id),b=el('button','promise-option '+d.rarity),im=el('img');
+  im.src=d.icon;
+  b.append(im,el('span','',`Pocket ${d.name}`),el('small','',`Move main-board slot ${i+1} back into the pocket`));
+  b.onclick=()=>{benchRecruitFromBoard(i);openRecruitBoard();};
+  benchWrap.append(b);
+ }
+ if(benchWrap.children.length){inv.append(el('h3','','Main board recruits'));inv.append(benchWrap);}
+ if(!inv.open)inv.showModal();
+}
  bag.onclick=openRecruitBoard;field.addEventListener('click',e=>{if(!placement)return;const r=field.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*100,y=(e.clientY-r.top)/r.height*100;if(x<25||x>75||y<59||y>85)return;placement.dragonCell=Math.min(7,Math.max(0,Math.round((x-28)/6)))+8*Math.min(4,Math.max(0,Math.round((y-60)/5)));placement=null;notice('');draw();},true);
-function captureWave(n,entries,formation){const reward=recruitReward(state,n,entries);if(!reward)return;const scene=el('div','promise-recruit-scene');field.append(scene);const cards=[];entries.forEach(([type],i)=>{const wrap=el('div','promise-preview-card');wrap.style.left=formation.spawn[i]+'%';wrap.style.top=(formation.spawnY?.[i]??31)+'%';const im=el('img','promise-preview-enemy');const recruitType=['dragon','summoner'].includes(type)?'summoner':type;wrap.append(im);const label=el('span','promise-preview-label'+(RECRUITS[recruitType]?.boss?' boss':''),RECRUITS[recruitType]?.name||type);wrap.append(label);scene.append(wrap);cards.push({wrap,im,type:recruitType});});const girl=el('img','promise-preview-girl');const pointer=el('div','promise-preview-pointer');pointer.textContent='▼';scene.append(girl,pointer);const order=entries.map((_,i)=>i).filter(i=>i!==reward.i).concat(reward.i);const runTargets=entries.map((_,i)=>({x:formation.spawn[i],y:66+(i%2?1.2:-1.2)}));const start=performance.now();function step(now){if(!scene.isConnected)return;const sec=now/1000,p=Math.min(1,(now-start)/3900);cards.forEach(c=>{c.im.src=recruitFrame({unitId:'recruit-'+c.type,pose:'idle',attackUntil:0},sec);});const pathPos=p*order.length,j=Math.min(order.length-1,Math.floor(pathPos)),v=Math.min(1,Math.max(0,pathPos-j)),prev=j?order[j-1]:-1,i=order[j],x0=prev<0?50:runTargets[prev].x,y0=prev<0?79:runTargets[prev].y,x1=runTargets[i].x,y1=runTargets[i].y;girl.style.left=(x0+(x1-x0)*v)+'%';girl.style.top=(y0+(y1-y0)*v)+'%';const inspect=p>.84&&i===reward.i;girl.src=promiseFrame({unitId:'promise1',pose:inspect?'attack':'walk',attackUntil:sec+.1},sec);pointer.style.left=formation.spawn[reward.i]+'%';pointer.style.top=((formation.spawnY?.[reward.i]??31)-4)+'%';pointer.style.opacity=inspect?'1':'0';cards.forEach((c,idx)=>c.wrap.classList.toggle('recruited',inspect&&idx===reward.i));if(p<1)requestAnimationFrame(step);else{setTimeout(()=>scene.remove(),800);}}requestAnimationFrame(step);draw();}
- function draw(){bag.hidden=state.promisePath!==1;bag.textContent='Recruits '+recruitCount();
+function captureWave(n,entries,formation){
+ const reward=recruitReward(state,n,entries);
+ if(!reward)return;
+ const scene=el('div','promise-recruit-scene');
+ field.append(scene);
+ const cards=[];
+ entries.forEach(([type],i)=>{
+  const wrap=el('div','promise-preview-card');
+  wrap.style.left=formation.spawn[i]+'%';
+  wrap.style.top=(formation.spawnY?.[i]??31)+'%';
+  const im=el('img','promise-preview-enemy');
+  const recruitType=['dragon','summoner'].includes(type)?'summoner':type;
+  wrap.append(im);
+  const label=el('span','promise-preview-label'+(RECRUITS[recruitType]?.boss?' boss':''),RECRUITS[recruitType]?.name||type);
+  wrap.append(label);
+  scene.append(wrap);
+  cards.push({wrap,im,type:recruitType});
+ });
+ const girl=el('img','promise-preview-girl');
+ const pointer=el('div','promise-preview-pointer');
+ pointer.textContent='✦';
+ scene.append(girl,pointer);
+ const order=entries.map((_,i)=>i).filter(i=>i!==reward.i).concat(reward.i);
+ const start=performance.now();
+ function step(now){
+  if(!scene.isConnected)return;
+  const sec=now/1000;
+  const p=Math.min(1,(now-start)/4200);
+  cards.forEach((c,idx)=>{
+   c.im.src=recruitFrame({unitId:'recruit-'+c.type,pose:'idle',attackUntil:0},sec);
+   c.wrap.classList.toggle('recruited',p>.84&&idx===reward.i);
+  });
+  const pathPos=Math.min(order.length-.001,p*order.length);
+  const j=Math.min(order.length-1,Math.floor(pathPos));
+  const v=Math.min(1,Math.max(0,pathPos-j));
+  const prev=j?order[j-1]:-1;
+  const i=order[j];
+  const targetX=formation.spawn[i],targetY=(formation.spawnY?.[i]??31)+7.25;
+  const x0=prev<0?50:formation.spawn[prev]-6.6;
+  const y0=prev<0?80:(formation.spawnY?.[prev]??31)+7.25;
+  const x1=(p>.84&&i===reward.i)?targetX-6.6:targetX-6.6;
+  const y1=targetY;
+  girl.style.left=(x0+(x1-x0)*v)+'%';
+  girl.style.top=(y0+(y1-y0)*v)+'%';
+  const inspect=p>.84&&i===reward.i;
+  girl.src=promiseFrame({unitId:'promise1',pose:inspect?'attack':'walk',attackUntil:sec+.28},sec);
+  girl.style.transform='translate(-50%,-80%)';
+  pointer.style.left=(formation.spawn[reward.i]+0.25)+'%';
+  pointer.style.top=((formation.spawnY?.[reward.i]??31)-1.6)+'%';
+  pointer.style.opacity=inspect?'1':'0';
+  if(p<1)requestAnimationFrame(step);
+  else setTimeout(()=>scene.remove(),800);
+ }
+ requestAnimationFrame(step);
+ draw();
+}
+ function draw(){bag.hidden=state.promisePath!==1;bag.textContent='Pocket '+recruitCount()+'/3';
   const waterAllowed=tideweaverAllowed();const waterReady=active&&!ended&&!rolling&&waterAllowed&&waterEligible(state);waterPop.hidden=!waterReady;$('sbWaterClaim').hidden=true;shopSignature='';drawShop();
   const forms=$('sbForms'),candidates=rimuruCandidates(state),rimuruReady=active&&!ended&&candidates.length>0&&(state.rimuruActive?.rank??0)<MAX_RANK;secret.hidden=!active||ended||(!rimuruReady&&!waterReady&&!formOpen);forms.hidden=!formOpen||!state.rimuruActive||!inPrep||ended;for(const b of forms.querySelectorAll('[data-form]')){b.classList.toggle('chosen',b.dataset.form===state.form);b.disabled=!inPrep||ended;}
   $('sbRimuru').hidden=true;$('sbRimuru').disabled=!inPrep||ended;$('sbRimuruPortrait').src=formIcon(state.form);$('sbRimuruRank').textContent='+'+(state.rimuruActive?.rank||1);

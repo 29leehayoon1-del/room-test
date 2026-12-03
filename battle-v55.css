@@ -323,27 +323,26 @@
 .summon-board .sb-slot.promise-slot.promise2,.summon-board .sb-slot.promise-slot.promise3{border-color:#7c8794;box-shadow:inset 0 0 0 1px #8d97a5,0 0 0 1px #242a33}
 .promise-choice p{font-size:12px;color:#bbc4d0;line-height:1.45}
 
+
 /* v55 Promise polish */
-.promise-recruit-pocket{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0 14px}
-.promise-recruit-pocket .sb-slot{aspect-ratio:1/1;min-height:68px}
-.promise-recruit-dialog h3{margin:10px 0 6px;font-size:13px;color:#d6dde7;letter-spacing:.2px}
-.promise-recruit-dialog .sb-slot .sb-piece-icon{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:hidden;border-radius:8px}
-.promise-recruit-dialog .sb-slot .sb-piece-icon img{width:100%;height:100%;object-fit:cover;border-radius:6px}
-.promise-recruit-scene{background:#08111ef2;backdrop-filter:none}
-.promise-preview-card{transform:translate(-50%,-70%);width:11.2%;z-index:1}
-.promise-preview-enemy{width:100%;object-fit:contain;filter:drop-shadow(0 2px 2px #0009)}
-.promise-preview-card.recruited{z-index:2}
-.promise-preview-girl{width:10%;z-index:4;transform:translate(-50%,-78%);filter:drop-shadow(0 2px 3px #0008)}
-.promise-preview-pointer{font-size:18px;line-height:1;color:#ffe07d;text-shadow:0 0 10px #fff0a6,0 0 18px #ffcf54;z-index:5}
-.summon-board .sb-piece-icon.promise-icon{box-shadow:inset 0 0 0 1px #737b86,0 0 0 1px #20242a;border-radius:8px;background:#1b2027}
-.summon-board .sb-piece-icon.promise-icon img{border-radius:7px;object-fit:cover}
-.summon-board .sb-piece-icon.promise-icon.promise1{box-shadow:inset 0 0 0 1px #69717b,0 0 0 1px #1e2126,0 0 10px #bf2038aa}
-.summon-board .sb-upgrade .sb-piece-icon.promise-icon{width:min(100%,48px);height:auto}
-.monster.friendly.promise-actor{width:10.6%;filter:none}
-.monster.friendly.promise-actor.promise3{width:10.6%}
-.monster.friendly.promise-actor.promise2{width:10.6%}
-.monster.friendly.promise-actor.recruit-dragon{width:17%}
-.monster.friendly.promise-actor.recruit-boss{width:10.5%}
-.monster.friendly.promise-actor.recruit-goblin,.monster.friendly.promise-actor.recruit-warrior,.monster.friendly.promise-actor.recruit-guard,.monster.friendly.promise-actor.recruit-greed,.monster.friendly.promise-actor.recruit-summoner,.monster.friendly.promise-actor.recruit-stormboss{width:10.5%}
-.monster.friendly.promise-actor .monster-hp{top:-1%;left:50%;width:55%}
-.monster.friendly.promise-actor img{object-fit:contain;image-rendering:auto}
+.summon-board .sb-piece-icon.promise-icon{position:relative;border:1px solid #6c7786;border-radius:8px;box-shadow:inset 0 0 0 1px #a6afba33,0 0 0 1px #2a313a;background:#10151d}
+.summon-board .sb-piece-icon.promise-icon.promise1{border-color:#5d6570;box-shadow:inset 0 0 0 1px #0f1115,0 0 0 1px #20242c,0 0 10px #d1152f66}
+.summon-board .sb-piece-icon.promise-icon img{border-radius:7px}
+.promise-option.promise1 img{border:1px solid #5c6672;box-shadow:0 0 12px #b9152c55, inset 0 0 0 1px #0e1218}
+.promise-option.promise2 img,.promise-option.promise3 img{border:1px solid #7d8794;box-shadow:0 0 0 1px #20262f}
+.summon-board .sb-slot.promise-slot.promise2,.summon-board .sb-slot.promise-slot.promise3{border-color:#808a98;box-shadow:inset 0 0 0 1px #8d97a5,0 0 0 1px #242a33}
+.summon-board .sb-slot.promise-slot.promise2:after,.summon-board .sb-slot.promise-slot.promise3:after{content:'';position:absolute;inset:2px;border-radius:6px;pointer-events:none;box-shadow:inset 0 0 0 1px #2f3640}
+.promise-pocket-grid{grid-template-columns:repeat(3,minmax(0,1fr));max-width:390px}
+.promise-recruit-scene{background:linear-gradient(180deg,#09111be6,#09111be0)}
+.promise-preview-card{position:absolute;transform:translate(-50%,-80%);width:12.2%;height:13.5%}
+.promise-preview-card .promise-preview-enemy{left:50%;top:58%;width:100%;height:100%}
+.promise-preview-label{position:absolute;left:50%;top:87%;transform:translateX(-50%);padding:2px 8px;border-radius:999px;background:#090c12;color:#fff;font:700 10px/1 system-ui;white-space:nowrap}
+.promise-preview-label.boss{background:#3a090f;color:#ffd3d3;box-shadow:0 0 8px #e44355aa}
+.promise-preview-girl{width:10.8%;z-index:3;filter:drop-shadow(0 2px 5px #111820cc)}
+.promise-preview-pointer{position:absolute;transform:translate(-50%,-50%);color:#ffe47c;text-shadow:0 0 10px #fff1a0,0 0 18px #ffd14c;font-size:24px;z-index:4;transition:opacity .18s}
+.monster.friendly.promise-actor{width:10.7%;filter:drop-shadow(0 2px 2px #1a203044)}
+.monster.friendly.promise-actor.promise1,.monster.friendly.promise-actor.promise2,.monster.friendly.promise-actor.promise3{width:10.7%}
+.monster.friendly.promise-actor.promise3{width:10.9%}
+.monster.friendly.promise-actor.recruit-goblin,.monster.friendly.promise-actor.recruit-guard,.monster.friendly.promise-actor.recruit-warrior,.monster.friendly.promise-actor.recruit-greed,.monster.friendly.promise-actor.recruit-summoner{width:10.3%}
+.monster.friendly.promise-actor.recruit-dragon{width:20%}
+.monster.friendly.promise-actor.recruit-stormboss{width:12.9%}

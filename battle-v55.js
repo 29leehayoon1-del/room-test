@@ -6,7 +6,7 @@ import {createStatsPanel} from './stats-v55.js';
 import {SNIPER,sniperPath,sniperIcon,sniperFrame} from './sniper-v45.js';
 import {createChat} from './chat.js?v=22';
 import {TEMPEST,FORMS,formOf,perks,formIcon,tempestPath,northPath,RANGED_TIMING,splashFootprint} from './tempest-v50.js';
-import {KNIGHT,knightPath} from './knight-v55.js';
+import {KNIGHT,knightPath} from './knight-v54.js';
 import {createCombat,addDeployment,stepCombat,snapshot,frenzyMultiplier} from './combat-v55.js';
 import {createSummonBoard} from './summon-board-v55.js';
 

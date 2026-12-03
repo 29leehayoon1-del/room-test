@@ -1,6 +1,6 @@
 import {isPromise,isRecruit,spawnPromise,stepPromise,promiseDeath} from './promise-v55.js';
 import {isWater,isSpirit,wallet,buyWater,spawnQueen,stepWater,waterRates,inBlood} from './water-v50.js';
-import {KNIGHT,knightStats} from './knight-v55.js';
+import {KNIGHT,knightStats} from './knight-v54.js';
 import {FORMS,formOf,tempestStats,perks,RANGED_TIMING,splashContains} from './tempest-v50.js';
 import {SNIPER,sniperStats,SHOT_TIMING} from './sniper-v45.js';
 const dist=(a,b)=>Math.hypot(a.x-b.x,(a.y-b.y)*1.157);

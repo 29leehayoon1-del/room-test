@@ -3,7 +3,7 @@ export const RECRUITS={goblin:{name:'Goblin',hp:30,damage:6,spa:1.5,speed:3.25},
 export const isPromise=id=>/^promise[123]$/.test(id||'');
 export const isRecruit=id=>typeof id==='string'&&id.startsWith('recruit-')&&!!RECRUITS[id.slice(8)];
 export const promiseIcon=id=>PROMISES.find(p=>p.id===id)?.icon;
-export const recruitIcon=type=>{const key=type==='guard'?'goblin':type;const modern=['greed','stormboss'].includes(key);const pose=modern?'walk':'idle';return `assets/units/v54/rear-${key}-${pose}-0.webp`;};
+export const recruitIcon=type=>{const key=type==='guard'?'goblin':type;const modern=['greed','stormboss'].includes(key);const pose=key==='dragon'?'walk':key==='summoner'?'walk':modern?'walk':'idle';return `assets/units/v54/rear-${key}-${pose}-0.webp`;};
 export function pickPromise(s,n,allowed){if(s.promisePath||![1,2,3].includes(n)||n===1&&!allowed)return false;s.promisePath=n;if(n===1){s.cells[0]={id:'promise1',rank:10};s.levels.promise1=6;}return true;}
 export function recruitReward(s,wave,entries,rng=Math.random){
  if(s.promisePath!==1||s.recruitedWaves.includes(wave)||!entries.length)return null;
@@ -11,28 +11,16 @@ export function recruitReward(s,wave,entries,rng=Math.random){
  const i=Math.min(entries.length-1,Math.floor(rng()*entries.length));
  const chosen=entries[i][0],type=['dragon','summoner'].includes(chosen)?'summoner':chosen;
  const r={id:'recruit-'+type,rank:1,token:wave,dragonCell:27,base:{hp:RECRUITS[type].hp,damage:RECRUITS[type].damage}};
- const pocket=Array.isArray(s.inventory)?s.inventory:(s.inventory=[]);
- const cells=Array.isArray(s.recruitCells)?s.recruitCells:(s.recruitCells=[]);
- let slot=-1,location='pocket';
- if(pocket.length<3){
-  pocket.push(r);
- }else{
-  slot=cells.findIndex(v=>v==null);
-  if(slot>=0){
-   cells[slot]=r;
-   location='board';
-  }else{
-   const main=s.cells?.findIndex(v=>v==null)??-1;
-   if(main>=0){
-    s.cells[main]=r;
-    location='main';
-    slot=main;
-   }else{
-    return null;
-   }
-  }
+ const pocket=Array.isArray(s.inventory)?s.inventory:(s.inventory=Array(3).fill(null));
+ const emptyPocket=pocket.findIndex(v=>v==null);
+ let destination='pocket',slot=emptyPocket;
+ if(emptyPocket>=0)pocket[emptyPocket]=r;
+ else {
+  const emptyBoard=Array.isArray(s.cells)?s.cells.findIndex(v=>v==null):-1;
+  if(emptyBoard>=0){s.cells[emptyBoard]=r;destination='board';slot=emptyBoard;}
+  else {pocket[0]=r;destination='pocket';slot=0;}
  }
- return {r,i,slot,location};
+ return {r,i,destination,slot};
 }
 export function promiseStats(id,rank,level,dots=rank){const k=1.8**(rank-1)*(1+.1*(level-1));return id==='promise1'?{hp:1,damage:0,spa:99,speed:4,range:0}:id==='promise2'?{hp:Math.round(22*k)+5*dots,damage:5*k,spa:1.6,speed:3.8,range:10,air:true}:{hp:Math.round(48*k),damage:18*k,spa:3.1,speed:1.625,range:4.2};}
 export function spawnPromise(s,owner,cycle,p,seat,coop,plan){if(!Number.isInteger(p.cell)||p.cell<0||p.cell>=15||!Number.isInteger(p.rank)||p.rank<1||p.rank>10||!Number.isInteger(p.level)||p.level<1||p.level>6)return;const recruit=isRecruit(p.unitId),type=recruit?p.unitId.slice(8):null,once=recruit||p.unitId==='promise1',token=recruit?Number(String(p.form).split(':')[0]):0,key=owner+':'+(recruit?'recruit:'+token:p.unitId);if(recruit&&(!Number.isInteger(token)||token<1||token>=s.number||type==='dragon'))return;if(once&&s.waveOnce[key])return;if(once)s.waveOnce[key]=true;const dots=plan.filter(q=>q.unitId==='promise2').reduce((a,b)=>a+Math.max(1,Math.min(10,Number(b.rank)||1)),0);const st=recruit?{...RECRUITS[type],range:type==='dragon'?10:4.2}:promiseStats(p.unitId,p.rank,p.level,dots);const x=30+(p.cell%5)*10+(coop?(seat===0?-2.6:2.6):0),y=83+Math.floor(p.cell/5)*2;const make=(unitId,st,x,y,extra={})=>({id:owner+'-'+cycle+'-'+unitId+'-'+p.cell,unitId,owner,form:'assassin',rank:p.rank,level:p.level,hp:st.hp,maxHp:st.hp,damage:st.damage,x,y,ready:s.t,next:s.t,attackUntil:0,pose:'idle',attacks:0,shields:0,flying:!!st.flying,postX:x,postY:y,gatherReady:s.t+25,deadAllies:0, ...extra});const a=make(p.unitId,st,x,y);s.allies.push(a);if(type==='summoner'){const pos=Math.max(0,Math.min(39,Number(String(p.form).split(':')[1])||0));const d=make('recruit-dragon',RECRUITS.dragon,28+(pos%8)*6,60+Math.floor(pos/8)*5,{parent:a.id});s.allies.push(d);}}
@@ -61,12 +49,12 @@ export function promiseFrame(a,t){
  if(a.unitId==='promise3'&&a.pose==='equip')return `assets/units/v54/p3-equip-${Math.min(5,Math.floor(Math.max(0,t-(a.ready||0))/.55*6))}.webp`;
  const n=Number(a.unitId.slice(-1));
  const pose=a.pose==='walk'?'walk':a.pose==='attack'?'attack':'idle';
- const count=({1:{idle:7,walk:10,attack:5},2:{idle:7,walk:7,attack:12},3:{idle:12,walk:16,attack:20}})[n][pose];
- const total=count*2;
- const fps=n===3?(pose==='walk'?18:pose==='attack'?20:10):(n===2?(pose==='attack'?22:14):(pose==='walk'?18:14));
+ const counts={1:{idle:7,walk:15,attack:7},2:{idle:11,walk:11,attack:12},3:{idle:12,walk:16,attack:20}};
+ const rates={1:20,2:18,3:16};
+ const count=counts[n][pose],total=count*2;
  const i=pose==='attack'
-  ?Math.min(total-1,Math.floor(Math.max(0,1-((a.attackUntil||t)-t)/.67)*total))
-  :Math.floor(t*fps)%total;
+   ? Math.min(total-1,Math.floor(Math.max(0,1-((a.attackUntil||t)-t)/.72)*total))
+   : Math.floor(t*rates[n])%total;
  return `assets/units/v54/p${n}-${pose}-hi-${i}.webp`;
 }
-export function recruitFrame(a,t){const type=a.unitId.slice(8),key=type==='guard'?'goblin':type,modern=['greed','stormboss'].includes(key);let pose=a.pose==='walk'?'walk':a.pose==='attack'?'attack':a.pose==='charge'?'charge':'idle';if(modern&&pose!=='attack')pose='walk';const count=modern?4:8,i=a.pose==='idle'&&modern?0:pose==='attack'?Math.min(count-1,Math.floor(Math.max(0,1-((a.attackUntil||t)-t)/.67)*count)):Math.floor(t*(modern?8:10))%count;return `assets/units/v54/rear-${key}-${pose}-${i}.webp`;}
+export function recruitFrame(a,t){const type=a.unitId.slice(8),key=type==='guard'?'goblin':type,modern=['greed','stormboss'].includes(key);let pose=a.pose==='walk'?'walk':a.pose==='attack'?'attack':a.pose==='charge'?'charge':'idle';if(modern&&pose!=='attack')pose='walk';const count=modern?4:8,i=a.pose==='idle'&&modern?0:pose==='attack'?Math.min(count-1,Math.floor(Math.max(0,1-((a.attackUntil||t)-t)/.67)*count)):Math.floor(t*(modern?8:12))%count;return `assets/units/v54/rear-${key}-${pose}-${i}.webp`;}
