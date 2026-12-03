@@ -1,0 +1,7 @@
+Summoning Arena v0.69 — boss animation and shield update
+Based on v0.68. Both players should load accounts-v69.html and start a new co-op room.
+Wave 15: Heavenly Roar now deals 13 fixed damage per pulse, 20 pulses, 260 total to each unit staying in the original 5x5 area. Pulses remain .2 seconds apart. Six punches still trigger the roar. Rage mechanics unchanged.
+Wave 10: original Tempest Warlord sprites motion-interpolated into 24-frame walk and attack sequences, plus 12-frame dash/cocoon sequences. New hit and dash effects; existing combat rules retained. Wave 15 uses newly generated Ravager poses with interpolated animation frames. Attack timing remains the same.
+Shield priority: Tideweaver's hit shield negates an entire positive damage instance before any absorption; Promise 2's existing rank +3 death ability grants each living non-invulnerable ally 10% of his max HP as stacking absorption. Remaining damage after absorption is applied to HP. Red health and blue absorption bars are independent; the label prioritizes +N hit shields over +N HP absorption. Both values and the blue bar capacity are serialized in multiplayer snapshots.
+The v0.67 Firebase rules already allow host combat snapshot fields; no new rules change is required if they were published. Existing board ownership, hold-to-inspect, and wave progression remain.
+Validation: node --experimental-default-type=module test-v69.mjs (65 checks passed). Local browser navigation was blocked; live co-op and visual appearance not verified.
