@@ -1,0 +1,5 @@
+export const DEMON_TIMING=Object.freeze({attack:.64,impact:.30,shadowCast:.70,shadowImpact:.40,bloodCharge:2,bloodRecovery:.38,frames:32,cell:256,columns:8});
+export const isDemon=t=>t==='shadowdemon'||t==='blooddemon';
+export function demonMotion(e,t){const d=DEMON_TIMING,age=Math.max(0,t-(e.demonPoseAt??0)),p=e.pose;let sheet='idle',frame=0,charging=false;const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));if(p==='walk'){sheet='walk';frame=Math.floor(age*(e.type==='blooddemon'?50:40))%32;}else if(p==='attack'){sheet='attack';frame=clamp(Math.floor(age/d.attack*32),0,31);}else if(p==='cast'){sheet='attack';if(e.type==='blooddemon'){const left=(e.demonImpactAt??t)-t;charging=left>0;frame=charging?clamp(Math.floor((2-left)*14),0,6):clamp(14+Math.floor(-left/d.bloodRecovery*18),14,31);}else{frame=clamp(Math.floor(age/d.shadowCast*32),0,31);}}return {sheet,frame,charging,face:e.demonFacing==='left'?-1:1};}
+export function demonCell(i){return {x:i%8*256,y:Math.floor(i/8)*256,size:256};}
+export const gemCount=e=>Math.max(0,Math.min(3,Math.floor(e.bloodStacks||0)));
