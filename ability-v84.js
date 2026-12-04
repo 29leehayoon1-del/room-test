@@ -6,9 +6,22 @@ export const ENEMY_IDS=Object.freeze(['goblin','guard','warrior','greed','summon
 export const RECRUIT_IDS=Object.freeze(ENEMY_IDS.filter(id=>id!=='guard').map(id=>'recruit-'+id));
 export const ICON_IDENTITIES=Object.freeze([...['knight','sniper','promise1','promise2','promise3','waterqueen','leopard','tiger','waterdragon',...ENEMY_IDS,...RECRUIT_IDS].map(id=>({id,form:'assassin'})),...['assassin','ranged','heal'].map(form=>({id:'tempest',form}))]);
 export function portraitFor(id,form='assassin'){
- id=String(id);if(id==='rimuru')id='tempest';if(id==='recruit-guard')id='recruit-goblin';
- const key=id==='tempest'?'rimuru-'+(['assassin','ranged','heal'].includes(form)?form:'assassin'):id;
- return root+key+'-portrait.webp';
+ id=String(id);
+ if(id==='rimuru')id='tempest';
+ if(id==='recruit-guard')id='recruit-goblin';
+ const sharedRecruitPortraits={
+  goblin:'goblin','recruit-goblin':'goblin',
+  warrior:'warrior','recruit-warrior':'warrior',
+  greed:'greed','recruit-greed':'greed',
+  summoner:'summoner','recruit-summoner':'summoner',
+  dragon:'dragon','recruit-dragon':'dragon',
+  stormboss:'stormboss','recruit-stormboss':'stormboss',
+  roarboss:'roarboss','recruit-roarboss':'roarboss',
+  shadowdemon:'shadowdemon','recruit-shadowdemon':'shadowdemon',
+  blooddemon:'blooddemon','recruit-blooddemon':'blooddemon'
+ };
+ const base=id==='tempest'?'rimuru-'+(['assassin','ranged','heal'].includes(form)?form:'assassin'):(sharedRecruitPortraits[id]||id);
+ return root+base+'-portrait.webp';
 }
 
 export const SKILLS=Object.freeze({
