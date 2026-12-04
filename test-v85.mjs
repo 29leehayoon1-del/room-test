@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import {createRun,moveOrMerge,transferRecruit,deploymentPlan} from './summon-board-v85.js';
+import {chooseBindTarget,bindTargetIndex,dragAction,hitSlot} from './board-gesture-v85.js';
+import {createCombat,addDeployment,linkRecruitPairs,strike} from './combat-v85.js';
+import {MONSTERS,WAVES} from './monsters-v78.js';
+import {formations} from './battle-v85.js';
+import {recruitStats} from './promise-v85.js';
+const s=createRun();s.promisePath=1;s.cells[0]={id:'recruit-shadowdemon',rank:1,token:11,sourceIndex:0};s.cells[1]={id:'knight',rank:1};s.cells[2]={id:'knight',rank:1};s.cells[4]={id:'recruit-shadowdemon',rank:1,token:12,sourceIndex:0};
+assert.equal(dragAction(s,0,1),'bind');assert.equal(dragAction(s,0,4),'merge');assert.equal(dragAction(s,0,3),'move');assert(chooseBindTarget(s,0,1).ok);assert.equal(bindTargetIndex(s,s.cells[0]),1);assert(moveOrMerge(s,1,2).ok);assert.equal(bindTargetIndex(s,s.cells[0]),2);assert(moveOrMerge(s,0,3).ok);assert.equal(bindTargetIndex(s,s.cells[3]),2);assert.equal(chooseBindTarget(s,4,2).ok,false);
+const plan=deploymentPlan(s);const sim=createCombat(12,formations[12],WAVES[12],MONSTERS);addDeployment(sim,'owner',0,plan);sim.t=1;const a=sim.allies.find(a=>a.unitId==='recruit-shadowdemon'),b=sim.allies.find(a=>a.unitId==='knight');assert(a&&b);assert.equal(a.bindCell,2);const max=a.maxHp+b.maxHp;linkRecruitPairs(sim);assert.equal(a.linkId,b.id);assert.equal(a.maxHp,max);assert.equal(b.maxHp,max);assert.equal(a.hp,b.hp);const prev=a.hp;strike({id:'x',type:'goblin'},b,10,sim,{fixedDamage:true});assert.equal(a.hp,prev-7);assert.equal(b.hp,a.hp);linkRecruitPairs(sim);assert.equal(a.maxHp,max);
+const other={...b,id:'other',owner:'other',linkId:null};const pending={...a,id:'pending',owner:'none',linkId:null,bindCell:2};const solo={allies:[other,pending],t:10};linkRecruitPairs(solo);assert.equal(pending.linkId,null);
+const unbound={...a,id:'unbound',linkId:null,bindCell:-1};linkRecruitPairs({allies:[unbound,{...b,linkId:null}],t:10});assert.equal(unbound.linkId,null);
+const rect=(left,right)=>({left,right,top:0,bottom:50,width:right-left});const entries=[{owner:'own',rect:rect(0,50),slot:'a'},{owner:'own',rect:rect(54,104),slot:'b'},{owner:'peer',rect:rect(108,158),slot:'c'}];assert.equal(hitSlot(entries,52,25).slot,'a');assert.equal(hitSlot(entries,56,25).slot,'b');assert.equal(hitSlot(entries,110,25),null);assert.equal(hitSlot(entries,400,25),null);
+assert(recruitStats('goblin',1,1,0).damage>0);console.log('PASS: bind selection, movement/merge tracking, deployment, combined HP, damage reduction, no peer or auto binding, geometry, merge priority');

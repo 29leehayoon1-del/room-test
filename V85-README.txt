@@ -1,0 +1,7 @@
+Summoning Arena v0.85 — board gestures and Shadow Chain
+Requires installed v0.84 (includes v0.84b shared enemy/recruit portrait mapping in ability-v85.js).
+- Geometry-based drop targeting with small gap tolerance, direct peer-slot rejection, pointer capture, pointer-up movement fallback, and redraw-safe drag visuals. Drag can start during summon animation.
+- Drag recruited Shadow Binder over a different eligible owned unit and hold for one real-time second. Matching equal-rank pieces still merge; empty slots still move. The chain target follows a moved or merged board piece. Release early or leave the target to cancel binding. No click-to-bind card.
+- The selected target is sent in the existing deployment form string and the host simulation uses that target rather than automatically linking a random unit. Changes apply when Binder next deploys (normally next wave if already deployed). Promise 1, SpiritSummoner and captured boss/dragon pair are excluded to preserve special death/immortality mechanics. Enemy automatic chains unchanged.
+- Combat and board now use the same previously requested recruit stat boost; existing speed-v83.js and artwork are retained. No Firebase rules changes expected with the published Wave 19 rules.
+Tests: node test-v85.mjs; isolated Chromium board tests using actual board module and styles with mock state (mouse, touch, redraw during drag, co-op peer slot rejection). Live Firebase gameplay not tested.
