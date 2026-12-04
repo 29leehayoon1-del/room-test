@@ -1,0 +1,1 @@
+v0.78 startup repair. Corrects unescaped apostrophes, version-mismatched combat/board imports, wave formations, special attack multipliers, roster CSS, missing icon, and layout hold release. No Firebase rules change. Existing portraits are retained; no new rear-facing Ravager artwork in this repair.
