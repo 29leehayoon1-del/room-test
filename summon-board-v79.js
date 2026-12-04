@@ -44,7 +44,7 @@ function abilityCardInfo79(id,form='assassin'){
    : {name:'Shadowstep',icon:'assets/units/v77/ability/dash.svg',text:'Teleports after a set number of attacks for bonus damage.'}
  };
 }
-function makeAbilityCard79(kind,row){const wrap=el('div','unit-ability-card79 '+kind);const img=el('img');img.src=row.icon;img.alt=row.name;const body=el('div','');body.append(el('small','',kind.toUpperCase()),el('strong','',row.name),el('p','',row.text));wrap.append(img,body);return wrap;}
+function makeAbilityCard79(kind,row){const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n;};const wrap=el('div','unit-ability-card79 '+kind);const img=el('img');img.src=row.icon;img.alt=row.name;const body=el('div','');body.append(el('small','',kind.toUpperCase()),el('strong','',row.name),el('p','',row.text));wrap.append(img,body);return wrap;}
 
 export const createRun=(coop=false)=>({
   nextCopy:1,crystals:3,freeEpic:true,form:'assassin',cells:Array(boardCapacity(coop)).fill(null),levels:{},kills:new Set(),
