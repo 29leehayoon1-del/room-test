@@ -13,7 +13,7 @@ import {createChat} from './chat.js?v=22';
 import {TEMPEST,FORMS,formOf,perks,formIcon,tempestPath,northPath,RANGED_TIMING,splashFootprint} from './tempest-v50.js';
 import {KNIGHT,knightPath,knightStats} from './knight-v76.js';
 import {createCombat,addDeployment,stepCombat,snapshot,frenzyMultiplier} from './combat-v78.js';
-import {createSummonBoard} from './summon-board-v81.js';
+import {createSummonBoard} from './summon-board-v81.js?fix=1';
 
 import {MONSTERS,WAVES,unitDamage,FINAL_WAVE} from './monsters-v78.js';
 export {MONSTERS,WAVES,unitDamage,FINAL_WAVE};
