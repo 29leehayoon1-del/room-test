@@ -1,0 +1,7 @@
+V88 changes included in this package:
+- Added Epic unit: Sheep Herder.
+- Board assignment: drag Sheep Herder onto an ally and hold 1 more second to assign guard target.
+- Limit: max 5 sheep assigned to one ally.
+- Battle behavior: Sheep Herder puffs into a sheep at battle start, moves 50% faster than the guarded ally, splits across nearby ground enemies to intercept them, and when one sheep dies the others heal 25% max HP.
+- Recruit Ravager visual adjusted so the recruit no longer looks identical to the enemy version.
+- Updated entry HTML to load battle-v88.js.
