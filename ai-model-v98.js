@@ -1,5 +1,5 @@
 // Each failed backend is discarded with its worker before trying another.
-export function createLocalModel({status=()=>{},workerFactory=()=>new Worker(new URL('./ai-worker-v97.js',import.meta.url),{type:'module'}),profiles=globalThis.navigator?.gpu?[{device:'webgpu',size:'1.5B'},{device:'wasm',size:'0.5B'}]:[{device:'wasm',size:'0.5B'}]}={}){
+export function createLocalModel({status=()=>{},workerFactory=()=>new Worker(new URL('./ai-worker-v98.js',import.meta.url),{type:'module'}),profiles=globalThis.navigator?.gpu?[{device:'webgpu',size:'1.5B'},{device:'wasm',size:'0.5B'}]:[{device:'wasm',size:'0.5B'}]}={}){
  let worker=null,mode='loading',pending=null,serial=0,closed=false,loadTimer=null,profile=-1;
  const report=(state,label)=>{mode=state;status(label);};
  function settle(){if(pending){clearTimeout(pending.timer);pending.resolve(null);pending=null;}}

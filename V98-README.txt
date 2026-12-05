@@ -1,0 +1,6 @@
+Summoning Arena v0.98
+Planning formation outer columns inset from x25/75 to x29/71. Combat spawn and balance unchanged.
+Cross-board Sheep Herder and Shadow Binder requests use existing match-chat transport; approval required before assignment is applied. Source/target highlights and paired slot markers on both boards. AI requests use the same approval workflow locally. Both clients should run v98. Requests expire after 60 seconds. Assignments apply on future deployments, existing actors are not rewritten.
+Bot conversation: more varied room personality greetings, event replies through local model when available, sampling enabled, repetitive replies suppressed. Model weights/backend unchanged; unavailable model uses grounded gameplay actions and fallbacks.
+Checks: Node regression suite including explicit accept/decline, marker payload, receiver cap and planning inset; Chromium file navigation blocked by environment, no live Firebase or real inference tests. Chat transport uses existing text records; current production Firebase rules not verified.
+Install: unzip update into repository, then bash install-v98.sh. Cleanup preserves shared dependencies/assets, archives old ZIPs and specifically superseded modules in Trash.

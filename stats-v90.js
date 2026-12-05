@@ -1,4 +1,4 @@
-import {portraitFor,RECRUIT_IDS} from './ability-v97.js';
+import {portraitFor,RECRUIT_IDS} from './ability-v98.js';
 import {RECRUITS} from './promise-v87.js';
 import {PROMISES} from './promise-v87.js';
 import {WATER,WATER_NAMES,waterPath} from './water-v76.js';
