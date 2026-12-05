@@ -2,7 +2,7 @@
 const links=new WeakMap();
 const guards=new WeakMap();
 const peerTargets=new WeakMap();
-export function peerAbilityTarget(s,piece){const t=piece&&peerTargets.get(piece);if(!t)return null;const c=s.peerBoard?.cells?.[t.cell];if(c?.id!==t.id){if(s.peerBoard)peerTargets.delete(piece);return null;}return t;}
+export function peerAbilityTarget(s,piece){const t=piece&&peerTargets.get(piece);if(!t)return null;if(t.id==='promise1'&&s.peerBoard){const slot=s.peerBoard.cells.findIndex(c=>c?.id==='promise1');if(slot>=0)t.cell=slot;}const c=s.peerBoard?.cells?.[t.cell];if(c?.id!==t.id){if(s.peerBoard)peerTargets.delete(piece);return null;}return t;}
 export function targetPiece(s,index){return index>=9&&s.cells.length===9?s.peerBoard?.cells?.[index-9]:s.cells[index];}
 export function peerAbilityAction(s,from,to){const a=s.cells[from],b=s.peerBoard?.cells?.[to];if(s.cells.length!==9||!b)return 'none';return a?.id==='sheepherder'&&eligibleGuardTarget(b.id)?'guard':a?.id==='recruit-shadowdemon'&&eligibleBindTarget(b.id)?'bind':'none';}
 export function choosePeerAbilityTarget(s,from,to){const a=s.cells[from],b=s.peerBoard?.cells?.[to],mode=peerAbilityAction(s,from,to);if(mode==='none')return {ok:false,reason:'Choose an eligible teammate unit.'};const same=s.cells.filter(x=>x!==a&&peerAbilityTarget(s,x)?.cell===to&&peerAbilityTarget(s,x)?.id===b.id&&x.id===a.id);if(same.length>=(mode==='guard'?5:1))return {ok:false,reason:mode==='guard'?'Only five sheep can guard one ally.':'That ally already has a Shadow Chain from your board.'};links.delete(a);guards.delete(a);peerTargets.set(a,{cell:to,id:b.id});return {ok:true};}

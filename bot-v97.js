@@ -1,8 +1,8 @@
-import {intent,roomGoal,parseModel,unitTarget} from './bot-intent-v96.js';
-import {createRun,rollUnit,moveOrMerge,upgrade,claimRimuru,rimuruCandidates,deploymentPlan,awardKill,UNIT_POOL,sellUnit,sellValue} from './summon-board-v96.js';
-import {pickPromise,PROMISES} from './promise-v96.js';
-import {chooseGuardTarget,guardTargetIndex,choosePeerAbilityTarget} from './board-gesture-v96.js';
-import {boardUnitStats} from './summon-board-v96.js';
+import {intent,roomGoal,parseModel,unitTarget} from './bot-intent-v97.js';
+import {createRun,rollUnit,moveOrMerge,upgrade,claimRimuru,rimuruCandidates,deploymentPlan,awardKill,UNIT_POOL,sellUnit,sellValue} from './summon-board-v97.js';
+import {pickPromise,PROMISES} from './promise-v97.js';
+import {chooseGuardTarget,guardTargetIndex,choosePeerAbilityTarget} from './board-gesture-v97.js';
+import {boardUnitStats} from './summon-board-v97.js';
 import {WAVES,MONSTERS} from './monsters-v78.js';
 import {boardSnapshot} from './board-layout-v76.js';
 export const BOT_POPULATION=10000, BOT_ROOMS=6000, PAGE_SIZE=24;
@@ -25,7 +25,7 @@ const sumDamage=rows=>Object.values(rows||{}).reduce((n,r)=>n+(r.damage||0),0);
 export function createBot(room,owner,rng=Math.random,model=null){
  const state=createRun(true);pickPromise(state,rng()<.5?2:3,false);const upgradePool=[...UNIT_POOL,PROMISES[state.promisePath-1]];
  let nextChatCheck=0,next=0,wave=0,cycle=-1,readyAt=0,seq=0,lastSig='',lastChat=0,hello=false,said=new Set(),replyQueue=[],lastRewards=-1,rewardSource=null;
- let task=null,commandSeq=0,lastTaskUpdate=0;let goal=roomGoal(room.title),desiredForm=null,waitingForm=false,forceReady=false,closed=false,inFlight=false,answer=null,history=[],events=[],currentFacts=null,lastFactsAt=-Infinity;
+ let guardOrder=null,lastGuardMessage=null;let task=null,commandSeq=0,lastTaskUpdate=0;let goal=roomGoal(room.title),desiredForm=null,waitingForm=false,forceReady=false,closed=false,inFlight=false,answer=null,history=[],events=[],currentFacts=null,lastFactsAt=-Infinity;
  const skill=room.tier==='expert'?0.95:room.tier==='casual'?.65:.30;
  const say=(text,now,emit)=>{text=String(text||'').trim().slice(0,220);if(!text)return;lastChat=now;history.push({role:'assistant',content:text});history=history.slice(-8);emit(text);};
  const summarize=cells=>cells.filter(Boolean).map(c=>c.id+'+'+c.rank).join(', ')||'empty';
@@ -33,14 +33,14 @@ export function createBot(room,owner,rng=Math.random,model=null){
  const display=id=>({promise2:'Promise 2',promise3:'Promise 3',promise1:'Promise 1',waterqueen:'Tideweaver',tempest:'Rimuru',sheepherder:'sheep',knight:'knight',sniper:'sniper'})[id]||id;
  function knowledge(){const ids=['knight','sniper','sheepherder','promise2','promise3','tempest','waterqueen'];return ids.map(id=>{const tmp={...state,cells:[{id,rank:1}],levels:{},form:state.form};const a=boardUnitStats(tmp,0);return a?`${a.name}: HP ${a.hp}, DMG ${a.damage}, SPA ${a.spa}; ${a.ability}`:'';}).join(' | ');}
  function taskEvent(text){events.push({text:'Report this actual action result naturally: '+text,fallback:text});}
- function apply(cmd){if(cmd.action&&cmd.action!=='restricted'){lastTaskUpdate=0;task={action:cmd.action,unit:cmd.unit,rank:cmd.rank,peer:cmd.peer};next=0;}if(cmd.goal){goal=cmd.goal; if(goal!=='rimuru')waitingForm=false;else if(state.rimuruActive&&!desiredForm)waitingForm=true;}if(cmd.form){desiredForm=cmd.form;waitingForm=false;}if(cmd.ready)forceReady=true;}
+ function apply(cmd){if(cmd.action&&cmd.action!=='restricted'){lastTaskUpdate=0;task={action:cmd.action,unit:cmd.unit,rank:cmd.rank,peer:cmd.peer,all:cmd.all};next=0;}if(cmd.goal){goal=cmd.goal; if(goal!=='rimuru')waitingForm=false;else if(state.rimuruActive&&!desiredForm)waitingForm=true;}if(cmd.form){desiredForm=cmd.form;waitingForm=false;}if(cmd.ready)forceReady=true;}
  function fallback(text,cmd,f){f=f||{};if(/\b(what(?: is|[’\']s) your name|who are you|your username)\b/i.test(text))return `im ${room.name||'your teammate'}`;const u=display(cmd.unit),own=cmd.unit?count(state,cmd.unit):0;
  if(cmd.action==='restricted')return `cant unlock ${u} on my account`;
  if(cmd.action&&!cmd.peer&&['promise2','promise3'].includes(cmd.unit)&&cmd.unit!=='promise'+state.promisePath)return `i picked promise ${state.promisePath} this run, so i cant get ${u}`;
  if(cmd.action==='merge'){if(cmd.rank)return `yeah, going for +${cmd.rank} ${u}`;return own>=2?pick([`yeah ill merge ${u}`,`on it, checking the ranks`],rng):`yeah, need another matching ${u} first`;}
  if(cmd.action==='upgrade')return `ill check if i can level up ${u}`;
  if(cmd.action==='sell')return `ok, checking my ${u} slots`;
- if(cmd.action==='guard')return `ill try to get a sheep guarding ${u}`;
+ if(cmd.action==='guard')return `${count(state,'sheepherder')?'yeah, assigning':'ill try to roll'} ${cmd.all?'my sheep':'a sheep'} ${cmd.peer?'to your':'to my'} ${u}`;
  if(cmd.action==='roll')return 'yeah, rolling when i have a slot and crystal';
  if(cmd.action==='collect')return `ill try for more ${u}`;
  if(/tide\s*weaver|spirit\s*summoner/i.test(text)){return room.tier==='new'?'i think its something with two +2 snipers? never unlocked it myself':'you need exactly two +2 snipers and sniper upgrade level 2. i dont have access to claim it though';}
@@ -61,13 +61,23 @@ if(cmd.form)return state.rimuruActive?'ill use '+(cmd.form==='heal'?'slime':cmd.
 
  inFlight=true;model.generate(prompt).then(raw=>{if(!closed)answer={q,cmd,backup,result:parseModel(raw)};}).catch(()=>{if(!closed)answer={q,cmd,backup,result:{}};});}
  function act(n,prep){
-  if(task){const {action,unit,rank,peer}=task;const label=display(unit),finish=text=>{task=null;taskEvent(text);return true;};
+  if(task){const {action,unit,rank,peer,all}=task;const label=display(unit),finish=text=>{task=null;taskEvent(text);return true;};
    if(!peer&&['promise2','promise3'].includes(unit)&&unit!=='promise'+state.promisePath){task=null;return false;}
    if(action==='merge'){if(rank&&state.cells.some(c=>c?.id===unit&&c.rank>=rank))return finish(`got my ${label} to +${rank} now${unit==='promise2'&&rank>=3?', shield buff is ready':''}`);for(let i=0;i<state.cells.length;i++)for(let j=i+1;j<state.cells.length;j++){const a=state.cells[i],b=state.cells[j];if(a?.id===unit&&b?.id===unit&&a.rank===b.rank&&a.rank<10){const r=moveOrMerge(state,i,j,rng);if(r.ok){if(!rank||r.rank>=rank)return finish(`merged my ${label}, its +${r.rank} now${unit==='promise2'&&r.rank>=3?', shield buff is ready':''}`);taskEvent(`got ${label} to +${r.rank}, still aiming for +${rank}`);return true;}}}}
    if(action==='upgrade'){const r=upgrade(state,unit,upgradePool);if(r.ok)return finish(`${label} is level ${r.level} now`);if((state.levels[unit]||1)>=6)return finish(`${label} is already max level`);}
    if(action==='sell'){const i=state.cells.findIndex(c=>c?.id===unit&&sellValue(c)!==null);if(i>=0){const r=sellUnit(state,i,true);if(r.ok)return finish(`sold a ${label} for ${r.refund} crystals`);}return finish(`dont have a sellable ${label} right now`);}
-   if(action==='guard'&&peer){for(let i=0;i<state.cells.length;i++)if(state.cells[i]?.id==='sheepherder')for(let j=0;j<(state.peerBoard?.cells?.length||0);j++)if(state.peerBoard.cells[j]?.id===unit&&choosePeerAbilityTarget(state,i,j).ok)return finish(`sent a sheep to guard your ${label}`);}
-   if(action==='guard'&&!peer){for(let i=0;i<state.cells.length;i++)if(state.cells[i]?.id==='sheepherder')for(let j=0;j<state.cells.length;j++)if(state.cells[j]?.id===unit&&i!==j&&chooseGuardTarget(state,i,j).ok)return finish(`got a sheep guarding ${label} now`);}
+   if(action==='guard'){
+    const board=peer?state.peerBoard:state, slots=board?.cells||[];
+    const candidates=slots.flatMap((c,j)=>c?.id===unit?[j]:[]).sort((a,b)=>slots[b].rank-slots[a].rank||a-b);
+    if(!candidates.length)return finish(`cant see ${peer?'your':'my'} ${label} on the board yet`);
+    const j=candidates[0],target=j+(peer?9:0), sheep=state.cells.flatMap((c,i)=>c?.id==='sheepherder'?[i]:[]);
+    let assigned=sheep.filter(i=>guardTargetIndex(state,state.cells[i])===target).length;
+    let changed=0;
+    for(const i of sheep){if(guardTargetIndex(state,state.cells[i])===target)continue;if(assigned>=5||(!all&&assigned>=1))break;const r=peer?choosePeerAbilityTarget(state,i,j):chooseGuardTarget(state,i,j);if(r.ok){assigned++;changed++;}}
+    if(assigned){guardOrder={unit,peer:!!peer,all:!!all};return finish(`${changed?'assigned':'already have'} ${assigned} sheep ${changed?'to guard':'guarding'} ${peer?'your':'my'} ${label}${!prep?', new assignments apply at the next deployment':''}`);}
+    if(sheep.length)return finish(`couldnt assign a sheep to ${peer?'your':'my'} ${label}, target may be full`);
+    // No sheep yet: keep the request pending and roll normally below.
+   }
    if(action==='collect'&&count(state,unit)>0)return finish(`got ${label} on my board`);
    if(['merge','guard','collect','roll'].includes(action)&&(state.freeEpic||state.crystals>0)&&state.cells.includes(null)){const r=rollUnit(state,UNIT_POOL,rng);if(r.ok){if(action==='roll')return finish(`rolled ${display(r.unit.id)}`);return true;}}
    if(!state.cells.includes(null)&&state.crystals>0&&['merge','collect','guard'].includes(action)){const i=state.cells.findIndex(c=>c&&c.id!==unit&&c.id!=='sheepherder'&&c.rank===1&&sellValue(c)!==null);if(i>=0&&sellUnit(state,i,true).ok)return true;}
@@ -77,6 +87,7 @@ if(cmd.form)return state.rimuruActive?'ill use '+(cmd.form==='heal'?'slime':cmd.
    if(action==='guard'&&peer&&!state.peerBoard?.cells?.some(c=>c?.id===unit))return false;
   }
 
+  if(guardOrder){const b=guardOrder.peer?state.peerBoard:state;const j=(b?.cells||[]).flatMap((c,i)=>c?.id===guardOrder.unit?[i]:[]).sort((a,z)=>b.cells[z].rank-b.cells[a].rank||a-z)[0]??-1;if(j>=0){const target=j+(guardOrder.peer?9:0);const sheep=state.cells.flatMap((c,i)=>c?.id==='sheepherder'?[i]:[]);const assigned=sheep.filter(i=>guardTargetIndex(state,state.cells[i])===target).length;if(assigned<(guardOrder.all?5:1)){for(const i of sheep){if(guardTargetIndex(state,state.cells[i])===target)continue;if((guardOrder.peer?choosePeerAbilityTarget(state,i,j):chooseGuardTarget(state,i,j)).ok)return true;}}}}
   if(state.rimuruActive&&desiredForm&&prep&&state.form!==desiredForm){state.form=desiredForm;return true;}
   if(goal==='save'&&!state.freeEpic&&!task)return false;
   if(prep&&skill>.45){for(let i=0;i<9;i++){const c=state.cells[i];if(!c)continue;const rear=['sniper','promise2'].includes(c.id)||c.id==='tempest'&&state.form!=='assassin';const front=['knight','promise3'].includes(c.id);const preferred=rear?[6,7,8]:front?[0,1,2]:[];if(preferred.length&&!preferred.includes(i)){const empty=preferred.find(j=>!state.cells[j]);if(empty!==undefined){moveOrMerge(state,i,empty,rng);return true;}}}}
@@ -87,7 +98,7 @@ if(cmd.form)return state.rimuruActive?'ill use '+(cmd.form==='heal'?'slime':cmd.
   const preferred=pairs.filter(([i])=>goal==='rimuru'?state.cells[i].id==='knight':goal==='sheep'?state.cells[i].id!=='sheepherder':goal==='sniper'?state.cells[i].id!=='sniper':goal==='knight'?state.cells[i].id!=='knight':true);if(pairs.length&&(!state.cells.includes(null)||goal==='rimuru'&&preferred.length||rng()<skill*.65)){const candidates=preferred.length?preferred:!state.cells.includes(null)?pairs:[];if(candidates.length){const p=pick(candidates,rng);return moveOrMerge(state,p[0],p[1],rng).ok;}}
   if(state.freeEpic||state.cells.includes(null)&&state.crystals>0){if(goal==='balanced'&&!state.freeEpic&&rng()<skill*.25){const ids=Object.keys(Object.fromEntries(state.cells.filter(Boolean).map(c=>[c.id,true]))).filter(id=>id!=='tempest'&&(state.levels[id]||1)<6&&state.crystals>=(state.levels[id]||1));if(ids.length&&upgrade(state,pick(ids,rng),upgradePool).ok)return true;}return rollUnit(state,UNIT_POOL,rng).ok;}
   if(['sheep','sniper','knight','rimuru'].includes(goal)&&!state.cells.includes(null)&&state.crystals>0&&pairs.length===0){const wanted=goal==='sheep'?'sheepherder':goal==='sniper'?'sniper':'knight';const i=state.cells.findIndex(c=>c&&c.id!==wanted&&c.rank===1&&sellValue(c)!==null);if(i>=0&&sellUnit(state,i,true).ok)return true;}
-  if(skill>.45&&goal==='balanced'){for(let i=0;i<9;i++)if(state.cells[i]?.id==='sheepherder'){const j=state.cells.findIndex(c=>c?.id==='sniper'||c?.id==='tempest');if(j>=0)chooseGuardTarget(state,i,j);}const ids=state.cells.filter(Boolean).map(c=>c.id);for(const id of ids)if(upgrade(state,id,upgradePool).ok)return true;}
+  if(skill>.45&&goal==='balanced'){for(let i=0;i<9;i++)if(state.cells[i]?.id==='sheepherder'&&guardTargetIndex(state,state.cells[i])<0){const j=state.cells.findIndex(c=>c?.id==='sniper'||c?.id==='tempest');if(j>=0)chooseGuardTarget(state,i,j);}const ids=state.cells.filter(Boolean).map(c=>c.id);for(const id of ids)if(upgrade(state,id,upgradePool).ok)return true;}
   return false;
  }
  function tick({now,s,sim,human,emit,publish,deploy,vote}){
@@ -101,7 +112,7 @@ if(cmd.form)return state.rimuruActive?'ill use '+(cmd.form==='heal'?'slime':cmd.
   if(!s.prep&&!sim?.done){const c=Math.floor((sim?.t||0)/15);if(c>cycle){if(state.freeEpic)rollUnit(state,UNIT_POOL,rng);cycle=c;deploy(c,deploymentPlan(state));}}
   if(!currentFacts||now-lastFactsAt>=250){currentFacts=facts(human,sim,wave);lastFactsAt=now;}
   if(answer){const a=answer;answer=null;inFlight=false;if(a.q.user){const inferred=a.result;if(a.q.seq===commandSeq&&!Object.keys(a.cmd).length&&/\b(can|could|please|try|get|merge|sell|guard|protect|summon|upgrade|move|use|switch|save|ready|skip)\b/i.test(a.q.text)&&!/^(how|why|what|do you know)/i.test(a.q.text)&&!/\b(dont|don't|do not|never|stop)\b/i.test(a.q.text))apply(inferred);}if(!a.q.user||a.q.seq===commandSeq){let reply=a.result.reply||a.backup;if(history.slice(-4).some(h=>h.role==='assistant'&&h.content.toLowerCase()===reply?.toLowerCase()))reply=a.backup;say(reply,now,emit);}return;}
-  if(inFlight){if(replyQueue.length&&now>=replyQueue[0].at){const q=replyQueue.shift();history.push({role:'user',content:q.text});history=history.slice(-8);say(q.backup||fallback(q.text,q.cmd,currentFacts),now,emit);}return;}
+  if(inFlight){if(replyQueue.length&&now>=replyQueue[0].at){const q=replyQueue.shift();history.push({role:'user',content:q.text});history=history.slice(-8);say(q.backup||fallback(q.text,q.cmd,currentFacts),now,emit);}else if(events.length){const e=events.shift();say(e.fallback,now,emit);}return;}
   if(replyQueue.length&&now>=replyQueue[0].at){request({...replyQueue.shift(),user:true},now,emit);return;}
   if(!hello){hello=true;request({text:'Greet the player briefly and naturally.',fallback:room.tier==='new'?'hey, still learning this game':room.tier==='expert'?'gl, lets build a solid team':'hey, glhf'},now,emit);return;}
   if(events.length){request(events.shift(),now,emit);return;}
@@ -116,5 +127,5 @@ if(cmd.form)return state.rimuruActive?'ill use '+(cmd.form==='heal'?'slime':cmd.
   else if(f.myDamage>100&&f.myDamage>f.yourDamage*1.5&&!said.has('damage')){topic='damage';text='Your board is doing most of our damage.';backup='my build is holding up so far';}
   if(topic){said.add(topic);request({text,fallback:backup},now,emit);}
  }
- return {state,tick,get goal(){return goal;},receive(text,now){hello=true;let cmd=intent(text,{hasRimuru:!!state.rimuruActive,waitingForm,goal});const risk=room.tier!=='new'&&cmd.action==='sell'&&cmd.unit==='sniper'&&currentFacts?.air&&currentFacts.airSlots===1&&!/\b(anyway|insist|do it)\b/i.test(text)&&!(state.rimuruActive&&state.form==='ranged');if(risk){cmd={};replyQueue.push({text,cmd,backup:'thats our last sniper and the dragon is flying. id keep it unless you really want to sell it',seq:++commandSeq,at:now+350,forceBackup:true});return;}const backup=Object.keys(cmd).length?fallback(text,cmd,currentFacts||{myBoard:summarize(state.cells),crystals:state.crystals}):null;apply(cmd);if(replyQueue.length>=6)replyQueue.shift();replyQueue.push({text,cmd,backup,seq:++commandSeq,at:now+500+rng()*600});},close(){closed=true;model?.close();}};
+ return {state,tick,get goal(){return goal;},receive(text,now){hello=true;if(/\b(assign|guard|protect|attach|cover)\b/i.test(text))lastGuardMessage=text;else if(lastGuardMessage&&/^\s*(sheep|sheeps|ship)(?:\s+i mean)?[.!]?\s*$/i.test(text))text=lastGuardMessage.replace(/\bships?\b/ig,'sheep');let cmd=intent(text,{hasRimuru:!!state.rimuruActive,waitingForm,goal});const risk=room.tier!=='new'&&cmd.action==='sell'&&cmd.unit==='sniper'&&currentFacts?.air&&currentFacts.airSlots===1&&!/\b(anyway|insist|do it)\b/i.test(text)&&!(state.rimuruActive&&state.form==='ranged');if(risk){cmd={};replyQueue.push({text,cmd,backup:'thats our last sniper and the dragon is flying. id keep it unless you really want to sell it',seq:++commandSeq,at:now+350,forceBackup:true});return;}const backup=Object.keys(cmd).length?fallback(text,cmd,currentFacts||{myBoard:summarize(state.cells),crystals:state.crystals}):null;apply(cmd);if(replyQueue.length>=6)replyQueue.shift();replyQueue.push({text,cmd,backup,seq:++commandSeq,at:now+500+rng()*600});},close(){closed=true;model?.close();}};
 }

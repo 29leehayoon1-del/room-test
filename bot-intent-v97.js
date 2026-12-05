@@ -4,7 +4,16 @@ export function roomGoal(title=''){return /sheep|flock|wool/i.test(title)?'sheep
 // Common commands work immediately, including while the language model downloads.
 export function unitTarget(text){const t=String(text).toLowerCase();return /promise\s*2|\bp2\b/.test(t)?'promise2':/promise\s*3|\bp3\b/.test(t)?'promise3':/promise\s*1|\bp1\b/.test(t)?'promise1':/tide\s*weaver|spirit\s*summoner/.test(t)?'waterqueen':/rimuru/.test(t)?'tempest':/sheep|herder|flock/.test(t)?'sheepherder':/sniper/.test(t)?'sniper':/knight/.test(t)?'knight':null;}
 export function intent(text,{hasRimuru=false,waitingForm=false,goal='balanced'}={}){
- const t=String(text).toLowerCase().trim();if(/\b(don't|dont|do not|stop|never)\b/.test(t)){if(/rimuru|sheep|sniper|knight|summon|saving|save/.test(t))return {goal:'balanced'};return {};}
+ const t=String(text).toLowerCase().trim().replace(/\b(?:ships?|sheeps)\b/g,'sheep');if(/\b(don't|dont|do not|stop|never)\b/.test(t)){if(/rimuru|sheep|sniper|knight|summon|saving|save/.test(t))return {goal:'balanced'};return {};}
+ // Parse the protected object separately from the source sheep, independent of word order.
+ const guardVerb=/\b(assign|attach|bind|guard|protect|defend|cover|put|send|link)\b/;
+ const sheepSource=/\b(sheep|herders?|bodyguards?)\b/;
+ const questionStart=/^(how|why|what|do you know|can you explain|could you explain)\b/;
+ if(!questionStart.test(t)&&guardVerb.test(t)){
+  const targetText=t.replace(/\b(?:sheep(?:\s+herders?)?|bodyguards?)\b/g,' ');
+  const target=unitTarget(targetText);
+  if(target&&target!=='sheepherder')return {action:'guard',unit:target,...(/\b(my|me|our|teammate|partner)\b/.test(t)?{peer:true}:{}),...(sheepSource.test(t)?{all:true}:{})};
+ }
  const unit=unitTarget(t), question=/^(how|why|what|do you know|can you explain|could you explain)\b/.test(t);
  if(!question){if(unit&&/\bmerge\b/.test(t)){const m=t.match(/(?:\b(?:rank|merge(?:\s+level)?|to|make it)\s*\+?|\+)(10|[1-9])\b/g);const rank=m?.length?Number(m.at(-1).match(/\d+$/)[0]):null;return {action:'merge',unit,...(rank?{rank}:{})};}if(unit&&/\b(upgrade|level up)\b/.test(t))return {action:'upgrade',unit};if(unit&&/\b(sell|discard)\b/.test(t))return {action:'sell',unit};if(unit&&/\b(guard|protect|defend)\b/.test(t))return {action:'guard',unit,...(/\b(my|me|our|teammate)\b/.test(t)?{peer:true}:{})};if(/\b(roll|summon)\b/.test(t)&&!unit)return {action:'roll'};if(unit&&['promise1','waterqueen'].includes(unit)&&/\b(get|summon|roll|use)\b/.test(t))return {action:'restricted',unit};if(unit&&['promise2','promise3'].includes(unit)&&/\b(get|summon|roll)\b/.test(t))return {action:'collect',unit};}
  const form=/\b(slime|heal(?:er|ing)?)\b/.test(t)?'heal':/\b(ranged|lightning|caster)\b/.test(t)?'ranged':/\bassassin\b/.test(t)?'assassin':null;
