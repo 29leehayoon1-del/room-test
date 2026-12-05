@@ -1,0 +1,2 @@
+.sheep-actor89>img{object-fit:contain;transform-origin:center bottom}.sheep-actor89{--sheep-size:1}.sheep-actor89.walk>img,.sheep-actor89.attack>img{animation:none!important}.layout-units{grid-template-columns:repeat(auto-fit,minmax(76px,1fr))!important}
+.sheep-heal89{position:absolute;color:#b8ffac;font-weight:800;font-size:12px;text-shadow:0 1px 3px #173b14;transform:translate(-50%,-50%);pointer-events:none}.sheep-heal-ring89{position:absolute;width:7%;aspect-ratio:1;border:2px solid #adfbb1;border-radius:50%;box-shadow:0 0 9px #adfbb1;pointer-events:none}
