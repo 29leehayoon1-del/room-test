@@ -1,0 +1,6 @@
+Summoning Arena v0.96
+- Actual local Qwen2.5-1.5B-Instruct through Transformers.js, downloaded on first use. Known commands and identity use game facts directly; free-form model output is filtered. No API key; local memory and download requirements are larger. Live model/CDN output not tested.
+- Game requests use existing validated board operations. Expert bots can object to selling their last air-capable sniper while a flying enemy is alive. Pending merge tasks report resource blockers. Cannot guarantee arbitrary commands or summon outcomes.
+- Drag Sheep Herder or recruited Shadow Binder onto an eligible co-op partner slot and hold 1 second. Target is encoded in existing form field using partner slot +9. Own-board restrictions remain. If teammate moves a target to another slot, reassign it. Combat enforces five active sheep per ward; overlapping reinforcement copies can remain unassigned.
+- Simulations and module syntax checked with node test-v96.mjs. Real Firebase room validation and live browser interaction not verified. Existing database security rules may need updating if they reject new encoded slot values.
+- Installer archives prior numbered entry pages, known replaced modules, and old update ZIPs into Trash; old URLs are retired. Shared assets and dependencies are preserved. No Firebase data touched.
