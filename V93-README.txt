@@ -1,1 +1,0 @@
-v0.93 dependency repair. New entry and battle module, otherwise v0.92 behavior unchanged. Includes all 24 transitive local JS modules and five stylesheets. Requires existing game assets and Firebase setup. Run node --experimental-default-type=module test-v93.mjs to verify local dependencies and AI simulation. Live GitHub Pages could not be checked.

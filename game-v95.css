@@ -1,9 +1,0 @@
-/* Planning previews are opaque, with extra vertical spacing for readability. */
-.monster.friendly.planning-preview95{opacity:1;filter:none;max-width:9%;}
-.monster.friendly.planning-preview95.promise-actor{max-width:10%;}
-.monster.friendly.planning-preview95.sheep-actor90{max-width:7.79%;}
-.monster.friendly.planning-preview95 .monster-hp{opacity:1;}
-#sbSell95{font-size:11px;padding:7px 10px;min-height:32px;border:1px solid #8c7350;border-radius:7px;background:#423229;color:#ffe1b3;}
-#sbSell95:disabled{opacity:.5;}
-#sbSell95[hidden]{display:none!important;}
-.bot-pager92{flex-wrap:wrap;}
