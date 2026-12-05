@@ -3,8 +3,8 @@ export const SNIPER=Object.freeze({
   name:'Sniper',
   rarity:'legendary',
   icon:'assets/units/sniper-v45-front.webp',
-  hp:14,
-  damage:42,
+  hp:20,
+  damage:35,
   attackEvery:6,
   speed:0,
   range:64,
@@ -14,7 +14,7 @@ export const SNIPER=Object.freeze({
 
 const levelScale=[0,1,1.1,1.2,1.3,1.4,1.5];
 export function sniperStats(rank=1,level=1){
-  const k=Math.pow(1.8,Math.max(0,Math.min(9,rank-1)))*levelScale[Math.max(1,Math.min(6,level))];
+  const k=Math.pow(1.78,Math.max(0,Math.min(9,rank-1)))*levelScale[Math.max(1,Math.min(6,level))];
   return {maxHp:Math.round(SNIPER.hp*k),damage:SNIPER.damage*k};
 }
 

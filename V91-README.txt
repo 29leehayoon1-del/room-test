@@ -1,3 +1,0 @@
-Summoning Arena v0.91 — Promise 1 bodyguard repair
-Install over v0.90. Promise 1 is a singleton deployed in preparation; slot changes previously broke the sheep's combat target lookup. Sheep now resolve the living singleton by owner and persistent ID. The initial normal deployment commits the final preparation position if combat time is zero, and the local preview follows the board during preparation. Later reinforcement plans can follow the living Promise without teleporting it or reviving it. No changes to HP, sheep radius, animation, healing, cap, or Shadow Binder restrictions. No Firebase rules edits included. Solo and co-op-seat simulation and v0.90 regression tests passed; live browser/Firebase not tested.
-Test: node --experimental-default-type=module test-v91.mjs

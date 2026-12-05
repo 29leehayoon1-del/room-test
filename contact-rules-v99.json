@@ -1,0 +1,58 @@
+{
+  "arenaReports": {
+    ".read": "auth != null && auth.uid === root.child('adminUid').val()",
+    "$uid": {
+      ".read": "((auth != null && auth.uid === $uid && root.child('profiles').child($uid).exists()) || (auth != null && auth.uid === root.child('adminUid').val()))",
+      "$report": {
+        ".validate": "newData.hasChildren(['details','status'])",
+        "details": {
+          ".write": "(auth != null && auth.uid === $uid && root.child('profiles').child($uid).exists()) && !data.exists() && newData.exists()",
+          ".validate": "newData.hasChildren(['title','body','device','username','createdAt'])",
+          "title": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 120"
+          },
+          "body": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 4000"
+          },
+          "device": {
+            ".validate": "newData.val() === 'Computer' || newData.val() === 'Phone' || newData.val() === 'Tablet' || newData.val() === 'Other'"
+          },
+          "username": {
+            ".validate": "newData.val() === root.child('profiles').child($uid).child('username').val()"
+          },
+          "createdAt": {
+            ".validate": "newData.isNumber() && newData.val() <= now && newData.val() >= now - 60000"
+          },
+          "$other": {
+            ".validate": false
+          }
+        },
+        "status": {
+          ".write": "newData.exists() && ((auth != null && auth.uid === $uid && root.child('profiles').child($uid).exists()) && !data.exists() && newData.val() === 'Open' || (auth != null && auth.uid === root.child('adminUid').val()) && data.exists())",
+          ".validate": "newData.val() === 'Open' || newData.val() === 'Resolved'"
+        },
+        "messages": {
+          "$message": {
+            ".write": "((auth != null && auth.uid === $uid && root.child('profiles').child($uid).exists()) || (auth != null && auth.uid === root.child('adminUid').val())) && !data.exists() && newData.exists() && root.child('arenaReports').child($uid).child($report).child('details').exists()",
+            ".validate": "newData.hasChildren(['author','text','createdAt'])",
+            "author": {
+              ".validate": "newData.val() === auth.uid"
+            },
+            "text": {
+              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 2000"
+            },
+            "createdAt": {
+              ".validate": "newData.isNumber() && newData.val() <= now && newData.val() >= now - 60000"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    }
+  }
+}

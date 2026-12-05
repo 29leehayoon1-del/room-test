@@ -1,0 +1,4 @@
+/* Only the small control intercepts input; the preview itself is click-through. */
+.dragon-phantom67.dragon-free100{pointer-events:none;cursor:default;opacity:.62;outline:none}
+.dragon-free100.choosing{opacity:.9;outline:1px dashed #9ef5ff}
+.dragon-free100 .dragon-move100{position:absolute;bottom:0;left:50%;transform:translateX(-50%);pointer-events:auto;cursor:pointer;font-size:10px;line-height:1.1;white-space:nowrap;color:#c5faff;background:#152634;border:1px solid #8cf5ff80;border-radius:4px;padding:4px 7px}

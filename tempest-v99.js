@@ -1,12 +1,12 @@
 export const FORMS=Object.freeze({
- assassin:{name:'Rimuru (Assassin)',short:'Assassin',hp:100,damage:16,attackEvery:0.8,speed:6.8,range:4.1},
- ranged:{name:'Rimuru (Ranged)',short:'Ranged',hp:80,damage:29.7,attackEvery:5,speed:4.2,range:30},
- heal:{name:'Rimuru (Slime)',short:'Slime',hp:50,damage:0,attackEvery:3,speed:0,range:0}
+ assassin:{name:'Rimuru (Assassin)',short:'Assassin',hp:88,damage:11,attackEvery:0.8,speed:6.8,range:4.1},
+ ranged:{name:'Rimuru (Ranged)',short:'Ranged',hp:64,damage:34,attackEvery:5,speed:4.2,range:30},
+ heal:{name:'Rimuru (Slime)',short:'Slime',hp:65,damage:0,attackEvery:3,speed:0,range:0}
 });
 export const TEMPEST=Object.freeze({id:'tempest',name:'Rimuru',rarity:'secret',icon:'assets/units/v50/portrait-assassin.webp',ascensionOnly:true});
 export const formOf=f=>Object.hasOwn(FORMS,f)?f:'assassin';
 const levels=[0,1,1.1,1.2,1.3,1.4,1.5];
-export function tempestStats(rank,level,form){const f=FORMS[formOf(form)];const k=Math.pow(1.8,Math.max(0,Math.min(9,rank-1)))*levels[Math.max(1,Math.min(6,level))];return {maxHp:Math.round(f.hp*k),damage:f.damage*k};}
+export function tempestStats(rank,level,form){const f=FORMS[formOf(form)];const k=Math.pow(1.78,Math.max(0,Math.min(9,rank-1)))*levels[Math.max(1,Math.min(6,level))];return {maxHp:Math.round(f.hp*k),damage:f.damage*k};}
 export function perks(rank){return {teleportEvery:rank>=6?2:3,splash:rank>=6?.8:.5,slow:rank>=6?.15:.1,heal:rank>=6?.09:.07};}
 export const RANGED_TIMING=Object.freeze({charge:0.36,impact:0.85,end:1.65});
 // Arena tile seams measured against the 800×926 reference projection.

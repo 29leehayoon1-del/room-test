@@ -1,5 +1,5 @@
-import {recruitmentRoute,recruitIndex} from './promise-v87.js';
-import {WAVES} from './monsters-v78.js';
+import {recruitmentRoute,recruitIndex} from './promise-v100.js';
+import {WAVES} from './monsters-v99.js';
 // Host creates one immutable timeline. All clients use server-adjusted wall time.
 export function makeWaveFinish(wave,live,formation,players,now,coop=false,rng=Math.random){
  const actors=players.map(owner=>live.allies.find(a=>a.owner===owner&&a.unitId==='promise1'&&a.hp>0)).filter(Boolean);

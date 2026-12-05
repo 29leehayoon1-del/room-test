@@ -8,9 +8,9 @@ export const SHEEPHERDER=Object.freeze({
 });
 export const SHEEP_TRANSFORM_DURATION=1.2;
 export function sheepHerderStats(rank=1,level=1){
- const mult=(1.8**Math.max(0,rank-1))*(1+.1*Math.max(0,level-1));
- const maxHp=Math.round(48*mult);
- return {maxHp,damage:Math.max(1,Math.round(7*mult*100)/100),speed:4.2,range:3.9,attackEvery:1.6,name:SHEEPHERDER.name};
+ const mult=(1.78**Math.max(0,rank-1))*(1+.1*Math.max(0,level-1));
+ const maxHp=Math.round(35*mult);
+ return {maxHp,damage:Math.max(1,Math.round(4.8*mult*100)/100),speed:4.2,range:3.9,attackEvery:1.6,name:SHEEPHERDER.name};
 }
 const root='assets/units/v90/sheep-';
 export const sheepHumanPath=()=>root+'human.webp';
