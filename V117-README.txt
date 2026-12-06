@@ -1,0 +1,1 @@
+v1.17 Spear Thrower. Equip through Layout (5 slots). Generated 8 walk, 6 throw, 6 recharge, 6 special frames, 2 skill icons. 12 HP, 7 DMG, 4.5 SPA, range 42 (Rimuru ranged 30 + 2 nominal 6-unit tiles). Linear consecutive-hit stacks reset on successful hit of a different target. Opening only on initial wave deployment; first hit contributes to chain. Requires v1.16.
