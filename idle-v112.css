@@ -1,0 +1,51 @@
+/* Only direct actor sprites are animated: health bars, input hitboxes and position stay fixed. */
+#battleLayer .monster[data-idle112] > :is(img,canvas){animation-duration:var(--idle-duration112)!important;animation-delay:var(--idle-delay112)!important;animation-timing-function:ease-in-out!important;animation-iteration-count:infinite!important;animation-direction:normal!important;animation-fill-mode:none!important;transform-origin:50% 88%;}
+#battleLayer .monster[data-idle112^="breathe:"] > :is(img,canvas){animation-name:idle112-breathe!important;}
+@keyframes idle112-breathe{0%{translate:0% 0%;rotate:0deg;scale:1 1;}50%{translate:0% -1%;rotate:0deg;scale:1.015 1.025;}100%{translate:0% 0%;rotate:0deg;scale:1 1;}}
+#battleLayer .monster[data-idle112^="knight:"] > :is(img,canvas){animation-name:idle112-knight!important;}
+@keyframes idle112-knight{0%{translate:0% 0%;rotate:0deg;scale:1 1;}22%{translate:0% -1%;rotate:-1deg;scale:1.01 1.025;}47%{translate:0% 0%;rotate:0deg;scale:1 1;}68%{translate:-1% 0%;rotate:-3deg;scale:1 1;}82%{translate:1% -1%;rotate:2deg;scale:1.01 1;}100%{translate:0% 0%;rotate:0deg;scale:1 1;}}
+#battleLayer .monster[data-idle112^="sniper:"] > :is(img,canvas){animation-name:idle112-sniper!important;}
+@keyframes idle112-sniper{0%{translate:0% 0%;rotate:0deg;scale:1 1;}25%{translate:0% -1%;rotate:0deg;scale:1 1.015;}48%{translate:0% 0%;rotate:0deg;scale:1 1;}68%{translate:1% 0%;rotate:3deg;scale:1 1;}80%{translate:1% -1%;rotate:-1deg;scale:1 1.02;}100%{translate:0% 0%;rotate:0deg;scale:1 1;}}
+#battleLayer .monster[data-idle112^="curious:"] > :is(img,canvas){animation-name:idle112-curious!important;}
+@keyframes idle112-curious{0%{translate:0% 0%;rotate:0deg;scale:1 1;}24%{translate:1% -1%;rotate:3deg;scale:1 1.02;}48%{translate:0% 0%;rotate:0deg;scale:1 1;}72%{translate:-1% -1%;rotate:-3deg;scale:1 1.02;}100%{translate:0% 0%;rotate:0deg;scale:1 1;}}
+#battleLayer .monster[data-idle112^="shield:"] > :is(img,canvas){animation-name:idle112-shield!important;}
+@keyframes idle112-shield{0%{translate:0% 0%;rotate:0deg;scale:1 1;}25%{translate:0% 0%;rotate:-1deg;scale:1.01 1.025;}55%{translate:0% 1%;rotate:2deg;scale:1.035 0.975;}72%{translate:0% -1%;rotate:-1deg;scale:1 1.025;}100%{translate:0% 0%;rotate:0deg;scale:1 1;}}
+#battleLayer .monster[data-idle112^="sword:"] > :is(img,canvas){animation-name:idle112-sword!important;}
+@keyframes idle112-sword{0%{translate:0% 0%;rotate:0deg;scale:1 1;}22%{translate:0% -1%;rotate:1deg;scale:1 1.02;}44%{translate:0% 0%;rotate:0deg;scale:1 1;}66%{translate:1% -1%;rotate:-3deg;scale:1 1.02;}81%{translate:-1% 0%;rotate:2deg;scale:1 1;}100%{translate:0% 0%;rotate:0deg;scale:1 1;}}
+#battleLayer .monster[data-idle112^="sheep:"] > :is(img,canvas){animation-name:idle112-sheep!important;}
+@keyframes idle112-sheep{0%{translate:0% 0%;rotate:0deg;scale:1 1;}22%{translate:1% -1%;rotate:2deg;scale:1.02 1.015;}45%{translate:0% 0%;rotate:0deg;scale:1.025 0.98;}61%{translate:0% -3%;rotate:0deg;scale:0.98 1.04;}78%{translate:-1% 0%;rotate:-2deg;scale:1.01 1;}100%{translate:0% 0%;rotate:0deg;scale:1 1;}}
+#battleLayer .monster[data-idle112^="assassin:"] > :is(img,canvas){animation-name:idle112-assassin!important;}
+@keyframes idle112-assassin{0%{translate:0% 0%;rotate:0deg;scale:1 1;}25%{translate:-1% 0%;rotate:-2deg;scale:1.025 0.98;}50%{translate:0% -1%;rotate:0deg;scale:1 1.02;}75%{translate:1% 0%;rotate:2deg;scale:1.02 0.99;}100%{translate:0% 0%;rotate:0deg;scale:1 1;}}
+#battleLayer .monster[data-idle112^="caster:"] > :is(img,canvas){animation-name:idle112-caster!important;}
+@keyframes idle112-caster{0%{translate:0% 0%;rotate:0deg;scale:1 1;}25%{translate:1% -2%;rotate:2deg;scale:1 1.025;}50%{translate:0% -3%;rotate:0deg;scale:1.01 1.02;}75%{translate:-1% -1%;rotate:-2deg;scale:1 1;}100%{translate:0% 0%;rotate:0deg;scale:1 1;}}
+#battleLayer .monster[data-idle112^="slime:"] > :is(img,canvas){animation-name:idle112-slime!important;}
+@keyframes idle112-slime{0%{translate:0% 0%;rotate:0deg;scale:1 1;}24%{translate:0% 0%;rotate:0deg;scale:1.1 0.91;}48%{translate:0% -3%;rotate:0deg;scale:0.93 1.1;}68%{translate:0% -1%;rotate:0deg;scale:1.03 0.99;}100%{translate:0% 0%;rotate:0deg;scale:1 1;}}
+#battleLayer .monster[data-idle112^="waterqueen:"] > :is(img,canvas){animation-name:idle112-waterqueen!important;}
+@keyframes idle112-waterqueen{0%{translate:0% 0%;rotate:0deg;scale:1 1;}25%{translate:1% -3%;rotate:1deg;scale:1.01 1.02;}50%{translate:0% -4%;rotate:0deg;scale:1 1.025;}75%{translate:-1% -2%;rotate:-1deg;scale:1 1.01;}100%{translate:0% 0%;rotate:0deg;scale:1 1;}}
+#battleLayer .monster[data-idle112^="leopard:"] > :is(img,canvas){animation-name:idle112-leopard!important;}
+@keyframes idle112-leopard{0%{translate:0% 0%;rotate:0deg;scale:1 1;}30%{translate:1% 0%;rotate:2deg;scale:1.025 0.98;}55%{translate:0% -2%;rotate:0deg;scale:1 1.025;}80%{translate:-1% 0%;rotate:-2deg;scale:1.02 0.99;}100%{translate:0% 0%;rotate:0deg;scale:1 1;}}
+#battleLayer .monster[data-idle112^="tiger:"] > :is(img,canvas){animation-name:idle112-tiger!important;}
+@keyframes idle112-tiger{0%{translate:0% 0%;rotate:0deg;scale:1 1;}30%{translate:0% -1%;rotate:0deg;scale:1.035 1.02;}55%{translate:1% 0%;rotate:2deg;scale:1.02 0.98;}80%{translate:0% -1%;rotate:-1deg;scale:1 1.01;}100%{translate:0% 0%;rotate:0deg;scale:1 1;}}
+#battleLayer .monster[data-idle112^="waterdragon:"] > :is(img,canvas){animation-name:idle112-waterdragon!important;}
+@keyframes idle112-waterdragon{0%{translate:0% 0%;rotate:0deg;scale:1 1;}25%{translate:1% -3%;rotate:2deg;scale:1.02 1.01;}50%{translate:0% -5%;rotate:0deg;scale:1 1.03;}75%{translate:-1% -2%;rotate:-2deg;scale:1.01 1;}100%{translate:0% 0%;rotate:0deg;scale:1 1;}}
+#battleLayer .monster[data-idle112^="goblin:"] > :is(img,canvas){animation-name:idle112-goblin!important;}
+@keyframes idle112-goblin{0%{translate:0% 0%;rotate:0deg;scale:1 1;}25%{translate:-1% 0%;rotate:-3deg;scale:1.02 0.99;}45%{translate:0% -2%;rotate:0deg;scale:0.99 1.04;}65%{translate:1% 0%;rotate:3deg;scale:1.02 0.99;}100%{translate:0% 0%;rotate:0deg;scale:1 1;}}
+#battleLayer .monster[data-idle112^="guard:"] > :is(img,canvas){animation-name:idle112-guard!important;}
+@keyframes idle112-guard{0%{translate:0% 0%;rotate:0deg;scale:1 1;}30%{translate:0% -1%;rotate:0deg;scale:1.01 1.03;}55%{translate:0% 0%;rotate:-2deg;scale:1 1;}75%{translate:0% 0%;rotate:1deg;scale:1.02 1;}100%{translate:0% 0%;rotate:0deg;scale:1 1;}}
+#battleLayer .monster[data-idle112^="warrior:"] > :is(img,canvas){animation-name:idle112-warrior!important;}
+@keyframes idle112-warrior{0%{translate:0% 0%;rotate:0deg;scale:1 1;}28%{translate:0% -1%;rotate:-2deg;scale:1.025 1.04;}56%{translate:0% 0%;rotate:0deg;scale:1.02 0.98;}79%{translate:1% 0%;rotate:2deg;scale:1 1.01;}100%{translate:0% 0%;rotate:0deg;scale:1 1;}}
+#battleLayer .monster[data-idle112^="greed:"] > :is(img,canvas){animation-name:idle112-greed!important;}
+@keyframes idle112-greed{0%{translate:0% 0%;rotate:0deg;scale:1 1;}20%{translate:1% 0%;rotate:4deg;scale:1.035 0.98;}40%{translate:0% -1%;rotate:0deg;scale:1 1.04;}60%{translate:-1% 0%;rotate:-4deg;scale:1.035 0.98;}80%{translate:0% 0%;rotate:0deg;scale:1.01 1;}100%{translate:0% 0%;rotate:0deg;scale:1 1;}}
+#battleLayer .monster[data-idle112^="summoner:"] > :is(img,canvas){animation-name:idle112-summoner!important;}
+@keyframes idle112-summoner{0%{translate:0% 0%;rotate:0deg;scale:1 1;}25%{translate:-1% -1%;rotate:-2deg;scale:1 1.02;}50%{translate:0% -2%;rotate:0deg;scale:1.015 1.035;}75%{translate:1% 0%;rotate:2deg;scale:1 1;}100%{translate:0% 0%;rotate:0deg;scale:1 1;}}
+#battleLayer .monster[data-idle112^="dragon:"] > :is(img,canvas){animation-name:idle112-dragon!important;}
+@keyframes idle112-dragon{0%{translate:0% 0%;rotate:0deg;scale:1 1;}25%{translate:0% -3%;rotate:-1deg;scale:1.02 1.01;}50%{translate:0% -6%;rotate:0deg;scale:1.04 1.025;}75%{translate:0% -2%;rotate:1deg;scale:1.015 1;}100%{translate:0% 0%;rotate:0deg;scale:1 1;}}
+#battleLayer .monster[data-idle112^="storm:"] > :is(img,canvas){animation-name:idle112-storm!important;}
+@keyframes idle112-storm{0%{translate:0% 0%;rotate:0deg;scale:1 1;}25%{translate:1% -2%;rotate:2deg;scale:1.01 1.015;}50%{translate:0% -4%;rotate:0deg;scale:1.025 1.04;}75%{translate:-1% -2%;rotate:-2deg;scale:1.01 1.015;}100%{translate:0% 0%;rotate:0deg;scale:1 1;}}
+#battleLayer .monster[data-idle112^="roar:"] > :is(img,canvas){animation-name:idle112-roar!important;}
+@keyframes idle112-roar{0%{translate:0% 0%;rotate:0deg;scale:1 1;}35%{translate:0% -1%;rotate:0deg;scale:1.045 1.04;}52%{translate:0% -2%;rotate:-2deg;scale:1.04 1.035;}70%{translate:0% 0%;rotate:1deg;scale:1.02 0.985;}100%{translate:0% 0%;rotate:0deg;scale:1 1;}}
+#battleLayer .monster[data-idle112^="shadow:"] > :is(img,canvas){animation-name:idle112-shadow!important;}
+@keyframes idle112-shadow{0%{translate:0% 0%;rotate:0deg;scale:1 1;}25%{translate:-1% -2%;rotate:-2deg;scale:1 1.025;}50%{translate:0% -4%;rotate:0deg;scale:1.015 1.035;}75%{translate:1% -2%;rotate:2deg;scale:1 1.02;}100%{translate:0% 0%;rotate:0deg;scale:1 1;}}
+#battleLayer .monster[data-idle112^="blood:"] > :is(img,canvas){animation-name:idle112-blood!important;}
+@keyframes idle112-blood{0%{translate:0% 0%;rotate:0deg;scale:1 1;}25%{translate:1% -1%;rotate:3deg;scale:1.025 1.01;}45%{translate:0% -2%;rotate:0deg;scale:1.04 1.03;}70%{translate:-1% 0%;rotate:-3deg;scale:1.01 1;}100%{translate:0% 0%;rotate:0deg;scale:1 1;}}
+@media(prefers-reduced-motion:reduce){#battleLayer .monster[data-idle112] > :is(img,canvas){animation:none!important;}}
