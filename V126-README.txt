@@ -1,0 +1,3 @@
+Summoning Arena v1.26 — Looter model and animation rebuild
+
+Requires v1.25 FIXED. All portraits and ability illustrations remain unchanged. New full-robe, rear-facing character art is split into separate idle, kneel, sustained rummage, stand, bottle, charm and upgrade atlases. The initial two-second delay now shows kneeling. Searches still take 3–15 seconds; the new standing transition takes 0.7 seconds and subsequent kneels take 0.65 seconds. Stats, loot probabilities, buff effects, and single-life deployment unchanged. The new atlas frames use generated base artwork, optical-flow intermediate poses and a separately animated arm for attacks.
