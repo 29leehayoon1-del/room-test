@@ -1,0 +1,9 @@
+#field[data-arena130="goblin"]{background-image:url('assets/arenas/v130/goblin.webp');background-color:#607b30}
+#field[data-arena130="demon"]{background-image:url('assets/arenas/v130/demon.webp');background-color:#321c26;border-color:#674550}
+#field[data-arena130] .water-effects,#field[data-arena130] .butterfly-effects{display:none!important;animation:none!important}
+/* Both approved paintings already include the base crystal. Keep the original entity and HUD, suppress only its duplicate image. */
+#field[data-arena130] .crystal>img{visibility:hidden}
+.arena-motion130{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;display:block}
+.arena-blackout130{position:absolute;inset:0;background:#030305;z-index:10000;pointer-events:none;opacity:0}
+.arena-motion130[hidden],.arena-blackout130[hidden],#field.effects-off128 .arena-motion130{display:none!important}
+@media(prefers-reduced-motion:reduce){.arena-motion130,.arena-blackout130{display:none!important}}
