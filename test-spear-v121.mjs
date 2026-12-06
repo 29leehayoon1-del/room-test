@@ -1,0 +1,34 @@
+import assert from 'node:assert/strict';
+import {SPEAR,spearStats,spearDamage,recordSpearHit,spearFrame} from './spear-v121.js';
+import {createCombat,addDeployment,stepCombat,snapshot} from './combat-v121.js';
+import {MONSTERS,unitDamage} from './monsters-v116.js';
+import {FORMS} from './tempest-v99.js';
+import {createRun,rollUnit,moveOrMerge,deploymentPlan,boardUnitStats,upgrade,ALL_UNITS} from './summon-board-v120.js';
+import {preparationActors} from './preview-v121.js';
+import {abilityInfo,portraitFor} from './ability-v120.js';
+import {normalize} from './loadout-v120.js';
+import fs from 'node:fs';
+assert.equal(SPEAR.range,FORMS.ranged.range+12);assert.equal(SPEAR.attackEvery,4.5);
+const board=createRun();board.freeEpic=false;assert(ALL_UNITS.some(u=>u.id===SPEAR.id));assert(normalize(['spear']).includes('spear'));assert(rollUnit(board,[SPEAR],()=>0).ok);assert(rollUnit(board,[SPEAR],()=>0).ok);assert(moveOrMerge(board,0,1).ok);assert.equal(board.cells[1].rank,2);assert.equal(deploymentPlan(board,[SPEAR])[0].unitId,'spear');assert.equal(boardUnitStats(board,1).hp,spearStats(2,1).maxHp);assert.equal(preparationActors({kind:'solo',players:['a'],self:'a'},board,null)[0].unitId,'spear');
+for(const c of abilityInfo('spear'))assert(fs.existsSync(c.icon));assert(fs.existsSync(portraitFor('spear')));
+for(const pose of ['idle','walk','attack','special','reload'])for(let i=0;i<80;i++)assert(fs.existsSync(spearFrame({pose,poseAt:0},i/20)));
+const defs={...MONSTERS,goblin:{...MONSTERS.goblin,damage:0,baseDamage:0,walkMs:1e9,stationary:true},dragon:{...MONSTERS.dragon,damage:0,baseDamage:0,fireDamage:0,fireBaseDamage:0,walkMs:1e9}};
+const formation={spawn:[50,30],spawnY:[32,29],target:[50,30],y:[85,85]};
+const sim=createCombat(1,formation,[['goblin',500],['dragon',300]],defs);
+addDeployment(sim,'a',0,[{unitId:'spear',rank:1,level:1,cell:0}],0,false);const unit=sim.allies[0];assert(unit);assert.equal(unit.damage,7);assert.equal(unit.hp,12);assert.equal(unit.range,42);
+const tick=n=>{for(let i=0;i<n;i++)stepCombat(sim,.05,defs,unitDamage)};
+tick(2);assert.equal(unit.pose,'special');assert.equal(unit.pending.id,'e1');assert.equal(unit.pending.damage,21);assert.equal(snapshot(sim).allies[0].pose,'special');assert.equal(sim.effects[0].kind,'spearThrow');
+tick(24);assert.equal(sim.enemies[1].hp,279);assert.equal(unit.spearHits,1);
+assert(Math.abs(spearDamage(unit,sim.enemies[1])-7.7)<1e-8);assert.equal(spearDamage(unit,sim.enemies[0]),7);recordSpearHit(unit,sim.enemies[1]);assert(Math.abs(spearDamage(unit,sim.enemies[1])-8.4)<1e-8);recordSpearHit(unit,sim.enemies[0]);assert.equal(unit.spearHits,1);
+addDeployment(sim,'a',1,[{unitId:'spear',rank:1,level:1,cell:0}],0,false);const late=sim.allies.find(a=>a.deploymentCycle===1);tick(1);assert(late.spearOpeningChecked);assert.notEqual(late.pose,'special');
+console.log('PASS: summoning, merging, preview, range, animation files, icons, air opener, stacking, reinforcement.');
+for(const coop of [false,true]) for(const seat of coop?[0,1]:[0]) for(let cell=0;cell<(coop?9:15);cell++){
+ const owner=seat?'b':'a',players=coop?['a','b']:['a'];
+ const b=createRun();b.cells=Array(coop?9:15).fill(null);b.cells[cell]={id:'spear',rank:1};
+ const prep=preparationActors({kind:coop?'coop':'solo',players,self:owner},b,null).find(a=>a.unitId==='spear');
+ const game=createCombat(1,formation,[['goblin',500],['dragon',300]],defs,500,{}, {},{},coop);
+ addDeployment(game,owner,0,[{unitId:'spear',rank:1,level:1,cell}],seat,coop);
+ const actor=game.allies[0];assert.equal(actor.id,prep.id);assert.equal(actor.x,prep.x);assert.equal(actor.y,prep.y);assert.equal(actor.ready,0);
+ stepCombat(game,.05,defs,unitDamage);assert.equal(actor.pose,'special');assert.equal(actor.pending.damage,21);assert.equal(actor.x,prep.x);assert.equal(actor.y,prep.y);
+}
+console.log('PASS: 33 initial placements retain ID and exact preview position, ready immediately, and start opener on first tick.');
