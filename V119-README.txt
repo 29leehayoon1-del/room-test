@@ -1,0 +1,1 @@
+v1.19 Spear Thrower visual replacement. New generated rear-facing chibi poses, new portrait, both ability icons, projectile and impact art. 48 FPS sampled atlases use four source poses per sequence and optical-flow intermediate frames. Stats and gameplay unchanged. Install over v1.18.
