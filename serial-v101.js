@@ -9,5 +9,5 @@ export async function ensureSerial({uid,read,claim}){
  }
  return findSerial(await read(),uid);
 }
-export function serialLabel({access,admin,serial,status}){return admin?'Admin copy · exempt':!access?'Limited edition · /10':serial?`Serial ${serial}/10`:status==='full'?'Unnumbered · 10/10 allocated':status==='error'?'Serial unavailable':status==='view'?'Serial not allocated':'Serial pending…';}
-export function paintSerial(value){document.documentElement.dataset.promiseSerial=value;const card=document.querySelector('.layout-unit.promise1');if(card){let badge=card.querySelector('.serial101');if(!badge){badge=document.createElement('small');badge.className='serial101';card.append(badge);}badge.textContent=value;}}
+export function serialLabel({access,admin,serial,status}){return admin?'Admin copy • exempt':!access?'Limited edition • /10':serial?`Serial ${serial} • 1 of 10`:status==='full'?'Edition full • 10/10 claimed':status==='error'?'Serial unavailable':status==='view'?'Serial not assigned':'Checking serial…';}
+export function paintSerial(value){document.documentElement.dataset.promiseSerial=value;for(const card of document.querySelectorAll('.layout-unit.promise1,.promise-option.promise1')){let badge=card.querySelector('.serial101');if(!badge){badge=document.createElement('small');badge.className='serial101';card.append(badge);}badge.textContent=value;}}

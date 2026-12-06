@@ -25,6 +25,7 @@ export function portraitFor(id,form='assassin'){
  const base=id==='tempest'?'rimuru-'+(['assassin','ranged','heal'].includes(form)?form:'assassin'):(sharedRecruitPortraits[id]||id);
  if(base==='recruit-roarboss')return root+'recruit-roarboss-portrait.webp';
  if(base==='sheepherder')return 'assets/units/v90/sheep-portrait.webp';
+ if(base==='promise3')return 'assets/units/v103/absorber-portrait.webp';
  return root+base+'-portrait.webp';
 }
 
