@@ -1,0 +1,1 @@
+v1.20 Spear Thrower visual replacement. New transparent portrait and rear-facing character sequences from 8-pose generated rows, 60 FPS interpolated atlases. Existing ability art unchanged. Existing late-wave render cap unchanged. Install over v1.19.
