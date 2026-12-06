@@ -1,0 +1,17 @@
+V1.23-README.txt
+
+Summoning Arena v1.23 update
+
+What changed
+- Fixed loadout-to-team sync so the five equipped units are the units rolled/deployed in battle.
+- Set the main default loadout to Knight, Shield Master, Absorber, Sniper, and Spear Thrower.
+- Darkened and locked non-main units in Layout so they cannot be selected until unlocked.
+- Kept Belde/SpiritSummoner access untouched.
+- Added Promise 1 to the upgrade strip as an already-maxed unit.
+- Increased Shield Master on-field / portrait presence to better match Absorber height.
+- Rebuilt Looter portrait and all in-game animation atlases with the new sleepy hooded design.
+
+Install
+1. Unzip the package.
+2. Run install-v123.sh from Terminal.
+3. Open the printed URL.
