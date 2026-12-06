@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {findSerial,ensureSerial,serialLabel} from './serial-v101.js';
+import {recommendedDevice,deviceQuality} from './device-v101.js';
+import fs from 'node:fs';
+const data={};const read=async()=>({...data});const claim=async(i,uid)=>{await Promise.resolve();if(data[i]!=null||findSerial(data,uid))throw Error('conflict');data[i]=uid;};
+const users=Array.from({length:12},(_,i)=>`user-${i+1}`);
+const allocated=await Promise.all(users.map(uid=>ensureSerial({uid,read,claim})));assert.equal(allocated.filter(Boolean).length,10);assert.equal(new Set(allocated.filter(Boolean)).size,10);assert.equal(Object.keys(data).length,10);
+for(let i=0;i<12;i++)assert.equal(await ensureSerial({uid:users[i],read,claim}),allocated[i]);
+const same={};const rs=async()=>({...same});const cs=async(i,u)=>{await Promise.resolve();if(same[i]||findSerial(same,u))throw Error('conflict');same[i]=u;};assert.deepEqual(await Promise.all(Array.from({length:5},()=>ensureSerial({uid:'same',read:rs,claim:cs}))),[1,1,1,1,1]);assert.equal(Object.keys(same).length,1);
+assert.equal(serialLabel({admin:true,access:true}),'Admin copy · exempt');assert.equal(serialLabel({serial:5,access:true}),'Serial 5/10');assert.equal(serialLabel({status:'full',access:true}),'Unnumbered · 10/10 allocated');assert.equal(serialLabel({status:'error',access:true}),'Serial unavailable');
+assert.equal(recommendedDevice({width:390,coarse:true,touch:5}),'phone');assert.equal(recommendedDevice({width:1024,coarse:true,touch:5}),'tablet');assert.equal(recommendedDevice({width:1440,coarse:false,touch:0}),'computer');assert.equal(deviceQuality('phone',8,8),'light');assert.equal(deviceQuality('computer',4,8),'light');assert.equal(deviceQuality('tablet',8,8),'full');
+const rules=JSON.parse(fs.readFileSync('serial-rules-v101.json')).promise1Serials;const write=rules.$slot['.write'];assert(write.includes("auth.uid !== root.child('adminUid').val()"));assert(write.includes('!data.exists()'));assert(write.includes("newData.val() === auth.uid"));assert(write.includes("specialAccess"));for(let i=1;i<=10;i++)assert(write.includes(`newData.parent().child('${i}').val() !== auth.uid`));
+console.log('PASS: 12 simultaneous eligible users, 10 unique serials, repeat logins, same-user concurrent claims, admin label, exhausted state, rule structure and device detection/quality. Database is mocked; Firebase enforcement not tested.');
