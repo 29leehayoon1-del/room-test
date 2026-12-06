@@ -1,7 +1,7 @@
 import {RAVAGER_TIMING,RAVAGER_ROAR_DURATION,ravagerPunchDuration,roarFrame} from './visual-v76.js';
 import {boardCapacity,boardPosition} from './board-layout-v76.js';
 import {MONSTERS,WAVES,unitDamage} from './monsters-v99.js';
-export const PROMISES=[1,2,3].map(n=>({id:'promise'+n,name:'Promise '+n,rarity:'common',icon:`assets/units/${n===3?'v60':'v61'}/p${n}-portrait.webp`,ascensionOnly:n===1}));
+export const PROMISES=[1,2,3].map(n=>({id:'promise'+n,name:['Promise 1','Shield Master','Absorber'][n-1],rarity:'common',icon:`assets/units/${n===3?'v60':'v61'}/p${n}-portrait.webp`,ascensionOnly:n===1}));
 const SPEED={shadowdemon:1.45,blooddemon:6.8,goblin:3.25,guard:3.25,warrior:3.25*.85,greed:3.25,stormboss:3.25*.85,summoner:0,dragon:3.8,roarboss:3.25};
 const RECRUIT_BASE=Object.freeze({goblin:[26,4],warrior:[42,8],greed:[38,0],summoner:[30,0],dragon:[95,14,38],stormboss:[105,19],roarboss:[135,24],shadowdemon:[65,14],blooddemon:[72,15]});
 export const RECRUITS=Object.fromEntries(Object.entries(MONSTERS).map(([type,d])=>[type,{name:d.name,hp:Math.max(1,Math.round(d.hp*.2)),damage:d.damage*.2,spa:type==='summoner'?1.5:d.attackEvery/1000,speed:SPEED[type],range:type==='dragon'?10:type==='stormboss'?4.6:4.1,ability:d.ability,...(type==='dragon'?{flying:false,air:true,fireDamage:(d.fireDamage||0)*.2}:{}),...(['dragon','summoner','stormboss','roarboss'].includes(type)?{boss:true}:{} )}]));
@@ -94,7 +94,7 @@ export function stepPromise(s,a,defs,dt,api){
  a.pose='idle';if(t+1e-8<a.next)return;a.attacks++;a.locked=e.id;const damage=type==='warrior'?a.damage*1.01**Math.max(0,Math.floor(t-a.ready+1e-8)):type==='greed'?3*a.damage:a.damage;
  if(recruit){if(['goblin','warrior'].includes(type)){a.pending={id:e.id,at:t+.30,damage};a.attackUntil=t+.64;a.next=t+st.spa;a.pose='attack';a.poseAt=t;return;}strike(a,e,damage,s);if(type==='stormboss'&&e.hp<=0)a.dashReady=true;a.attackUntil=t+(type==='stormboss'?.65:.45);a.next=t+st.spa;a.pose='attack';a.poseAt=t;return;}
  a.pending={id:e.id,at:t+.32,damage};a.attackUntil=t+.67;a.poseAt=t;a.next=t+st.spa;a.pose='attack';
- // Promise 3's new sword trail is part of its generated sprite frames: no duplicate target overlay.
+ // Absorber's new sword trail is part of its generated sprite frames: no duplicate target overlay.
  if(id==='promise2')emit(s,{kind:'promiseShot',x:a.x,y:a.y,tx:e.x,ty:e.y,target:e.id,targetAir:!!defs[e.type]?.flying,faceLeft:e.x<a.x});
 }
 export const FRAME_COUNTS={"p1-idle":24,"p1-walk":24,"p1-attack":25,"p1-point":13,"p1-stand":24,"p1-look":16,"p2-idle":24,"p2-walk":48,"p2-attack":33,"p3-idle":24,"p3-walk":56,"p3-attack":33,"p3-equip":21,"rear-goblin-idle":24,"rear-goblin-walk":40,"rear-goblin-attack":32,"rear-goblin-charge":24,"rear-goblin-fire":22,"rear-warrior-idle":24,"rear-warrior-walk":40,"rear-warrior-attack":32,"rear-warrior-charge":24,"rear-warrior-fire":22,"rear-greed-idle":24,"rear-greed-walk":24,"rear-greed-attack":19,"rear-greed-charge":24,"rear-stormboss-idle":24,"rear-stormboss-walk":24,"rear-stormboss-attack":19,"rear-stormboss-charge":24,"rear-summoner-idle":24,"rear-summoner-walk":24,"rear-summoner-attack":22,"rear-summoner-charge":24,"rear-summoner-fire":22,"rear-dragon-idle":24,"rear-dragon-walk":24,"rear-dragon-attack":22,"rear-dragon-charge":24,"rear-dragon-fire":22};
