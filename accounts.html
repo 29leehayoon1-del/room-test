@@ -91,7 +91,7 @@ try{
  const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getDatabase(app);await setPersistence(auth,browserLocalPersistence);
  let busy=false,me=null,admin=false,activeUid=null,stopProgress=null,stopList=null,stopAccess=null,epoch=0,connectionStop=null,connected=false,changing=false;
  status('Loading game modules…');
- const {createBattleController}=await import('./battle-v113.js');
+ const {createBattleController}=await import('./battle-v114.js');
  const {ensureSerial,findSerial,serialLabel,paintSerial}=await import('./serial-v108.js');
  const battle=createBattleController({db,ref,get,set,push,onValue,runTransaction,serverTimestamp,query,orderByChild,equalTo,identity:()=>me?{uid:me.uid,name:me.username,display:display(me.username),activeUid,connected}:null});
  const {createContact}=await import('./contact-v99.js');
