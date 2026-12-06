@@ -1,0 +1,11 @@
+/* Preparation only. Move the artwork, not the actor, hitbox, bars or HUD. */
+#battleLayer .monster[data-idle113] > :is(img,canvas){
+ animation:idle113-breathe 5.6s ease-in-out var(--idle-delay113,0s) infinite !important;
+}
+@keyframes idle113-breathe{
+ 0%,100%{translate:0 0;}
+ 50%{translate:0 -1px;}
+}
+@media (prefers-reduced-motion:reduce){
+ #battleLayer .monster[data-idle113] > :is(img,canvas){animation:none!important;translate:0 0!important;}
+}
