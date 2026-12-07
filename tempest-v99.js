@@ -11,6 +11,9 @@ export const supportRates=n=>({heal:.01+.001*Math.max(0,n||0),damage:.10+.01*Mat
 export function tempestStats(rank,level,form,waves=0){const f=FORMS[formOf(form)];const k=Math.pow(1.78,Math.max(0,Math.min(9,rank-1)))*levels[Math.max(1,Math.min(6,level))]*(formOf(form)==='heal'?1:tripletWaveFactor(waves));return {maxHp:Math.round(f.hp*k),damage:f.damage*k};}
 export function perks(rank){return {teleportEvery:rank>=6?2:3,splash:rank>=6?.8:.5,slow:rank>=6?.15:.1,heal:rank>=6?.09:.07};}
 export const ASSASSIN_TIMING=Object.freeze({impact:.3,end:.6});
+export const TRIPLET_WALK_FPS=10;
+export const TRIPLET_WALK_FRAMES=8;
+export const tripletWalkPose=(form,elapsed)=>`assets/units/v166/${formOf(form)}-walk-${Math.floor(Math.max(0,Number.isFinite(elapsed)?elapsed:0)*TRIPLET_WALK_FPS+1e-6)%TRIPLET_WALK_FRAMES}.webp`;
 export const tripletAttackPose=(form,elapsed)=>`assets/units/v165/${formOf(form)}-attack-${Math.max(0,Math.min(5,Math.floor(Math.max(0,elapsed)*10+1e-6)))}.webp`;
 export const RANGED_TIMING=Object.freeze({charge:0.36,impact:0.85,end:1.65});
 // Arena tile seams measured against the 800×926 reference projection.
