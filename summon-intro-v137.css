@@ -1,0 +1,6 @@
+/* Fixed-cell bitmap art; no CSS squash, rotation or synthetic glow. */
+.monster > .summon-intro137{position:absolute;inset:0;pointer-events:none;z-index:3;overflow:visible;}
+.monster > .summon-intro137 > canvas{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:contain;pointer-events:none;animation:none!important;transform:none!important;filter:none!important;}
+.monster.summon-playing137.phantom{opacity:1;filter:none;}
+.monster .monster-hp{z-index:6;}
+.effects-off128 .summon-intro137{display:none!important;}
