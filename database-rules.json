@@ -584,7 +584,7 @@
       "$uid": {
         ".read": "auth != null && (auth.uid === $uid || auth.uid === root.child('adminUid').val())",
         ".write": "auth != null && auth.uid === $uid && root.child('profiles').child($uid).exists() && newData.exists()",
-        ".validate": "newData.hasChildren(['belde','packs']) && ((!data.exists() && newData.child('belde').val() === 100 && newData.child('packs').val() === 0) || (data.exists() && ((newData.child('belde').val() === data.child('belde').val() - 10 && newData.child('packs').val() === data.child('packs').val() + 1) || (newData.child('belde').val() === data.child('belde').val() - 100 && newData.child('packs').val() === data.child('packs').val() + 10))))",
+        ".validate": "(newData.hasChildren(['belde','packs']) && ((!data.exists() && newData.child('belde').val() === 100 && newData.child('packs').val() === 0) || (data.exists() && ((newData.child('belde').val() === data.child('belde').val() - 10 && newData.child('packs').val() === data.child('packs').val() + 1) || (newData.child('belde').val() === data.child('belde').val() - 100 && newData.child('packs').val() === data.child('packs').val() + 10))))) || (data.exists() && auth != null && auth.uid === $uid && auth.uid === root.child('adminUid').val() && newData.hasChildren(['belde','packs']) && newData.child('belde').val() === data.child('belde').val() && (newData.child('packs').val() === data.child('packs').val() + 1 || newData.child('packs').val() === data.child('packs').val() + 10))",
         "belde": {
           ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() % 1 === 0"
         },
@@ -627,43 +627,43 @@
     "promise1Serials": {
       ".read": "auth != null",
       "1": {
-        ".write": "auth != null && !data.exists() && newData.val() === auth.uid && root.child('specialAccess').child(auth.uid).child('promise').val() === true",
+        ".write": "(auth != null && !data.exists() && newData.val() === auth.uid && root.child('specialAccess').child(auth.uid).child('promise').val() === true) && auth.uid !== root.child('adminUid').val()",
         ".validate": "newData.isString()"
       },
       "2": {
-        ".write": "auth != null && !data.exists() && newData.val() === auth.uid && root.child('specialAccess').child(auth.uid).child('promise').val() === true",
+        ".write": "(auth != null && !data.exists() && newData.val() === auth.uid && root.child('specialAccess').child(auth.uid).child('promise').val() === true) && auth.uid !== root.child('adminUid').val()",
         ".validate": "newData.isString()"
       },
       "3": {
-        ".write": "auth != null && !data.exists() && newData.val() === auth.uid && root.child('specialAccess').child(auth.uid).child('promise').val() === true",
+        ".write": "(auth != null && !data.exists() && newData.val() === auth.uid && root.child('specialAccess').child(auth.uid).child('promise').val() === true) && auth.uid !== root.child('adminUid').val()",
         ".validate": "newData.isString()"
       },
       "4": {
-        ".write": "auth != null && !data.exists() && newData.val() === auth.uid && root.child('specialAccess').child(auth.uid).child('promise').val() === true",
+        ".write": "(auth != null && !data.exists() && newData.val() === auth.uid && root.child('specialAccess').child(auth.uid).child('promise').val() === true) && auth.uid !== root.child('adminUid').val()",
         ".validate": "newData.isString()"
       },
       "5": {
-        ".write": "auth != null && !data.exists() && newData.val() === auth.uid && root.child('specialAccess').child(auth.uid).child('promise').val() === true",
+        ".write": "(auth != null && !data.exists() && newData.val() === auth.uid && root.child('specialAccess').child(auth.uid).child('promise').val() === true) && auth.uid !== root.child('adminUid').val()",
         ".validate": "newData.isString()"
       },
       "6": {
-        ".write": "auth != null && !data.exists() && newData.val() === auth.uid && root.child('specialAccess').child(auth.uid).child('promise').val() === true",
+        ".write": "(auth != null && !data.exists() && newData.val() === auth.uid && root.child('specialAccess').child(auth.uid).child('promise').val() === true) && auth.uid !== root.child('adminUid').val()",
         ".validate": "newData.isString()"
       },
       "7": {
-        ".write": "auth != null && !data.exists() && newData.val() === auth.uid && root.child('specialAccess').child(auth.uid).child('promise').val() === true",
+        ".write": "(auth != null && !data.exists() && newData.val() === auth.uid && root.child('specialAccess').child(auth.uid).child('promise').val() === true) && auth.uid !== root.child('adminUid').val()",
         ".validate": "newData.isString()"
       },
       "8": {
-        ".write": "auth != null && !data.exists() && newData.val() === auth.uid && root.child('specialAccess').child(auth.uid).child('promise').val() === true",
+        ".write": "(auth != null && !data.exists() && newData.val() === auth.uid && root.child('specialAccess').child(auth.uid).child('promise').val() === true) && auth.uid !== root.child('adminUid').val()",
         ".validate": "newData.isString()"
       },
       "9": {
-        ".write": "auth != null && !data.exists() && newData.val() === auth.uid && root.child('specialAccess').child(auth.uid).child('promise').val() === true",
+        ".write": "(auth != null && !data.exists() && newData.val() === auth.uid && root.child('specialAccess').child(auth.uid).child('promise').val() === true) && auth.uid !== root.child('adminUid').val()",
         ".validate": "newData.isString()"
       },
       "10": {
-        ".write": "auth != null && !data.exists() && newData.val() === auth.uid && root.child('specialAccess').child(auth.uid).child('promise').val() === true",
+        ".write": "(auth != null && !data.exists() && newData.val() === auth.uid && root.child('specialAccess').child(auth.uid).child('promise').val() === true) && auth.uid !== root.child('adminUid').val()",
         ".validate": "newData.isString()"
       }
     }
