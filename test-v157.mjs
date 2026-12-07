@@ -1,0 +1,21 @@
+import assert from 'node:assert/strict';
+import {existsSync,readFileSync} from 'node:fs';
+import {RIFT_FRAMES,FRAME_COUNT} from './rift-frames-v157.mjs';
+import {riftFrame,RIFT_INTRO_MS,paintRiftActor} from './rift-visual-v157.js';
+import {tetherPairs,paintTethers,clearTethers} from './shadow-tether-v157.js';
+import {awardKill,crystalDrop,rewardAmount} from './crystal-rewards-v157.mjs';
+assert.deepEqual([RIFT_FRAMES.idle.length,RIFT_FRAMES.walk.length,RIFT_FRAMES.summon.length,RIFT_FRAMES.attack.length],[12,16,13,13]);
+assert.ok(Object.values(RIFT_FRAMES).flat().every(n=>Number.isInteger(n)&&n>=0&&n<FRAME_COUNT));
+assert.equal(RIFT_FRAMES.summon.at(-1),RIFT_FRAMES.idle[0]);assert.equal(RIFT_FRAMES.attack.at(-1),RIFT_FRAMES.idle[0]);
+for(const file of ['actor-atlas.webp','idle.webp','tether-atlas.webp'])assert.ok(existsSync(new URL('./assets/units/v157/rift/'+file,import.meta.url)));
+assert.equal(riftFrame({pose:'idle'},0,true,0,false,{}),RIFT_FRAMES.summon[0]);assert.equal(riftFrame({pose:'idle'},0,true,RIFT_INTRO_MS,false,{}),RIFT_FRAMES.idle[0]);assert.equal(riftFrame({pose:'idle'},0,true,0,true,{}),RIFT_FRAMES.idle[0]);
+let n={};for(let i=0;i<32;i++)assert.equal(riftFrame({pose:'walk'},i/16,false,0,false,n),RIFT_FRAMES.walk[i%16]);
+const amounts={dragon:5,summoner:5,stormboss:15,roarboss:20,riftfiend:30,goblin:1};for(const [type,amount] of Object.entries(amounts))assert.equal(crystalDrop(type),amount);
+for(const mode of ['solo','coop']){let s={crystals:3,kills:new Set()};for(const [i,[type,amount]] of Object.entries(Object.entries(amounts))){assert.ok(awardKill(s,20,i,crystalDrop(type)));assert.ok(!awardKill(s,20,i,amount));}assert.equal(s.crystals,79);assert.equal(rewardAmount({}),1);assert.equal(rewardAmount({crystals:30}),30);}
+const boss={id:'e0',type:'riftfiend',hp:1,x:50,y:50},a={id:'e1',type:'shadowdemon',hp:1,linkId:'e0',x:30,y:30},b={id:'e2',type:'shadowdemon',hp:1,linkId:'e0',x:40,y:30},c={id:'e3',type:'shadowdemon',hp:1,linkId:'e4',x:20,y:30},d={id:'e4',hp:1,linkId:'e3',x:30,y:30};
+assert.equal(tetherPairs([boss,a,b,c,d]).length,3);assert.equal(tetherPairs([boss,a,b,c,{...d,hp:0}]).length,2);
+let draws=0,canvas;globalThis.Image=class{complete=true;naturalWidth=2048;decode(){return Promise.resolve();}};globalThis.document={createElement(){return {setAttribute(){},remove(){canvas=null;},getContext(){return {clearRect(){},drawImage(){draws++;},save(){},restore(){},translate(){},rotate(){}}}};}};
+const actor={img:{after(){}}};assert.ok(paintRiftActor(actor,0));assert.ok(paintRiftActor(actor,0));assert.equal(draws,1);
+const layer={querySelector(){return canvas;},prepend(el){canvas=el;}};paintTethers(layer,[boss,a,b,c,d],false,0);assert.equal(draws,4);paintTethers(layer,[boss,a,b,c,d],false,0);assert.equal(draws,4);paintTethers(layer,[boss,a,b,c,d],false,1);assert.equal(draws,7);paintTethers(layer,[boss,a,b,c,d],true,1);assert.equal(canvas,null);
+assert.match(readFileSync(new URL('./updates-v157.css',import.meta.url),'utf8'),/width:max-content!important/);
+console.log('v1.57 frame timing, atlas reuse, 24-frame tether renderer, link cleanup, crystal drops and duplicate protection passed.');
