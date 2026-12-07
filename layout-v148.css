@@ -1,0 +1,27 @@
+/* Same portrait-first tiles and rarity borders as the dark lobby. */
+#layoutPage{max-width:700px;margin-inline:auto;color:#f2f0e9}
+#layoutPage .layout-builder107{grid-template-columns:minmax(0,1fr);gap:18px}
+#layoutPage .layout-column107{min-width:0;padding:clamp(8px,2vw,16px);background:linear-gradient(160deg,#1c1e22,#111214);border:1px solid #414249;border-radius:15px}
+#layoutPage .equipped-grid107,#layoutPage .collection-grid107{grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:clamp(4px,1.1vw,10px)!important;padding:0!important;background:none;border:0;border-radius:0;align-items:start;min-height:0}
+#layoutPage .equip-slot107{padding:0;border:0;background:none;border-radius:10px;min-width:0}
+#layoutPage .layout-card107{position:relative;background:transparent!important;border:0;box-shadow:none;gap:5px;padding:0;border-radius:10px;min-width:0;text-align:center;align-self:start}
+#layoutPage .portrait107{border:2px solid #73747d;border-radius:10px;background:#24262b;box-shadow:0 3px 0 #08090b;aspect-ratio:1;overflow:hidden;width:100%}
+#layoutPage .layout-card107.legendary .portrait107{border-color:#eac76c}
+#layoutPage .layout-card107.epic .portrait107{border-color:#c2a1f3}
+#layoutPage .layout-card107.rare .portrait107{border-color:#81a9e0}
+#layoutPage .portrait107 img{width:100%;height:100%;object-fit:cover;transform:none!important;object-position:center}
+#layoutPage .meta107{gap:2px;padding:0 1px 3px}
+#layoutPage .meta107 strong{font-size:clamp(9px,2.2vw,15px);font-weight:750;line-height:1.15;color:#f2f0e9;overflow-wrap:normal;word-break:normal}
+#layoutPage .meta107 small{font-size:clamp(8px,1.8vw,10px);line-height:1.15;color:#aaa9a6}
+#layoutPage .layout-card107.selected .portrait107{outline:2px solid #fff2c6;outline-offset:2px}
+#layoutPage .layout-card107.locked{opacity:.48;filter:saturate(.25)}
+#layoutPage .layout-card107 .lock-label107{top:4px;right:4px;font-size:8px;padding:2px 4px}
+#layoutPage .layout-card107 .grade-mini144{top:4px;right:4px;max-width:49%;z-index:1}
+#layoutPage .layout-card107 .grade-mini144 img{width:22px;filter:drop-shadow(0 1px 2px #000a)}
+#layoutPage .empty-equip107{aspect-ratio:1;min-height:0;border:1px dashed #505159;border-radius:10px;background:#191a1f;color:#a7a7ad;letter-spacing:0;text-transform:none}
+#layoutPage .equip-slot107.drag-over,#layoutPage .collection-grid107.drag-over{outline:2px solid #eac76c;outline-offset:2px;background:#eac76c14}
+#layoutPage .layout-sub107{color:#aaa9a6;margin:12px 0 18px!important}
+#layoutPage .layout-section-head107{margin:4px 0 12px}
+#layoutPage .layout-section-head107 span{color:#aaa9a6;font-size:11px}
+#layoutPage .layout-inspect107 .knight-info{min-height:0}
+@media(max-width:420px){#layoutPage .layout-card107 .portrait107{border-radius:7px}#layoutPage .meta107 strong{font-size:9px}#layoutPage .meta107 small{font-size:8px}#layoutPage .layout-column107{padding:8px}}

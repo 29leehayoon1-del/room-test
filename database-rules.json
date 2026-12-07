@@ -583,17 +583,7 @@
     "wallets133": {
       "$uid": {
         ".read": "auth != null && (auth.uid === $uid || auth.uid === root.child('adminUid').val())",
-        ".write": "auth != null && auth.uid === $uid && root.child('profiles').child($uid).exists() && newData.exists()",
-        ".validate": "(newData.hasChildren(['belde','packs']) && ((!data.exists() && newData.child('belde').val() === 100 && newData.child('packs').val() === 0) || (data.exists() && ((newData.child('belde').val() === data.child('belde').val() - 10 && newData.child('packs').val() === data.child('packs').val() + 1) || (newData.child('belde').val() === data.child('belde').val() - 100 && newData.child('packs').val() === data.child('packs').val() + 10))))) || (data.exists() && auth != null && auth.uid === $uid && auth.uid === root.child('adminUid').val() && newData.hasChildren(['belde','packs']) && newData.child('belde').val() === data.child('belde').val() && (newData.child('packs').val() === data.child('packs').val() + 1 || newData.child('packs').val() === data.child('packs').val() + 10))",
-        "belde": {
-          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() % 1 === 0"
-        },
-        "packs": {
-          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() % 1 === 0"
-        },
-        "$other": {
-          ".validate": false
-        }
+        ".write": false
       }
     },
     "cards144": {
