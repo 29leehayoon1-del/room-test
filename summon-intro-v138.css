@@ -1,0 +1,5 @@
+/* Same bounds and anchor as the live model. No scaling/bouncing or extra CSS effects. */
+.monster > .summon-intro138{position:absolute;inset:0;pointer-events:none;z-index:3;overflow:visible;}
+.monster > .summon-intro138 > canvas{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:contain;pointer-events:none;animation:none!important;transform:none!important;filter:none!important;}
+.monster .monster-hp{z-index:6;}
+.effects-off128 .summon-intro138{display:none!important;}
