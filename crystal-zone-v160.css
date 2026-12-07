@@ -1,0 +1,10 @@
+/* Match the existing field painting exactly, but occlude actors at the crystal. */
+#field[data-arena130] > .crystal-foreground160{
+ position:absolute;inset:0;z-index:5;pointer-events:none;
+ background-image:inherit;background-size:100% 100%;background-position:center;background-repeat:no-repeat;
+ clip-path:polygon(50% 79.8%,55.5% 85.5%,57% 86.3%,58% 85.7%,60.5% 88.7%,61.5% 93.5%,57.5% 95.7%,42.5% 95.7%,38.5% 93.5%,39.5% 88.7%,42% 85.7%,43% 86.3%,44.5% 85.5%);
+}
+#field[data-arena130="demon"] > .crystal-foreground160{
+ clip-path:polygon(50% 79.2%,54.5% 84%,55.4% 83.7%,56.1% 87%,57.3% 85.1%,60.2% 89.4%,59.2% 92.7%,54.4% 95%,50.1% 96%,45.6% 95%,40.8% 92.7%,39.8% 89.4%,42.7% 85.1%,43.9% 87%,44.6% 83.7%,45.5% 84%);
+}
+.crystal-motion160{position:absolute;left:35%;top:77.5%;width:30%;height:20%;pointer-events:none;display:block;}
