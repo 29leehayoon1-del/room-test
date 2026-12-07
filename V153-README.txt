@@ -1,0 +1,2 @@
+Summoning Arena v1.53 — wallet response version hotfix
+Requires installed v1.52. The frontend now accepts the v152 Worker response and recognizes v152 purchase errors. It uses new frontend filenames to avoid stale module caching. No changes to account data, worker, rules, reward amounts or pack odds. No new key or deployment required if v152 backend is already live. If health returns a different version, run bash deploy-free-v152.sh.

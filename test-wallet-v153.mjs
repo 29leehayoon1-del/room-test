@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import {webcrypto} from 'node:crypto';
+if(!globalThis.crypto)globalThis.crypto=webcrypto;
+import {createWallet} from './wallet-v153.js';
+const nodes=new Map(), stored=new Map();
+globalThis.document={getElementById(id){if(!nodes.has(id))nodes.set(id,{});return nodes.get(id);}};
+globalThis.localStorage={getItem:k=>stored.get(k)??null,setItem:(k,v)=>stored.set(k,v),removeItem:k=>stored.delete(k)};
+let serverVersion='v152', fail=null, admin=false, current={belde:100,packs:0,doublePacks:0}, purchases=[], ids=[];
+const api={db:{},ref:(_,p)=>p,get:async()=>({val:()=>current}),onValue:()=>()=>{},cardShop:{clear(){},connect(){},setPacks(){},afterPurchase:(kind,count)=>purchases.push([kind,count])},callWallet:async d=>{if(d.action==='buy'){ids.push(d.id);if(fail)throw fail;let field=d.kind==='double'?'doublePacks':'packs';current={...current,[field]:current[field]+d.count,belde:current.belde-(admin?0:d.count*(d.kind==='double'?30:10))};}return {data:{version:serverVersion,admin,wallet:current}};}};
+const w=createWallet(api), el=id=>nodes.get(id);
+await w.open('player',true);assert.equal(el('beldeBalance133').textContent,100);assert.equal(el('buyPack1133').disabled,false);
+await el('buyPack1133').onclick();assert.equal(el('packCount133').textContent,1);assert.equal(el('beldeBalance133').textContent,90);
+await el('buyDouble1151').onclick();assert.equal(el('doubleCount151').textContent,1);assert.equal(el('beldeBalance133').textContent,60);
+fail=Object.assign(new Error('temporary failure'),{code:'unavailable'});await el('buyPack1133').onclick();const pendingId=ids.at(-1);assert.ok(stored.size);fail=null;await el('retryWallet146').onclick();assert.equal(ids.at(-1),pendingId);assert.equal(stored.size,0);
+fail=Object.assign(new Error('not enough balance'),{code:'failed-precondition',details:{version:'v152'}});await el('buyPack1133').onclick();assert.equal(stored.size,0);fail=null;
+admin=true;current={belde:0,packs:0,doublePacks:0};await w.open('admin',true,true);assert.equal(el('beldeBalance133').textContent,'∞');await el('buyDouble10151').onclick();assert.equal(el('doubleCount151').textContent,10);assert.equal(current.belde,0);
+serverVersion='v151';await w.open('admin',true,true);assert.match(el('walletNotice133').textContent,/expected v152, received v151/);assert.equal(el('buyPack1133').disabled,true);
+console.log('v153 wallet tests passed: v152 init, regular/double purchases, retry IDs, v152 errors, admin, stale version diagnostics');
