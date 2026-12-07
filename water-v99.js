@@ -1,5 +1,5 @@
 import {airOnly} from './air-fallback-v167.mjs';
-export const WATER={id:'waterqueen',name:'Tideweaver',rarity:'mythic',icon:'assets/units/v165/tideweaver-portrait.webp'};
+export const WATER={id:'waterqueen',name:'Tideweaver',rarity:'mythic',icon:'assets/units/v168/tideweaver-portrait.webp'};
 export const WATER_NAMES={waterqueen:'Tideweaver',leopard:'Water Leopard',tiger:'Water Tiger',waterdragon:'Water Dragon'};
 export const isWater=a=>!!WATER_NAMES[a?.unitId];
 export const canWaterHit=(unit,enemy,defs)=>unit==='waterqueen'||unit==='waterdragon'||!defs[enemy.type]?.flying;
