@@ -3,7 +3,7 @@ export const FORMS=Object.freeze({
  ranged:{name:'Triplets (Ranged)',short:'Ranged',hp:64,damage:34,attackEvery:5,speed:4.2,range:30},
  heal:{name:'Triplets (Support)',short:'Support',hp:65,damage:0,attackEvery:1,speed:0,range:0}
 });
-export const TEMPEST=Object.freeze({id:'tempest',name:'Triplets',rarity:'mythic',icon:'assets/units/v163/triplets-portrait.webp'});
+export const TEMPEST=Object.freeze({id:'tempest',name:'Triplets',rarity:'mythic',icon:'assets/units/v164/triplets-portrait.webp'});
 export const formOf=f=>Object.hasOwn(FORMS,f)?f:'assassin';
 const levels=[0,1,1.1,1.2,1.3,1.4,1.5];
 export const tripletWaveFactor=n=>1.1**Math.max(0,n||0);
@@ -22,7 +22,7 @@ export function splashFootprint(center){
  const points=tiles.flat(),minX=Math.min(...points.map(p=>p[0])),maxX=Math.max(...points.map(p=>p[0]));return {r0,c0,tiles,minX,maxX,minY:ROWS[r0],maxY:ROWS[r0+3]};
 }
 export function splashContains(center,target){const a=splashFootprint(center);return target.y>=a.minY&&target.y<=a.maxY&&target.x>=50+a.c0*stepAt(target.y)&&target.x<=50+(a.c0+3)*stepAt(target.y);}
-export const tripletPose=(form,i)=>`assets/units/v163/${formOf(form)}-${Math.max(0,Math.min(5,i))}.webp`;
+export const tripletPose=(form,i)=>`assets/units/v164/${formOf(form)}-${Math.max(0,Math.min(5,i))}.webp`;
 export const tempestPath=i=>i>=16?tripletPose('ranged',i===16?0:i===17?1:i===18?0:i===19?5:i===20?0:i===21?1:i===22?3:5):i>=12?tripletPose('heal',i-12):tripletPose('assassin',[0,1,0,5,2,4,4,5][i]??0);
 export const northPath=i=>`assets/units/knight-north-${String(i).padStart(2,'0')}.webp`;
-export const formIcon=f=>`assets/units/v163/${formOf(f)}-portrait.webp`;
+export const formIcon=f=>`assets/units/v164/${formOf(f)}-portrait.webp`;
