@@ -7,8 +7,8 @@ export const RECRUIT_IDS=Object.freeze(ENEMY_IDS.filter(id=>id!=='guard').map(id
 export const ICON_IDENTITIES=Object.freeze([...['knight','sniper','spear','looter','sheepherder','promise1','promise2','promise3','waterqueen','leopard','tiger','waterdragon',...ENEMY_IDS,...RECRUIT_IDS].map(id=>({id,form:'assassin'})),...['assassin','ranged','heal'].map(form=>({id:'tempest',form}))]);
 export function portraitFor(id,form){
  id=String(id);
- if(id==='tempest'||id==='rimuru')return 'assets/units/v162/'+(['assassin','ranged','heal'].includes(form)?form:'triplets')+'-portrait.webp';
- if(id==='waterqueen')return 'assets/units/v162/tideweaver-portrait.webp';
+ if(id==='tempest'||id==='rimuru')return 'assets/units/v163/'+(['assassin','ranged','heal'].includes(form)?form:'triplets')+'-portrait.webp';
+ if(id==='waterqueen')return 'assets/units/v163/tideweaver-portrait.webp';
  if(id==='riftfiend')return 'assets/units/v154/rift/portrait.webp';
  if(id==='looter')return 'assets/units/v123/looter/portrait.webp';
  if(id==='spear')return 'assets/units/v120/spear/portrait.webp';
@@ -73,7 +73,7 @@ export function abilityInfo(id,form='assassin'){
   const byForm={
    assassin:[S('Adaptive Core','rimuru-assassin-passive','Assassin form specializes in mobility and finishing low-HP targets.'),S('Shadowstep','rimuru-shadowstep','Periodically teleports to the lowest-HP ground enemy, deals double damage, and is untargetable for 0.5 seconds.')],
    ranged:[S('Storm Conversion','rimuru-ranged-passive','Ranged form converts into an air-capable lightning caster.'),S('Electrocution','rimuru-lightning','Lightning direct hit plus 3×3 splash damage; can hit flying enemies.')],
-   heal:[S('Water Aura','rimuru-heal-passive','Stationary prayer gives all living allies +5% damage while Support is alive.'),S('Golden Prayer','rimuru-heal','Heals 1% of each living ally’s max HP every second. Every wave after placement adds 0.1 percentage points of healing and 1 percentage point of damage.')]
+   heal:[S('Water Aura','rimuru-heal-passive','Stationary prayer gives all living allies +10% damage while Support is alive.'),S('Golden Prayer','rimuru-heal','Heals 1% of each living ally’s max HP every second. Support also grants +10% ally damage while alive. Every wave after placement adds 0.1 percentage points of healing and 1 percentage point of damage.')]
   };
   cards=byForm[form]||byForm.assassin;
  }

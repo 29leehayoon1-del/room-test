@@ -1,0 +1,15 @@
+/* Belde v1.63: Mythic is the same restrained white border in every surface. */
+:root{--mythic161:#f5f5f5}
+#layoutPage .layout-card107.mythic .portrait107,.lobby-unit145.rarity-4>img,.sb-slot.mythic,.sb-upgrade.mythic,.sb-reel.mythic{border:2px solid #f5f5f5!important;background:#1c2533!important;box-shadow:none!important}
+#layoutPage .layout-card107.mythic .meta107 small,.tc144.mythic161 .tc-rarity152{color:#f5f5f5;font-weight:700;letter-spacing:.04em}
+#layoutPage .layout-card107.mythic{background:#23262c;border-color:#f5f5f5}
+.tc144.mythic161{border:2px solid #f5f5f5!important;background:#1b222a!important;box-shadow:none!important}
+.tc144.mythic161 .tc-name144{background:#292f38!important;color:#fff}
+.lobby-unit145.rarity-5>img{border-color:#72b5fd}
+.mythic-form-preview161{display:flex;gap:8px;margin-top:10px;justify-content:center;flex-wrap:wrap}.mythic-form-preview161 button{display:flex;flex-direction:column;gap:4px;align-items:center;background:#1d2634;border:1px solid #667592;border-radius:8px;color:#e9ecff;font-size:12px;padding:5px;min-width:72px}.mythic-form-preview161 img{width:64px;height:64px;object-fit:cover;border-radius:6px}
+.monster.friendly.tempest img{object-fit:contain;animation:none!important}
+.monster.friendly.tempest.heal{width:10.5%}
+#field.golden-prayer162::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:2;background:rgba(255,196,78,.13);box-shadow:inset 0 0 65px #eab34d38;mix-blend-mode:screen}
+.monster.friendly.tempest.heal::after{content:"";position:absolute;left:12%;right:12%;bottom:7%;height:15%;border:1px solid #ffe6a59c;border-radius:50%;box-shadow:0 0 12px #ffca7150;pointer-events:none;animation:prayer162 1s ease-in-out infinite alternate}
+@keyframes prayer162{from{opacity:.35;transform:scale(.94)}to{opacity:.75;transform:scale(1.06)}}
+@media(prefers-reduced-motion:reduce){.monster.friendly.tempest.heal::after{animation:none}}
