@@ -1,0 +1,11 @@
+Summoning Arena v1.49 — Free Wallet Backend
+
+Uses Cloudflare Workers Free for trusted card rolls and Firebase Spark for the existing database and authentication. No Firebase Functions deployment or Blaze upgrade is necessary. Requires a free Cloudflare account, a valid Firebase service account key and the Firebase CLI. Stay within both providers' free quotas. Existing grades, cards, balances, pending purchase IDs and serials are preserved by reusing the v1.48 data model. Root-level conditional database transactions may become slow or conflict with live co-op writes as the database grows; retries preserve the original request ID.
+
+1. Install the game update. The installer includes the v1.48 recovery package if that update was interrupted.
+2. In Google Cloud IAM / Service Accounts, create a dedicated service account for room-test-98837 with Firebase Realtime Database Admin role (avoid Owner/Editor). Create a JSON key. If organization policy blocks keys, contact your project administrator; no bypass is included. Keep it OUTSIDE the repository. Never send the key in chat or commit it to GitHub. Alternatively use an existing authorized service account if appropriate.
+3. Create a free Cloudflare account at https://dash.cloudflare.com/sign-up. Keep the Workers Free plan.
+4. Run cd ~/GameDev/room-test && bash deploy-free-v149.sh. Follow the login/key path/Worker URL prompts. The script deploys the Worker, uploads the key as an encrypted secret, checks the health route, deploys only Firebase database rules, and publishes the public endpoint.
+5. Log in to the game and test buying/opening one pack; retry pending requests instead of clearing browser storage.
+
+The Worker is restricted to the game origin and verifies Firebase ID tokens with Firebase Auth. Admin status is taken from the server's adminUid, not from browser claims. Existing public serial policy is preserved; admin serials are excluded. The health route only verifies presence of the secret, not live authorization. Do not use the older deploy-v148.sh script: it requires Blaze. Live service credentials and provider deployment are not available in the authoring environment. Local tests simulate REST responses and transactions.
