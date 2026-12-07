@@ -2,8 +2,8 @@ import {gradesFor} from './card-profile-v152.js';
 import {gradeBadge} from './grade-badge-v152.js';
 import {activePreset,selectPreset,readLoadout} from './loadout-v158.js';
 import {portraitFor} from './ability-v133.js';
-const names={knight:'Knight',sniper:'Sniper',promise1:'Promise 1',promise2:'Shield Master',promise3:'Absorber',sheepherder:'Sheep Herder',spear:'Spear Thrower',looter:'Looter'};
-const rarity={promise1:4,looter:3,sniper:3,knight:2,sheepherder:2};
+const names={knight:'Knight',sniper:'Sniper',promise1:'Promise 1',promise2:'Shield Master',promise3:'Absorber',sheepherder:'Sheep Herder',spear:'Spear Thrower',looter:'Looter',tempest:'Triplets',waterqueen:'Tideweaver'};
+const rarity={promise1:5,tempest:4,waterqueen:4,looter:3,sniper:3,knight:2,sheepherder:2};
 const key=uid=>'sa-best-wave-v145:'+uid;const cache=new Map();
 export function bestFor(uid){let v=cache.get(uid)||{};try{const raw=JSON.parse(localStorage.getItem(key(uid))||'null');if(raw)v=raw;}catch{}return {solo:Number.isInteger(v.solo)?v.solo:0,coop:Number.isInteger(v.coop)?v.coop:0};}
 export function recordBest145(uid,n,mode){if(!uid||!Number.isInteger(n)||n<1||!['solo','coop'].includes(mode))return false;const v=bestFor(uid);if(n<=v[mode])return false;v[mode]=n;cache.set(uid,v);try{localStorage.setItem(key(uid),JSON.stringify(v));}catch{}paintBest();return true;}

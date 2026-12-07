@@ -1,3 +1,5 @@
+import {TEMPEST,FORMS,tempestStats} from './tempest-v99.js';
+import {WATER,queenStats} from './water-v99.js';
 import {gradeBadge} from './grade-badge-v152.js';
 import {gradesFor,gradeFactor} from './card-profile-v152.js';
 import {badgePath} from './grade-v144.mjs';
@@ -13,6 +15,7 @@ import {SHEEPHERDER,sheepHerderStats} from './sheep-v133.js';
 
 const MAX_EQUIPPED=5;
 const ALL_UNITS=[
+  TEMPEST,WATER,
   LOOTER,
   SPEAR,
   {id:'knight',name:KNIGHT.name,rarity:KNIGHT.rarity},
@@ -28,6 +31,8 @@ function availableUnits(){return ALL_UNITS;}
 function loadLoadout(){return readLoadout();}
 function saveLoadout(ids){return writeLoadout(ids);}
 function unitStats(id){
+ if(id==='tempest'){const st=tempestStats(1,1,'assassin');return {id,name:TEMPEST.name,hp:st.maxHp,damage:st.damage,spa:FORMS.assassin.attackEvery,level:1,owner:'Mythic · Three selectable forms',extra:'Select a form in battle preparation. Additional Triplets summons raise its rank.'};}
+ if(id==='waterqueen'){const st=queenStats({levels:{}});return {id,name:WATER.name,hp:st.maxHp,damage:st.damage,spa:st.spa,level:1,owner:'Mythic · Hydro upgrades'};}
  if(id==='looter'){const st=looterStats();return {id,name:LOOTER.name,hp:st.maxHp,damage:st.damage,spa:null,level:1,owner:'Legendary · Backpack search'};}
  if(id==='spear'){const st=spearStats();return {id,name:SPEAR.name,hp:st.maxHp,damage:st.damage,spa:st.attackEvery,level:1,owner:'Base stats · +1'};}
   if(id==='knight'){
@@ -58,7 +63,7 @@ function unitStats(id){
 }
 
 function rarityLabel(r){
-  return r==='magic'?'Magic':r==='legendary'?'Legendary':r==='epic'?'Epic':'Common';
+  return r==='magic'?'Magic':r==='mythic'?'Mythic':r==='legendary'?'Legendary':r==='epic'?'Epic':'Common';
 }
 
 function card(unit,{equipped=false,locked=false}={}){
@@ -115,6 +120,10 @@ function mountLayout(){
     info.hidden=false;
     const stats=unitStats(id);const mult=gradeFactor(gradesFor(),id);if(typeof stats.hp==='number')stats.hp*=mult;if(typeof stats.damage==='number')stats.damage*=mult;stats.owner+=` · Grade ${gradesFor()[id]?.join(' / ')||'Ungraded'}`;
     renderUnitPanel(info,stats);
+    if(id==='tempest'){
+      const chooser=document.createElement('div');chooser.className='mythic-form-preview161';
+      for(const [key,f] of Object.entries(FORMS)){const b=document.createElement('button');b.type='button';const im=new Image();im.src=portraitFor(id,key);im.alt='';b.append(im,document.createTextNode(f.short));b.onclick=()=>{const base=tempestStats(1,1,key);renderUnitPanel(info,{...stats,name:f.name,form:key,hp:base.maxHp*mult,damage:base.damage*mult,spa:f.attackEvery});info.append(chooser);};chooser.append(b);}info.append(chooser);
+    }
   }
 
   function reserveList(){

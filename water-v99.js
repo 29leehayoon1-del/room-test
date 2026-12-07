@@ -1,5 +1,5 @@
-export const WATER={id:'waterqueen',name:'SpiritSummoner',rarity:'secret',icon:'assets/units/v50/portrait-waterqueen.webp',ascensionOnly:true};
-export const WATER_NAMES={waterqueen:'SpiritSummoner',leopard:'Water Leopard',tiger:'Water Tiger',waterdragon:'Water Dragon'};
+export const WATER={id:'waterqueen',name:'Tideweaver',rarity:'mythic',icon:'assets/units/v161/tideweaver-portrait.webp'};
+export const WATER_NAMES={waterqueen:'Tideweaver',leopard:'Water Leopard',tiger:'Water Tiger',waterdragon:'Water Dragon'};
 export const isWater=a=>!!WATER_NAMES[a?.unitId];
 export const canWaterHit=(unit,enemy,defs)=>unit==='waterqueen'||unit==='waterdragon'||!defs[enemy.type]?.flying;
 export const isSpirit=a=>isWater(a)&&a.unitId!=='waterqueen';
@@ -42,9 +42,9 @@ export const shopCost=(key,level)=>SHOP.find(r=>r[0]===key)?.[2]*(level+1);
 export function wheelOdds(level=0){const n=Math.min(5,Math.max(0,level));return [60-5*n,30+3*n,10+2*n];}
 export function wheelRoll(level,rng=Math.random){const [a,b]=wheelOdds(level),r=rng()*100;return r<a?'leopard':r<a+b?'tiger':'waterdragon';}
 export function queenStats(w){const l=w.levels||{};return {maxHp:Math.round(96*(1+.15*(l.hp||0))),damage:24*(1+.15*(l.damage||0)),spa:4/(1+.10*(l.spa||0)),shield:1+(l.shield||0)};}
-export function waterEligible(s){const a=s.cells.filter(c=>c?.id==='sniper');return !s.cells.some(c=>c?.id==='waterqueen')&&a.length===2&&a.every(c=>c.rank===2)&&s.levels.sniper===2;}
-export function claimWater(s){if(!waterEligible(s))return false;const i=s.cells.findIndex(c=>c?.id==='sniper');s.cells=s.cells.map(c=>c?.id==='sniper'?null:c);s.cells[i]={id:'waterqueen',rank:1};return true;}
-export function buyWater(s,owner,key){const w=wallet(s,owner),item=SHOP.find(r=>r[0]===key);if(!item||!w.unlocked)return false;const l=w.levels[key]||0,c=shopCost(key,l);if(l>=item[3]||w.shards<c)return false;w.shards-=c;w.levels[key]=l+1;const q=s.allies.find(a=>a.owner===owner&&a.unitId==='waterqueen'&&a.hp>0);if(q){const st=queenStats(w);if(key==='hp'){q.hp+=st.maxHp-q.maxHp;q.maxHp=st.maxHp;}if(key==='damage')q.damage+=24*.15;if(key==='shield')q.shields=(q.shields||0)+1;}if(key==='summon')for(const spirit of s.allies.filter(a=>a.owner===owner&&isSpirit(a)))spirit.damage+=SPIRIT[spirit.unitId].damage*.2;return true;}
+export function waterEligible(s){return false;}
+export function claimWater(s){return false;}
+export function buyWater(s,owner,key){const w=wallet(s,owner),item=SHOP.find(r=>r[0]===key);if(!item||!w.unlocked)return false;const l=w.levels[key]||0,c=shopCost(key,l);if(l>=item[3]||w.shards<c)return false;w.shards-=c;w.levels[key]=l+1;const q=s.allies.find(a=>a.owner===owner&&a.unitId==='waterqueen'&&a.hp>0);if(q){const st=queenStats(w),mult=q.gradeFactor||1;if(key==='hp'){q.hp+=st.maxHp*mult-q.maxHp;q.maxHp=st.maxHp*mult;}if(key==='damage')q.damage+=24*.15*mult;if(key==='shield')q.shields=(q.shields||0)+1;}if(key==='summon')for(const spirit of s.allies.filter(a=>a.owner===owner&&isSpirit(a)))spirit.damage+=SPIRIT[spirit.unitId].damage*.2;return true;}
 // Enemy movement and attack rates: distinct sources multiply, repeated same-source debuffs refresh.
 export function waterRates(e,t){const hydro=e.hydroUntil>t?.9:1,chill=e.chillUntil>t?.5:1,frozen=e.freezeUntil>t;return {move:frozen?0:hydro*chill,attack:frozen?0:hydro*chill};}
 export function inBlood(s,e){return (s.bloodPools||[]).some(p=>Math.abs(e.x-p.x)<=15&&Math.abs(e.y-p.y)<=13.5);}

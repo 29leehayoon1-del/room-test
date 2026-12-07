@@ -1,0 +1,12 @@
+/* Mythic is a prismatic rarity; Promise 1 retains its distinct Magic treatment. */
+:root{--mythic161:linear-gradient(128deg,#f6a4dc,#ffc96b,#88f3c5,#78c9ff,#b194ff,#f6a4dc)}
+#layoutPage .layout-card107.mythic .portrait107,.lobby-unit145.rarity-4>img,.sb-slot.mythic,.sb-upgrade.mythic,.sb-reel.mythic{border:2px solid transparent!important;background:linear-gradient(#1c2533,#1c2533) padding-box,var(--mythic161) border-box!important}
+#layoutPage .layout-card107.mythic .meta107 small,.tc144.mythic161 .tc-rarity152{color:#e9bbff;font-weight:800;letter-spacing:.04em}
+#layoutPage .layout-card107.mythic{background:#23263b;border-color:#876fa4}
+.tc144.mythic161{border:2px solid transparent;background:linear-gradient(140deg,#232035,#111b2f) padding-box,var(--mythic161) border-box;box-shadow:0 3px 12px #9d93e84d}
+.tc144.mythic161 .tc-name144{background:linear-gradient(100deg,#4e315e,#36556c,#4a385e);color:#fff}
+.lobby-unit145.rarity-5>img{border-color:#72b5fd}
+.mythic-form-preview161{display:flex;gap:8px;margin-top:10px;justify-content:center;flex-wrap:wrap}.mythic-form-preview161 button{display:flex;flex-direction:column;gap:4px;align-items:center;background:#1d2634;border:1px solid #667592;border-radius:8px;color:#e9ecff;font-size:12px;padding:5px;min-width:72px}.mythic-form-preview161 img{width:64px;height:64px;object-fit:cover;border-radius:6px}
+/* The new form sprites are aligned on a common 384x384 baseline. */
+.monster.friendly.tempest img{object-fit:contain;animation:none!important}
+.monster.friendly.tempest.heal{width:10.5%}

@@ -5,8 +5,10 @@ const S=skill;
 export const ENEMY_IDS=Object.freeze(['goblin','guard','warrior','greed','summoner','dragon','stormboss','roarboss','shadowdemon','blooddemon']);
 export const RECRUIT_IDS=Object.freeze(ENEMY_IDS.filter(id=>id!=='guard').map(id=>'recruit-'+id));
 export const ICON_IDENTITIES=Object.freeze([...['knight','sniper','spear','looter','sheepherder','promise1','promise2','promise3','waterqueen','leopard','tiger','waterdragon',...ENEMY_IDS,...RECRUIT_IDS].map(id=>({id,form:'assassin'})),...['assassin','ranged','heal'].map(form=>({id:'tempest',form}))]);
-export function portraitFor(id,form='assassin'){
+export function portraitFor(id,form){
  id=String(id);
+ if(id==='tempest'||id==='rimuru')return 'assets/units/v161/'+(['assassin','ranged','heal'].includes(form)?form:'triplets')+'-portrait.webp';
+ if(id==='waterqueen')return 'assets/units/v161/tideweaver-portrait.webp';
  if(id==='riftfiend')return 'assets/units/v154/rift/portrait.webp';
  if(id==='looter')return 'assets/units/v123/looter/portrait.webp';
  if(id==='spear')return 'assets/units/v120/spear/portrait.webp';

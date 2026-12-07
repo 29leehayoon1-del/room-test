@@ -6,7 +6,7 @@ import {KNIGHT} from './knight-v99.js';
 import {formIcon} from './tempest-v99.js';
 import {sniperIcon} from './sniper-v99.js';
 import {consolidateStats} from './combat-v122.js';
-const units=[['looter','Looter',portraitFor('looter')],['spear','Spear Thrower',portraitFor('spear')],['sheepherder','Sheep Herder',portraitFor('sheepherder')],...['knight','sniper','rimuru','waterqueen'].map((id,i)=>[id,['Knight','Sniper','Rimuru','SpiritSummoner'][i],portraitFor(id)]),...PROMISES.map(p=>[p.id,p.name,portraitFor(p.id)]),...RECRUIT_IDS.map(id=>[id,RECRUITS[id.slice(8)].name,portraitFor(id)])];
+const units=[['looter','Looter',portraitFor('looter')],['spear','Spear Thrower',portraitFor('spear')],['sheepherder','Sheep Herder',portraitFor('sheepherder')],...['knight','sniper','rimuru','waterqueen'].map((id,i)=>[id,['Knight','Sniper','Triplets','Tideweaver'][i],portraitFor(id)]),...PROMISES.map(p=>[p.id,p.name,portraitFor(p.id)]),...RECRUIT_IDS.map(id=>[id,RECRUITS[id.slice(8)].name,portraitFor(id)])];
 const metrics=[['damage','Damage'],['healing','Healing'],['taken','Taken']];
 const fmt=n=>Math.round(n||0).toLocaleString('en-US');
 export function createStatsPanel(button){

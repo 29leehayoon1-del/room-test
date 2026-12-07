@@ -2,8 +2,8 @@ import {gradesFor,ownedFor} from './card-profile-v152.js';
 export const LIMIT=5;
 export const strictAccount=()=>typeof document!=='undefined'&&document.documentElement.dataset.starterEmpty158==='true';
 export const DEFAULT_IDS=['knight','promise2','promise3','sniper','spear'];
-export const IDS=['knight','promise2','promise3','sniper','spear','sheepherder','looter','promise1'];
-export function unlockedIds(access=false,allAccess=false,grades={},owned=ownedFor()){return allAccess?[...IDS]:[...new Set([...(strictAccount()?[]:DEFAULT_IDS),...IDS.filter(id=>id!=='promise1'&&(grades[id]||owned.has(id))),...(access||grades.promise1||owned.has('promise1')?['promise1']:[])])];}
+export const IDS=['knight','promise2','promise3','sniper','spear','sheepherder','looter','tempest','waterqueen','promise1'];
+export function unlockedIds(access=false,allAccess=false,grades={},owned=ownedFor()){return allAccess?[...IDS]:[...new Set([...(strictAccount()?[]:DEFAULT_IDS),...IDS.filter(id=>id!=='promise1'&&(grades[id]||owned.has(id)||id==='waterqueen'&&typeof document!=='undefined'&&document.documentElement.dataset.spiritAccess==='true')),...(access||grades.promise1||owned.has('promise1')?['promise1']:[])])];}
 export function normalize(ids,access=false,allAccess=false,grades={}){
   const unlocked=new Set(unlockedIds(access,allAccess,grades));
   const picked=Array.isArray(ids)?[...new Set(ids.filter(id=>unlocked.has(id)))].slice(0,LIMIT):[];

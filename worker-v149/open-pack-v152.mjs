@@ -32,6 +32,7 @@ export function applyBatch(root,uid,id,kind,rolls,time){
     if(serial){card={...card,unit:'promise1',serial};root.specialAccess=record(root.specialAccess);root.specialAccess[uid]=record(root.specialAccess[uid]);root.specialAccess[uid].promise=true;}
    }
   }
+  if(['tempest','waterqueen'].includes(card.unit)){root.specialAccess=record(root.specialAccess);const flags=root.specialAccess[uid]=record(root.specialAccess[uid]);flags[card.unit==='tempest'?'mythicTempest':'mythicTide']=true;}
   const key=id+'-'+i;account.cards[key]={...card,id:key,openedAt:time,packKind:kind};ids.push(key);
  }
  wallet[field]=balance-rolls.length;account.openings[id]={ids,openedAt:time,kind,count:rolls.length};root.cardGrades144=record(root.cardGrades144);root.cardGrades144[uid]=activeGrades(account);return root;

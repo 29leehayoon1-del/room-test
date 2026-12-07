@@ -1,9 +1,9 @@
 export const FORMS=Object.freeze({
- assassin:{name:'Rimuru (Assassin)',short:'Assassin',hp:88,damage:11,attackEvery:0.8,speed:6.8,range:4.1},
- ranged:{name:'Rimuru (Ranged)',short:'Ranged',hp:64,damage:34,attackEvery:5,speed:4.2,range:30},
- heal:{name:'Rimuru (Slime)',short:'Slime',hp:65,damage:0,attackEvery:3,speed:0,range:0}
+ assassin:{name:'Triplets (Assassin)',short:'Assassin',hp:88,damage:11,attackEvery:0.8,speed:6.8,range:4.1},
+ ranged:{name:'Triplets (Ranged)',short:'Ranged',hp:64,damage:34,attackEvery:5,speed:4.2,range:30},
+ heal:{name:'Triplets (Support)',short:'Support',hp:65,damage:0,attackEvery:3,speed:0,range:0}
 });
-export const TEMPEST=Object.freeze({id:'tempest',name:'Rimuru',rarity:'secret',icon:'assets/units/v50/portrait-assassin.webp',ascensionOnly:true});
+export const TEMPEST=Object.freeze({id:'tempest',name:'Triplets',rarity:'mythic',icon:'assets/units/v161/triplets-portrait.webp'});
 export const formOf=f=>Object.hasOwn(FORMS,f)?f:'assassin';
 const levels=[0,1,1.1,1.2,1.3,1.4,1.5];
 export function tempestStats(rank,level,form){const f=FORMS[formOf(form)];const k=Math.pow(1.78,Math.max(0,Math.min(9,rank-1)))*levels[Math.max(1,Math.min(6,level))];return {maxHp:Math.round(f.hp*k),damage:f.damage*k};}
@@ -20,6 +20,7 @@ export function splashFootprint(center){
  const points=tiles.flat(),minX=Math.min(...points.map(p=>p[0])),maxX=Math.max(...points.map(p=>p[0]));return {r0,c0,tiles,minX,maxX,minY:ROWS[r0],maxY:ROWS[r0+3]};
 }
 export function splashContains(center,target){const a=splashFootprint(center);return target.y>=a.minY&&target.y<=a.maxY&&target.x>=50+a.c0*stepAt(target.y)&&target.x<=50+(a.c0+3)*stepAt(target.y);}
-export const tempestPath=i=>`assets/units/rimuru-${String(i).padStart(2,'0')}.webp`;
+export const tripletPose=(form,i)=>`assets/units/v161/${formOf(form)}-${Math.max(0,Math.min(3,i))}.webp`;
+export const tempestPath=i=>i>=16?tripletPose('ranged',i===16?0:i===17?1:i===18?0:i===19?2:i===20?0:i===23?0:3):i>=12?tripletPose('heal',i===12?0:i===13?1:i===14?2:3):tripletPose('assassin',[0,1,0,2,1,3,3,0][i]??0);
 export const northPath=i=>`assets/units/knight-north-${String(i).padStart(2,'0')}.webp`;
-export const formIcon=f=>`assets/units/v50/portrait-${formOf(f)}.webp`;
+export const formIcon=f=>`assets/units/v161/${formOf(f)}-portrait.webp`;
