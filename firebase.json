@@ -1,1 +1,17 @@
-{"database":{"rules":"database-rules.json"}}
+{
+  "database": {
+    "rules": "database-rules.json"
+  },
+  "functions": [
+    {
+      "source": "functions-v144",
+      "codebase": "cards144",
+      "ignore": [
+        "node_modules",
+        ".git",
+        "firebase-debug.log",
+        "firebase-debug.*.log"
+      ]
+    }
+  ]
+}
