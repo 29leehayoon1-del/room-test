@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createIntroLedger,allyKey,enemyKey,PROFILES} from './summon-intro-v140.js';
+const l=createIntroLedger();assert.equal(Object.keys(PROFILES).length,25);
+const k=allyKey({unitId:'knight',owner:'a',linkKey:'k'},1);
+assert.equal(l.state(k,0,{skip:true}),null);assert.equal(l.state(k,15000),null);
+for(let i=0;i<10;i++)assert.equal(l.state('later',15000+i*100,{phase:'combat'}).age,i*100);
+assert.equal(l.state('later',16000,{phase:'combat'}),null);assert.equal(l.state('later',30000),null);
+assert.equal(l.state(enemyKey(1,0),0).age,0);assert.equal(l.state(enemyKey(1,0),500,{eligible:false}),null);assert.equal(l.state(enemyKey(1,0),2000),null);assert.equal(l.state(enemyKey(2,0),3000).age,0);
+assert.equal(l.state('missing',0,{ready:false}),null);assert.equal(l.state('missing',1501,{ready:false}),null);assert.equal(l.state('missing',2000),null);
+assert.equal(l.state('off',0,{off:true}),null);assert.equal(l.state('off',2000),null);
+const b=readFileSync(new URL('battle-v140.js',import.meta.url),'utf8');assert.ok(!b.includes('isAbsorber'));assert.ok(b.includes("if(a.unitId==='promise3'){n.img.style.scale='1.1'"));console.log('Freeze regression and summon lifecycle tests PASS');
