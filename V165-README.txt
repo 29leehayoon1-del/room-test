@@ -1,0 +1,4 @@
+Belde v1.65 — requires installed v1.64.
+Five distinct icons now use a subtle translucent pearl-white backing. Support portrait is front-facing with closed eyes and clasped hands; the group is recomposed from the three individual portraits. Existing white Mythic borders and grade badges remain unchanged.
+Assassin and Ranged each have six separately illustrated attack frames (not whole-body wobble) played at 10 frames/second. Assassin damage lands on the fourth frame at 0.3s; the animation lasts 0.6s and the existing 0.8s attack interval remains. Ranged retains its existing projectile and damage timings; after the six frames, the last recovery pose holds until its existing attack ends. Walking poses remain separate and the Tideweaver assets and gameplay are preserved.
+The installer stages exact source replacements, checks JavaScript syntax and asset paths, and backs up the prior files before installation. Live gameplay has not been tested in this environment.

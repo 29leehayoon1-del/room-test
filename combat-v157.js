@@ -14,7 +14,7 @@ import {sheepHerderStats,SHEEP_TRANSFORM_DURATION,SHEEP_ATTACK_DURATION} from '.
 import {isPromise,isRecruit,spawnPromise,stepPromise,promiseDeath,promiseStats,RECRUITS} from './promise-combat-v116.js';
 import {isWater,isSpirit,wallet,buyWater,spawnQueen,stepWater,waterRates,inBlood} from './water-v99.js';
 import {KNIGHT,knightStats} from './knight-v99.js';
-import {FORMS,formOf,tempestStats,perks,supportRates,RANGED_TIMING,splashContains} from './tempest-v99.js';
+import {FORMS,formOf,tempestStats,perks,supportRates,ASSASSIN_TIMING,RANGED_TIMING,splashContains} from './tempest-v99.js';
 import {SNIPER,sniperStats,SHOT_TIMING} from './sniper-v99.js';
 const dist=(a,b)=>Math.hypot(a.x-b.x,(a.y-b.y)*1.157);
 function closest(a,arr){let best=null,d=Infinity;for(const b of arr){if(b.hp<=0)continue;const n=dist(a,b);if(n<d||(n===d&&String(b.id)<String(best?.id))){best=b;d=n;}}return best;}
@@ -349,7 +349,7 @@ export function stepCombat(s,dt,defs,unitDamage){if(s.done)return;s.t+=dt;const 
   if(dist(a,e)>range){move(a,e,speed,dt,range-.1);a.pose='walk';continue;}
   a.meleeContact=meleeGround(a);a.pose='idle';if(t<a.next)continue;const buff={damage:1,speed:1};a.attacks++;let damage=a.damage;
   if(special&&form==='assassin'&&a.attacks%p.teleportEvery===0){const others=eligible.filter(b=>b.id!==e.id);e=others.reduce((best,b)=>!best||b.hp<best.hp||b.hp===best.hp&&dist(a,b)<dist(a,best)?b:best,null)||e;a.targetId=e.id;a.x=clamp(e.x,25,75);a.y=clamp(e.y+3.3,27,89);damage*=2;a.teleportUntil=t+.5;a.tripletUntargetable=true;}
-  const ranged=special&&form==='ranged';if(ranged)a.engaged=true;a.pending={id:e.id,at:t+(ranged?RANGED_TIMING.impact:.21),damage,ranged};a.aim={x:e.x,y:e.y,flying:!!defs[e.type].flying};a.attackUntil=t+(ranged?RANGED_TIMING.end:.42);a.next=t+(special?f.attackEvery:KNIGHT.attackEvery/1000);a.pose='attack';
+  const ranged=special&&form==='ranged';if(ranged)a.engaged=true;a.pending={id:e.id,at:t+(ranged?RANGED_TIMING.impact:special?ASSASSIN_TIMING.impact:.21),damage,ranged};a.aim={x:e.x,y:e.y,flying:!!defs[e.type].flying};a.attackUntil=t+(ranged?RANGED_TIMING.end:special?ASSASSIN_TIMING.end:.42);a.next=t+(special?f.attackEvery:KNIGHT.attackEvery/1000);a.pose='attack';
  }
 
 for(const e of aliveE()){
