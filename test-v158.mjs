@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import {unlockedIds,normalize,readLoadout,writeLoadout,selectPreset} from './loadout-v158.js';
+import {setOwnedCards,setCardGrades} from './card-profile-v152.js';
+import {isNewAccount} from './tutorial-v158.js';
+import {NEW_ACCOUNT_FROM} from './tutorial-config-v158.mjs';
+const cache=new Map();globalThis.localStorage={getItem:k=>cache.get(k)??null,setItem:(k,v)=>cache.set(k,v)};
+globalThis.document={documentElement:{dataset:{loadoutUid:'new',starterEmpty158:'true'}},dispatchEvent(){}};
+assert(isNewAccount({createdAt:NEW_ACCOUNT_FROM+1}));assert(!isNewAccount({createdAt:NEW_ACCOUNT_FROM-1}));assert(!isNewAccount({createdAt:NEW_ACCOUNT_FROM+1,isAdmin:true}));
+assert.deepEqual(unlockedIds(),[]);assert.deepEqual(readLoadout(),[]);
+setOwnedCards('new',{c:{unit:'knight',grades:['C']},d:{unit:'knight',grades:['A']},e:{unit:'spear',grades:['F']}});
+assert.deepEqual(unlockedIds().sort(),['knight','spear']);assert.deepEqual(readLoadout(),[]);
+assert.deepEqual(writeLoadout(['knight','sniper','knight','spear']),['knight','spear']);assert.deepEqual(readLoadout(),['knight','spear']);
+selectPreset(2);assert.deepEqual(readLoadout(),[]);selectPreset(1);assert.deepEqual(readLoadout(),['knight','spear']);
+setCardGrades('new',{knight:['C']});assert.deepEqual(readLoadout(),['knight','spear']);
+document.documentElement.dataset.loadoutUid='old';document.documentElement.dataset.starterEmpty158='false';assert.equal(readLoadout().length,5);assert.equal(unlockedIds(false,true).length,8);
+console.log('v1.58 account cutoff, zero starters, ownership, manual equipping, preset isolation and legacy access tests passed.');
