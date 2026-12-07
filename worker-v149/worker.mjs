@@ -1,4 +1,4 @@
-import {walletRequest,WalletError,VERSION} from './wallet-service-v148.mjs';
+import {walletRequest,WalletError,VERSION} from './wallet-service-v151.mjs';
 const PROJECT='room-test-98837',DB='https://room-test-98837-default-rtdb.firebaseio.com',API_KEY='AIzaSyC6xP26eUy1FIBZuzOqq8hPqi9UjymB0sg';
 const ORIGIN='https://29leehayoon1-del.github.io';
 const utf8=new TextEncoder();
@@ -51,7 +51,7 @@ const cors={'Access-Control-Allow-Origin':ORIGIN,'Access-Control-Allow-Methods':
 const reply=(obj,status=200)=>new Response(JSON.stringify(obj),{status,headers:{...cors,'Content-Type':'application/json'}});
 export default {async fetch(request,env){
  const origin=request.headers.get('Origin');if(origin&&origin!==ORIGIN)return reply({error:{code:'permission-denied',message:'Origin not allowed.'}},403);
- const path=new URL(request.url).pathname;if(path==='/health'&&request.method==='GET')return reply({version:'v149',backend:'workers-free',configured:!!env.FIREBASE_SERVICE_ACCOUNT});
+ const path=new URL(request.url).pathname;if(path==='/health'&&request.method==='GET')return reply({version:'v151',backend:'workers-free',configured:!!env.FIREBASE_SERVICE_ACCOUNT});
  if(path!=='/wallet')return reply({error:{code:'not-found',message:'Unknown route.'}},404);
  if(request.method==='OPTIONS')return new Response(null,{status:204,headers:cors});if(request.method!=='POST')return reply({error:{code:'invalid-argument',message:'POST required.'}},405);
  let stage='authentication';try{
