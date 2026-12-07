@@ -1,6 +1,7 @@
 import {RAVAGER_TIMING,RAVAGER_ROAR_DURATION,ravagerPunchDuration,roarFrame} from './visual-v76.js';
 import {boardCapacity,boardPosition} from './board-layout-v76.js';
 import {MONSTERS,WAVES,unitDamage} from './monsters-v99.js';
+import {airOnly} from './air-fallback-v167.mjs';
 export const PROMISES=[1,2,3].map(n=>({id:'promise'+n,name:'Promise '+n,rarity:'common',icon:`assets/units/${n===3?'v60':'v61'}/p${n}-portrait.webp`,ascensionOnly:n===1}));
 const SPEED={shadowdemon:1.45,blooddemon:6.8,goblin:3.25,guard:3.25,warrior:3.25*.85,greed:3.25,stormboss:3.25*.85,summoner:0,dragon:3.8,roarboss:3.25};
 const RECRUIT_BASE=Object.freeze({goblin:[26,4],warrior:[42,8],greed:[38,0],summoner:[30,0],dragon:[95,14,38],stormboss:[105,19],roarboss:[135,24],shadowdemon:[65,16.8],blooddemon:[72,15]});
@@ -48,7 +49,7 @@ export function stepPromise(s,a,defs,dt,api){
  if(id==='promise3'&&t-a.ready<.55){a.pose='equip';return;}
  const recruit=isRecruit(id),st=recruit?recruitStats(type,a.rank,a.capturedWave,a.sourceIndex):promiseStats(id,a.rank,a.level);
  if(recruit&&['shadowdemon','blooddemon','roarboss'].includes(type)){
-  const targets=()=>aliveE().filter(v=>!defs[v.type]?.flying),all=aliveE(),target=targets().find(v=>v.id===a.locked)||closest(a,targets());
+  const targets=()=>aliveE().filter(v=>!defs[v.type]?.flying||airOnly(aliveE(),defs)),all=aliveE(),target=targets().find(v=>v.id===a.locked)||closest(a,targets());
   const face=v=>{a.aim={x:v.x,y:v.y};if(Math.abs(v.x-a.x)>.1)a.demonFacing=v.x<a.x?'left':'right';};
   const begin=(kind,v,duration,impact)=>{face(v);a.demonPoseAt=a.poseAt=t;a.demonImpactAt=t+impact;a.specialPending={kind,at:t+impact,x:v.x,y:v.y,id:v.id};a.attackUntil=t+duration;a.pose=kind==='basic'?'attack':kind==='roar'?'roar':'cast';};
   if(type==='roarboss'&&a.enraged){if(t<a.immortalUntil){a.pose='idle';return;}}
@@ -70,7 +71,7 @@ export function stepPromise(s,a,defs,dt,api){
  if(type==='stormboss'){
   if(a.cocoonUntil>0){a.pose='charge';if(t<a.cocoonUntil)return;const n=a.deadAllies||0,gain=a.maxHp*.10*n;a.maxHp+=gain;a.hp+=gain;a.damage*=1+.05*n;a.cocoonUntil=0;a.pose='idle';emit(s,{kind:'hatch',x:a.x,y:a.y,target:a.id,hpPct:10*n,dmgPct:5*n});return;}
   if(t>=a.gatherReady&&t>=a.attackUntil&&!a.dashReady){a.gatherReady=t+25;a.cocoonUntil=t+10;a.attackUntil=a.cocoonUntil;a.pose='charge';return;}
-  if(a.dashReady&&t>=a.attackUntil){a.dashReady=false;const victim=closest(a,aliveE().filter(e=>!defs[e.type]?.flying));if(victim){a.x=Math.max(25,Math.min(75,victim.x));a.y=Math.max(27,Math.min(89,victim.y+1.2));a.aim={x:victim.x,y:victim.y};strike(a,victim,a.damage*.5,s);a.locked=victim.hp>0?victim.id:null;a.attackUntil=t+.35;a.pose='attack';a.poseAt=t;return;}}
+  if(a.dashReady&&t>=a.attackUntil){a.dashReady=false;const victim=closest(a,aliveE().filter(e=>!defs[e.type]?.flying||airOnly(aliveE(),defs)));if(victim){a.x=Math.max(25,Math.min(75,victim.x));a.y=Math.max(27,Math.min(89,victim.y+1.2));a.aim={x:victim.x,y:victim.y};strike(a,victim,a.damage*.5,s);a.locked=victim.hp>0?victim.id:null;a.attackUntil=t+.35;a.pose='attack';a.poseAt=t;return;}}
  }
  if(type==='summoner'){
   const dragon=aliveA().find(d=>d.parent===a.id&&d.unitId==='recruit-dragon');const healTarget=dragon||highestMaxHpAlly(s,a);
@@ -88,7 +89,7 @@ export function stepPromise(s,a,defs,dt,api){
  }
  if(a.pending){if(t>=a.pending.at){const e=aliveE().find(e=>e.id===a.pending.id);if(e){if(['goblin','warrior'].includes(type))emit(s,{kind:'recruitMelee',source:a.id,target:e.id,x:a.x,y:a.y,tx:e.x,ty:e.y,style:type});strike(a,e,a.pending.damage,s);if(type==='stormboss'&&e.hp<=0)a.dashReady=true;}a.pending=null;}a.pose='attack';return;}
  if(t<a.attackUntil){a.pose='attack';return;}
- let eligible=aliveE().filter(e=>(st.air||!defs[e.type]?.flying)&&(type!=='guard'||dist(e,{x:a.postX,y:a.postY})<=18));const e=eligible.find(e=>recruit&&e.id===a.locked)||closest(a,eligible);
+ let eligible=aliveE().filter(e=>(st.air||!defs[e.type]?.flying||airOnly(aliveE(),defs))&&(type!=='guard'||dist(e,{x:a.postX,y:a.postY})<=18));const e=eligible.find(e=>recruit&&e.id===a.locked)||closest(a,eligible);
  if(!e){a.locked=null;a.pose=type==='guard'?(move(a,{x:a.postX,y:a.postY},st.speed,dt)?'idle':'walk'):'idle';return;}
  a.aim={x:e.x,y:e.y,flying:!!defs[e.type]?.flying};if(dist(a,e)>st.range){move(a,e,st.speed,dt,st.range-.35);if(dist(a,e)>st.range){if(a.pose!=='walk'){a.walkAt=t;a.walkFacing=e.x<a.x?'left':'right';}a.pose='walk';return;}}
  a.pose='idle';if(t+1e-8<a.next)return;a.attacks++;a.locked=e.id;const damage=type==='warrior'?a.damage*1.01**Math.max(0,Math.floor(t-a.ready+1e-8)):type==='greed'?3*a.damage:a.damage;

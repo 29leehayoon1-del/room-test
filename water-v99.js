@@ -1,3 +1,4 @@
+import {airOnly} from './air-fallback-v167.mjs';
 export const WATER={id:'waterqueen',name:'Tideweaver',rarity:'mythic',icon:'assets/units/v165/tideweaver-portrait.webp'};
 export const WATER_NAMES={waterqueen:'Tideweaver',leopard:'Water Leopard',tiger:'Water Tiger',waterdragon:'Water Dragon'};
 export const isWater=a=>!!WATER_NAMES[a?.unitId];
@@ -57,14 +58,14 @@ export function stepWater(s,a,defs,dt,api){const {strike,emit,move,closest,dist,
   if(a.wheelPending&&t>=a.wheelPending.at){const id=a.wheelPending.kind,d=SPIRIT[id];s.waterSeq=(s.waterSeq||0)+1;const x=Math.max(25,Math.min(75,a.x+((s.waterSeq%3)-1)*5)),y=Math.max(27,a.y-5);s.allies.push({id:a.id+'-spirit-'+s.waterSeq,unitId:id,owner:a.owner,parent:a.id,rank:1,level:1,form:'assassin',hp:1,maxHp:1,damage:d.damage*(1+.2*(w.levels.summon||0)),x,y,ready:t,next:t,attackUntil:0,pose:'idle',attacks:0,flying:id==='waterdragon',invulnerable:true});emit(s,{kind:'waterSpawn',x,y});a.wheelPending=null;}
   if(a.pendingWave){const live=aliveE().find(e=>e.id===a.pendingWave.id);const target=live||{x:a.pendingWave.tx,y:a.pendingWave.ty,type:a.pendingWave.type||'goblin'};a.aim={x:target.x,y:target.y,flying:!!defs[target.type]?.flying};a.pose='charge';if(t+1e-8<a.pendingWave.at)return;emit(s,{kind:'waterAttack',unit:a.unitId,x:a.x,y:a.y,tx:target.x,ty:target.y,special:true,summer:true,wave:true});for(const e of aliveE().filter(e=>waterShape(a.unitId,a,target,e)))strike(a,e,a.damage,s);a.pendingWave=null;a.attackUntil=t+.34;a.next=Math.max(t+.34,(a.poseAt??t)+queenStats(w).spa);a.pose='attack';return;}
  }else if(!s.allies.some(q=>q.id===a.parent&&q.hp>0)){a.hp=0;return;}
- if(t<a.attackUntil){a.pose='attack';return;}const target=closest(a,aliveE().filter(e=>canWaterHit(a.unitId,e,defs)));if(!target){a.pose='idle';return;}
+ if(t<a.attackUntil){a.pose='attack';return;}const target=closest(a,aliveE().filter(e=>(canWaterHit(a.unitId,e,defs)||airOnly(aliveE(),defs))));if(!target){a.pose='idle';return;}
  const q=a.unitId==='waterqueen',d=q?{range:33,spa:queenStats(w).spa,speed:5.2}:SPIRIT[a.unitId];a.aim={x:target.x,y:target.y,flying:!!defs[target.type].flying};if(dist(a,target)>d.range){move(a,target,d.speed,dt,d.range-(q?1.75:.1));a.pose='walk';if(q&&((a.wakeAt||0)<=t)){emit(s,{kind:'waterWake',x:a.x,y:a.y});a.wakeAt=t+.28;}return;}
  a.pose='idle';if(t+1e-8<a.next)return;
  if(q){a.attacks++;a.aim={x:target.x,y:target.y,flying:!!defs[target.type].flying};a.pendingWave={id:target.id,tx:target.x,ty:target.y,type:target.type,at:t+.48};a.poseAt=t;a.pose='charge';return;}
  a.attacks++;a.aim={x:target.x,y:target.y,flying:!!defs[target.type].flying};a.attackUntil=t+.8;a.next=t+d.spa;a.pose='attack';const special=a.unitId==='leopard'&&a.attacks%3===0||a.unitId==='tiger'&&a.attacks%4===0||a.unitId==='waterdragon'&&a.attacks%3===0;const damage=a.damage*(a.unitId==='tiger'&&special?2:1);
  if(a.unitId==='tiger'&&special){s.bloodPools??=[];s.bloodPools.push({id:'pool'+s.effectSeq,x:target.x,y:target.y});}
  emit(s,{kind:'waterAttack',unit:a.unitId,x:a.x,y:a.y,tx:target.x,ty:target.y,special,summer:false,wave:false});
- for(const e of aliveE().filter(e=> canWaterHit(a.unitId,e,defs)&&waterShape(a.unitId,a,target,e))){strike(a,e,damage,s);if(e.hp<=0)continue;if(a.unitId==='leopard'&&special)e.hydroUntil=t+5;if(a.unitId==='tiger'){e.bleeds??={};e.bleeds[a.id]={owner:a.owner,source:a.id,damage:e.maxHp*.006,next:t+1,left:4};}if(a.unitId==='waterdragon')e.chillUntil=t+3;}
+ for(const e of aliveE().filter(e=> (canWaterHit(a.unitId,e,defs)||airOnly(aliveE(),defs))&&waterShape(a.unitId,a,target,e))){strike(a,e,damage,s);if(e.hp<=0)continue;if(a.unitId==='leopard'&&special)e.hydroUntil=t+5;if(a.unitId==='tiger'){e.bleeds??={};e.bleeds[a.id]={owner:a.owner,source:a.id,damage:e.maxHp*.006,next:t+1,left:4};}if(a.unitId==='waterdragon')e.chillUntil=t+3;}
  if(a.unitId==='waterdragon'&&special){for(const e of aliveE())e.freezeUntil=t+5;emit(s,{kind:'waterFreeze',x:50,y:58});}
 }
 

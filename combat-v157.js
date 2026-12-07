@@ -5,7 +5,8 @@ import {canDeployPiece,initialPosition} from './deployment-v143.js';
 import {MAX_GUARDS} from './partner-links-v133.js';
 import {looterStats,stepLooter,applyLuckyCooldown,LOOTER_TIMING} from './looter-v144.js';
 import {SPEAR,spearStats,spearTarget,spearDamage,recordSpearHit,SPEAR_TIMING} from './spear-v129.js';
-import {enemyPower,ENEMY_SKILL,coopScale} from './monsters-v155.js';
+import {enemyPower,ENEMY_SKILL,coopScale,MONSTERS as AIR_DEFS} from './monsters-v155.js';
+import {airOnly,airDamageFactor} from './air-fallback-v167.mjs';
 import {DEMON_TIMING,isDemon} from './demon-motion-v76.js';
 import {RAVAGER_TIMING,RAVAGER_ROAR_DURATION,ravagerPunchDuration} from './visual-v76.js';
 import {boardCapacity,boardPosition} from './board-layout-v122.js';
@@ -228,6 +229,7 @@ export function enemyLifesteal(e,options={}){const type=e.type||e.unitId?.replac
 function stealHealth(s,a,amount,b,options){const rate=enemyLifesteal(a,options);if(!rate||amount<=0)return;const restored=healEnemy(s,a,amount*rate);if(restored>0&&a.unitId)addStat(s,a,'healing',restored);if(restored>0&&(a.type==='roarboss'||a.unitId==='recruit-roarboss')&&options.fixedDamage)emitEffect(s,{kind:'ravagerDrain',source:a.id,x:b.x,y:b.y,tx:a.x,ty:a.y,amount:restored});}
 export function strike(a,b,damage,sim,options={}){
  if(b.hp<=0&&b.id!=='base'||b.invulnerable||b.immortalUntil>sim.t||b.unitId==='tempest'&&b.form==='assassin'&&b.teleportUntil>sim.t)return 0;
+ const airFactor=airDamageFactor(a,b,sim.enemies||[],AIR_DEFS);if(!airFactor)return 0;damage*=airFactor;
  // Damage aura is evaluated at impact, not stored in a.damage, so it expires immediately on death.
  if(a.unitId&&b.type){let bonus=0;for(const u of sim.allies||[])if(u.unitId==='tempest'&&u.form==='heal'&&u.hp>0&&u.ready<=sim.t)bonus+=supportRates(u.tripletWaves).damage;damage*=1+bonus;}
  const dot=!!a.dot;if(a.unitId&&!dot&&a.luckyUntil>sim.t)damage*=1+(a.luckyDamage||0); if(b.unitId&&b.shields>0&&damage>0){b.shields--;emitEffect(sim,{kind:'waterShield',x:b.x,y:b.y});return 0;}
@@ -279,7 +281,7 @@ export function stepCombat(s,dt,defs,unitDamage){if(s.done)return;s.t+=dt;const 
  // Compute the flock assignments once per simulation step, not once for each sheep.
  const guardGroups=new Map(),sheepTargets=new Map(),guardedBy=new Map();
  for(const sheep of aliveA())if(sheep.unitId==='sheepherder'&&(sheep.transformUntil??0)<=t){const g=guardTargetAlly(s,sheep);if(g){guardedBy.set(sheep,g);if(!guardGroups.has(g))guardGroups.set(g,[]);guardGroups.get(g).push(sheep);}}
- for(const [g,flock] of guardGroups){flock.sort((u,v)=>String(u.id).localeCompare(String(v.id)));for(const excess of flock.splice(MAX_GUARDS))guardedBy.delete(excess);for(const [a,e] of guardAssignments(g,flock,aliveE().filter(e=>!defs[e.type]?.flying)))sheepTargets.set(a,e);}
+ for(const [g,flock] of guardGroups){flock.sort((u,v)=>String(u.id).localeCompare(String(v.id)));for(const excess of flock.splice(MAX_GUARDS))guardedBy.delete(excess);for(const [a,e] of guardAssignments(g,flock,aliveE().filter(e=>!defs[e.type]?.flying||airOnly(aliveE(),defs))))sheepTargets.set(a,e);}
 
  for(const a of aliveA()){
   if(a.hp<=0)continue;
@@ -300,7 +302,7 @@ export function stepCombat(s,dt,defs,unitDamage){if(s.done)return;s.t+=dt;const 
   }
   if(a.unitId==='sheepherder'){
    if((a.transformUntil??0)>t){a.pose='transform';continue;}
-   const guarded=guardedBy.get(a),ground=aliveE().filter(e=>!defs[e.type]?.flying);
+   const guarded=guardedBy.get(a),ground=aliveE().filter(e=>!defs[e.type]?.flying||airOnly(aliveE(),defs));
    const speed=guarded?unitMoveSpeed(guarded):0,guardSpeed=speed>0?speed*1.5:a.baseSpeed||4.2,range=a.range||3.9;
    if(a.pending||t<a.attackUntil){a.pose='attack';if(a.pending&&t>=a.pending.at){const victim=aliveE().find(e=>e.id===a.pending.id);if(victim&&dist(a,victim)<=5.2&&(!guarded||sheepGuardDistance(victim,guarded)<=GUARD_RADIUS+.65))strike(a,victim,a.pending.damage,s);a.pending=null;}continue;}
    let target=null;
@@ -312,7 +314,7 @@ export function stepCombat(s,dt,defs,unitDamage){if(s.done)return;s.t+=dt;const 
    if(dist(a,target)>range){const p=insideGuard(target,guarded,GUARD_RADIUS-.12);if(a.pose!=='walk')a.walkAt=t;const settled=move(a,p,guardSpeed,dt,guarded&&sheepGuardDistance(target,guarded)>GUARD_RADIUS?.15:range-.15);a.pose=settled?'idle':'walk';continue;}
    a.meleeContact=true;a.pose='idle';if(t<a.next)continue;a.attacks++;a.pending={id:target.id,at:t+.27,damage:a.damage};a.attackUntil=t+SHEEP_ATTACK_DURATION;a.next=t+(a.spa||1.6);a.pose='attack';a.poseAt=t;continue;
   }
-  const special=a.unitId==='tempest',sniper=a.unitId==='sniper',form=formOf(a.form),f=FORMS[form],p=perks(a.rank),sameOwnerTempests=special?s.allies.filter(u=>u.hp>0&&u.unitId==='tempest'&&u.owner===a.owner):[],eligible=aliveE().filter(e=>sniper||special&&form==='ranged'||!defs[e.type].flying);let e=special&&form!=='heal'?(eligible.find(b=>b.id===a.targetId)||closest(a,eligible)):closest(a,eligible);
+  const special=a.unitId==='tempest',sniper=a.unitId==='sniper',form=formOf(a.form),f=FORMS[form],p=perks(a.rank),sameOwnerTempests=special?s.allies.filter(u=>u.hp>0&&u.unitId==='tempest'&&u.owner===a.owner):[],eligible=aliveE().filter(e=>sniper||special&&form==='ranged'||!defs[e.type].flying||airOnly(aliveE(),defs));let e=special&&form!=='heal'?(eligible.find(b=>b.id===a.targetId)||closest(a,eligible)):closest(a,eligible);
   if(meleeGround(a)&&e&&dist(a,e)<=(special?f.range:4.2)+.25)a.meleeContact=true;
   if(special&&form!=='heal'&&a.targetId!==e?.id){a.targetId=e?.id??null;a.engaged=false;}
   if(special&&sameOwnerTempests.length>1){a.pose='idle';continue;}
