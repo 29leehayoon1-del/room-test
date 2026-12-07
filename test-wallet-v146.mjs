@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {createWallet,buyPack} from './wallet-v146.js';
+const elements=new Map();globalThis.document={getElementById(id){if(!elements.has(id))elements.set(id,{});return elements.get(id);}};
+let v={belde:90,packs:1},reads=0,writes=0,refreshes=0,mode='ok',subscribe,deniedCallback,opened=0;
+const snap=()=>({val:()=>v,exists:()=>v!==null});const denied=()=>Object.assign(Error('Permission denied'),{code:'PERMISSION_DENIED'});
+const api={db:{},ref:(_,p)=>p,get:async()=>{reads++;if(mode==='deny'||mode==='first'&&refreshes===0)throw denied();return snap();},onValue:(_,cb,err)=>{subscribe=cb;deniedCallback=err;cb(snap());return()=>{};},refreshAuth:async()=>{refreshes++;},runTransaction:async(_,cb)=>{writes++;const next=cb(v);if(next===undefined)return {committed:false,snapshot:snap()};v=next;return {committed:true,snapshot:snap()};},cardShop:{clear(){},connect(){},setPacks(){},afterPurchase(){opened++;}}};
+const w=createWallet(api),el=id=>elements.get(id);
+await w.open('a',true);assert.equal(writes,0);assert.equal(el('beldeBalance133').textContent,90);
+await el('buyPack1133').onclick();assert.deepEqual(v,{belde:80,packs:2});assert.equal(opened,1);
+v=null;await w.open('b',true);assert.deepEqual(v,{belde:100,packs:0});assert.equal(writes,2);
+v=null;await w.open('other',false);assert.equal(writes,2);assert.equal(el('buyPack1133').disabled,true);
+mode='first';v={belde:30,packs:4};await w.open('a',true);assert.equal(refreshes,1);assert.equal(el('beldeBalance133').textContent,30);
+mode='deny';await w.open('a',true);assert.equal(el('retryWallet146').hidden,false);assert.match(el('walletNotice133').textContent,/room-test-98837/);assert.equal(el('buyPack1133').disabled,true);
+mode='ok';await w.open('a',true);assert.equal(el('retryWallet146').hidden,true);deniedCallback(denied());assert.equal(el('beldeBalance133').textContent,'—');assert.equal(el('buyPack1133').disabled,true);
+assert.equal(buyPack({belde:9,packs:0},1),undefined);assert.deepEqual(buyPack({belde:100,packs:0},10),{belde:0,packs:10});console.log('Wallet read, init, no reset, purchase, auth refresh, permissions, subscription loss and read-only view passed.');

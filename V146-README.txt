@@ -1,0 +1,2 @@
+Summoning Arena v1.46
+Black lobby, Solo label and generated Co-op flags icon. Wallet connection retry, token refresh, and explicit Firebase project deployment. Requires v1.45. No gameplay, card odds, or wallet balance resets. Run firebase deploy --only database --project room-test-98837 after installing. If still denied, use Retry wallet connection and inspect the exact read/initialization/subscription error.
