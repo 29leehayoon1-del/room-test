@@ -31,7 +31,7 @@ function availableUnits(){return ALL_UNITS;}
 function loadLoadout(){return readLoadout();}
 function saveLoadout(ids){return writeLoadout(ids);}
 function unitStats(id){
- if(id==='tempest'){const st=tempestStats(1,1,'assassin');return {id,name:TEMPEST.name,hp:st.maxHp,damage:st.damage,spa:FORMS.assassin.attackEvery,level:1,owner:'Mythic · Three selectable forms',extra:'Select a form in battle preparation. Additional Triplets summons raise its rank.'};}
+ if(id==='tempest'){const st=tempestStats(1,1,'assassin');return {id,name:TEMPEST.name,hp:st.maxHp,damage:st.damage,spa:FORMS.assassin.attackEvery,level:1,owner:'Mythic · Three selectable forms',extra:'Select a form in battle preparation. Additional Triplets summons raise its rank. Every wave after placement upgrades the chosen form.'};}
  if(id==='waterqueen'){const st=queenStats({levels:{}});return {id,name:WATER.name,hp:st.maxHp,damage:st.damage,spa:st.spa,level:1,owner:'Mythic · Hydro upgrades'};}
  if(id==='looter'){const st=looterStats();return {id,name:LOOTER.name,hp:st.maxHp,damage:st.damage,spa:null,level:1,owner:'Legendary · Backpack search'};}
  if(id==='spear'){const st=spearStats();return {id,name:SPEAR.name,hp:st.maxHp,damage:st.damage,spa:st.attackEvery,level:1,owner:'Base stats · +1'};}

@@ -1,11 +1,11 @@
-export const WATER={id:'waterqueen',name:'Tideweaver',rarity:'mythic',icon:'assets/units/v161/tideweaver-portrait.webp'};
+export const WATER={id:'waterqueen',name:'Tideweaver',rarity:'mythic',icon:'assets/units/v162/tideweaver-portrait.webp'};
 export const WATER_NAMES={waterqueen:'Tideweaver',leopard:'Water Leopard',tiger:'Water Tiger',waterdragon:'Water Dragon'};
 export const isWater=a=>!!WATER_NAMES[a?.unitId];
 export const canWaterHit=(unit,enemy,defs)=>unit==='waterqueen'||unit==='waterdragon'||!defs[enemy.type]?.flying;
 export const isSpirit=a=>isWater(a)&&a.unitId!=='waterqueen';
 export const HYDRO_SHARD='assets/units/hydro-shard-v38.webp';
-export const TIDE_HOVER='assets/units/tideweaver-v42-hover.webp';
-export const waterPath=(id,i=0)=>id==='waterqueen'&&i===4?TIDE_HOVER:`assets/units/${id}-v40-${Math.max(0,Math.min(3,i))}.webp`;
+export const TIDE_HOVER='assets/units/v162/tide-hover.webp';
+export const waterPath=(id,i=0)=>id==='waterqueen'?(i===4?TIDE_HOVER:`assets/units/v162/tide-${[8,9,10,11][Math.max(0,Math.min(3,i))]}.webp`):`assets/units/${id}-v40-${Math.max(0,Math.min(3,i))}.webp`;
 // Select the closest drawn direction in projected arena coordinates.
 const TIDE_DIRECTIONS=[['n',0],['ne',45],['e',90],['s',180],['w',270],['nw',315]];
 const angleGap=(a,b)=>Math.abs(((a-b+540)%360)-180);
@@ -19,9 +19,7 @@ export function tideDirection(a,previous='n'){
  return old&&angleGap(angle,old[1])<=angleGap(angle,best[1])+12?previous:best[0];
 }
 export function tideActorPath(direction,frame=4){
- if(direction==='s')return waterPath('waterqueen',frame);
- const view=direction==='nw'?'ne':direction==='w'?'e':direction;
- return `assets/units/tideweaver-v43-${view}-${frame===4?'hover':Math.max(0,Math.min(3,frame))}.webp`;
+ return waterPath('waterqueen',frame);
 }
 export const waterFxPath=(id,i)=>`assets/units/v49/fx-${id}-${String(i).padStart(2,'0')}.webp`;
 export const WATER_FX_COUNTS=Object.freeze({tide:25,claw:25,hydro:25,bite:25,double:25,geyser:25,freeze:25,push:25});
@@ -78,6 +76,7 @@ export const MOTION49=Object.freeze({"waterqueen-idle": 24, "waterqueen-walk": 2
 export const motion49Path=(id,pose,i)=>`assets/units/v49/${id}-${pose}-${String(i).padStart(2,'0')}.webp`;
 export function motion49(a,t,previous='n'){
  const direction=tideDirection(a,previous);const q=a.unitId==='waterqueen',pose=a.pose==='walk'?'walk':a.pose==='charge'&&q?'charge':a.pose==='attack'?'attack':'idle';
+ if(q){const elapsed=pose==='attack'?Math.max(0,Math.min(1,1-(a.attackUntil-t)/.34)):pose==='charge'?Math.max(0,Math.min(1,(t-(a.poseAt??t))/.48)):0;const frame=pose==='attack'?[9,10,11][Math.min(2,Math.floor(elapsed*3))]:pose==='charge'?[8,9,10][Math.min(2,Math.floor(elapsed*3))]:Math.floor(Math.max(0,t)*8)%8;return {direction,pose,frame,src:`assets/units/v162/tide-${frame}.webp`,mirror:direction==='w'||direction==='nw'};}
  const n=MOTION49[a.unitId+'-'+pose];let i=0;
  if(pose==='charge')i=Math.floor(Math.max(0,Math.min(1,(t-(a.poseAt??t))/.48))*(n-1));
  else if(pose==='attack'){const d=q?.34:.8;i=Math.floor(Math.max(0,Math.min(1,1-(a.attackUntil-t)/d))*(n-1));}
