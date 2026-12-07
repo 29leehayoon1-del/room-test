@@ -1,0 +1,39 @@
+import {activeGrades,validGrades,packField,SERIAL_LIMIT} from './grade-v152.mjs';
+const record=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};
+export function releaseAdminSerials(root){
+ const admin=root?.adminUid;if(typeof admin!=='string'||!admin)return false;
+ let changed=false;const registry=root.promise1Serials;
+ if(registry&&typeof registry==='object'){
+  for(let i=1;i<=SERIAL_LIMIT;i++)if(registry[i]===admin){if(!changed)root.promise1Serials={...registry};delete root.promise1Serials[i];changed=true;}
+ }
+ const cards=root.cards144?.[admin]?.cards;
+ for(const c of Object.values(cards||{})){if(!c||typeof c!=='object')continue;if(Object.hasOwn(c,'serial')){delete c.serial;changed=true;}if(c.unit==='promise1'&&c.admin!==true){c.admin=true;changed=true;}}
+ return changed;
+}
+export function openingCards(account,id){const ids=account?.openings?.[id]?.ids;if(!Array.isArray(ids)||!ids.length)return null;const cards=ids.map(k=>account.cards?.[k]);return cards.every(c=>c&&typeof c==='object')?cards:null;}
+// Preserve the previously equipped grade on migration, but never auto-equip a new pull.
+function migrateSelection(root,uid,account){if(account.manualGrades152===true)return;account.selectedGrades151=record(account.selectedGrades151);for(const [unit,grades] of Object.entries(root.cardGrades144?.[uid]||{})){if(account.selectedGrades151[unit])continue;const found=Object.entries(account.cards||{}).find(([,c])=>c?.unit===unit&&JSON.stringify(c.grades)===JSON.stringify(grades));if(found)account.selectedGrades151[unit]=found[0];}account.manualGrades152=true;}
+export function applyBatch(root,uid,id,kind,rolls,time){
+ if(!root?.profiles?.[uid])return;
+ const admin=uid===root.adminUid;releaseAdminSerials(root);
+ root.cards144=record(root.cards144);const account=root.cards144[uid]=record(root.cards144[uid]);account.cards=record(account.cards);account.openings=record(account.openings);
+ if(account.openings[id])return openingCards(account,id)?root:undefined;
+ const wallet=root.wallets133?.[uid],field=packField(kind),balance=wallet?.[field]??0;
+ if(!wallet||!Number.isSafeInteger(balance)||balance<rolls.length)return;
+ migrateSelection(root,uid,account);
+ const ids=[];
+ for(const [i,roll] of rolls.entries()){
+  let card={...roll.cards[0],grades:[...roll.cards[0].grades]};
+  if(roll.chase){if(admin)card={...card,unit:'promise1',admin:true};
+   else if(!Object.values(account.cards).some(c=>c?.unit==='promise1')){
+    const registry=root.promise1Serials={...root.promise1Serials};let serial=null;
+    for(let j=1;j<=SERIAL_LIMIT;j++)if(registry[j]===uid){serial=j;break;}
+    if(!serial)for(let j=1;j<=SERIAL_LIMIT;j++)if(registry[j]==null){serial=j;registry[j]=uid;break;}
+    if(serial){card={...card,unit:'promise1',serial};root.specialAccess=record(root.specialAccess);root.specialAccess[uid]=record(root.specialAccess[uid]);root.specialAccess[uid].promise=true;}
+   }
+  }
+  const key=id+'-'+i;account.cards[key]={...card,id:key,openedAt:time,packKind:kind};ids.push(key);
+ }
+ wallet[field]=balance-rolls.length;account.openings[id]={ids,openedAt:time,kind,count:rolls.length};root.cardGrades144=record(root.cardGrades144);root.cardGrades144[uid]=activeGrades(account);return root;
+}
+export function applySelection(root,uid,unit,id){const account=root?.cards144?.[uid],card=account?.cards?.[id];if(!card||card.unit!==unit||!validGrades(card.grades))return;migrateSelection(root,uid,account);account.selectedGrades151=record(account.selectedGrades151);account.selectedGrades151[unit]=id;root.cardGrades144=record(root.cardGrades144);root.cardGrades144[uid]=activeGrades(account);return root;}
