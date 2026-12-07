@@ -461,11 +461,27 @@
             "$other": {
               ".validate": false
             }
+          },
+          "20": {
+            ".validate": "newData.hasChildren(['startAt'])",
+            "startAt": {
+              ".write": "auth != null && root.child('profiles').child(auth.uid).exists() && auth.uid === data.parent().parent().parent().child('host').val() && data.parent().parent().parent().child('state').val() === 'active' && !data.exists() && newData.val() === now && data.parent().parent().parent().child('testWaves/19/startAt').isNumber()",
+              ".validate": "newData.isNumber()"
+            },
+            "votes": {
+              "$uid": {
+                ".write": "auth != null && root.child('profiles').child(auth.uid).exists() && auth.uid === $uid && (data.parent().parent().parent().parent().child('host').val() === auth.uid || data.parent().parent().parent().parent().child('guest').val() === auth.uid) && data.parent().parent().parent().parent().child('state').val() === 'active' && data.parent().parent().child('startAt').isNumber() && now >= data.parent().parent().child('startAt').val() && now <= data.parent().parent().child('startAt').val() + 30000 && !data.exists() && newData.val() === now && !data.parent().parent().parent().parent().child('testWaves/21/startAt').exists()",
+                ".validate": "newData.isNumber()"
+              }
+            },
+            "$other": {
+              ".validate": false
+            }
           }
         },
         "combat": {
           ".write": "auth != null && data.parent().child('state').val() === 'active' && data.parent().child('host').val() === auth.uid",
-          ".validate": "newData.hasChildren(['number','t','hp','done']) && newData.child('number').isNumber() && newData.child('number').val() >= 1 && newData.child('number').val() <= 19 && newData.child('hp').isNumber() && newData.child('hp').val() >= 0 && newData.child('hp').val() <= 500"
+          ".validate": "newData.hasChildren(['number','t','hp','done']) && newData.child('number').isNumber() && newData.child('number').val() >= 1 && newData.child('number').val() <= 20 && newData.child('hp').isNumber() && newData.child('hp').val() >= 0 && newData.child('hp').val() <= 500"
         },
         "deployments": {
           "$uid": {
@@ -808,11 +824,27 @@
             "$other": {
               ".validate": false
             }
+          },
+          "20": {
+            ".validate": "newData.hasChildren(['startAt'])",
+            "startAt": {
+              ".write": "auth != null && root.child('profiles').child(auth.uid).exists() && auth.uid === data.parent().parent().parent().child('host').val() && data.parent().parent().parent().child('state').val() === 'active' && !data.exists() && newData.val() === now && data.parent().parent().parent().child('testWaves/19/startAt').isNumber()",
+              ".validate": "newData.isNumber()"
+            },
+            "votes": {
+              "$uid": {
+                ".write": "auth != null && root.child('profiles').child(auth.uid).exists() && auth.uid === $uid && (data.parent().parent().parent().parent().child('host').val() === auth.uid || data.parent().parent().parent().parent().child('guest').val() === auth.uid) && data.parent().parent().parent().parent().child('state').val() === 'active' && data.parent().parent().child('startAt').isNumber() && now >= data.parent().parent().child('startAt').val() && now <= data.parent().parent().child('startAt').val() + 30000 && !data.exists() && newData.val() === now && !data.parent().parent().parent().parent().child('testWaves/21/startAt').exists()",
+                ".validate": "newData.isNumber()"
+              }
+            },
+            "$other": {
+              ".validate": false
+            }
           }
         },
         "combat": {
           ".write": "auth != null && data.parent().child('state').val() === 'active' && data.parent().child('host').val() === auth.uid",
-          ".validate": "newData.hasChildren(['number','t','hp','done']) && newData.child('number').isNumber() && newData.child('number').val() >= 1 && newData.child('number').val() <= 19 && newData.child('hp').isNumber() && newData.child('hp').val() >= 0 && newData.child('hp').val() <= 500"
+          ".validate": "newData.hasChildren(['number','t','hp','done']) && newData.child('number').isNumber() && newData.child('number').val() >= 1 && newData.child('number').val() <= 20 && newData.child('hp').isNumber() && newData.child('hp').val() >= 0 && newData.child('hp').val() <= 500"
         },
         "deployments": {
           "$uid": {
