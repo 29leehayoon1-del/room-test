@@ -1,0 +1,7 @@
+/* One-shot bitmap playback. No modification of actor transforms or HP bars. */
+.monster > .summon-intro135{position:absolute;inset:0;pointer-events:none;z-index:2;overflow:visible;}
+.monster > .summon-intro135 > canvas{position:absolute;display:block;width:100%;height:100%;inset:0;object-fit:contain;pointer-events:none;animation:none!important;transform:none!important;}
+.monster > .summon-intro135 > .summon-effect135{inset:-26% -24% -14%;width:148%;height:140%;z-index:1;}
+.monster.dragon > .summon-intro135 > .summon-body135{transform:translateY(-24%)!important;}
+.monster .monster-hp{z-index:6;}
+.effects-off128 .summon-intro135{display:none!important;}
