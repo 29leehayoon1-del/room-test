@@ -62,7 +62,7 @@ export default {async fetch(request,env){
  );
  if(origin&&!ALLOWED_ORIGINS.has(origin))
    return reply({error:{code:'permission-denied',message:'Origin not allowed.'}},403);
- const path=new URL(request.url).pathname;if(path==='/health'&&request.method==='GET')return reply({version:'v152',backend:'workers-free',wave20:true,configured:!!env.FIREBASE_SERVICE_ACCOUNT});
+ const path=new URL(request.url).pathname;if(path==='/health'&&request.method==='GET')return reply({version:'v152',backend:'workers-free',wave20:true,starter171:true,configured:!!env.FIREBASE_SERVICE_ACCOUNT});
  if(path!=='/wallet')return reply({error:{code:'not-found',message:'Unknown route.'}},404);
  if(request.method==='OPTIONS')return new Response(null,{status:204,headers:cors});if(request.method!=='POST')return reply({error:{code:'invalid-argument',message:'POST required.'}},405);
  let stage='authentication';try{

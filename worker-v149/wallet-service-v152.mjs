@@ -1,5 +1,5 @@
 import {waveReward} from './wave-reward-v152.mjs';
-import {applyBatch,applySelection,openingCards,releaseAdminSerials} from './open-pack-v152.mjs';
+import {applyBatch,applySelection,openingCards,releaseAdminSerials,starterEligible171,applyStarter171} from './open-pack-v152.mjs';
 import {makePack,PACK_COST,packField,validKind,NAMES} from './grade-v152.mjs';
 export function randomInt(n){const a=new Uint32Array(1),limit=2**32-(2**32%n);do{crypto.getRandomValues(a);}while(a[0]>=limit);return a[0]%n;}
 export const VERSION='v152';
@@ -32,6 +32,10 @@ export async function walletRequest(db,uid,data,{draw=n=>randomInt(n),now=()=>Da
  if(!profile.exists())fail('failed-precondition','Game profile missing. Sign out and back in.');
  const admin=adminSnap.val()===uid;
  const wallet=db.ref('wallets133/'+uid);
+ if(action==='init'&&starterEligible171(profile.val(),admin)){
+  const mark=db.ref('cards144/'+uid+'/starter171');
+  if((await mark.get()).val()!==true){stage('starter-grant171');const t=await warmTransaction(db.ref(),v=>v?applyStarter171(v,uid,now()):undefined);if(t.snapshot.child('cards144/'+uid+'/starter171').val()!==true)fail('aborted','Starter cards could not be granted. Retry wallet connection.');}
+ }
  async function recover(){return openingCards((await db.ref('cards144/'+uid).get()).val(),id);}
  if(action==='repair'){
   if(!admin)fail('permission-denied','Administrator only.');

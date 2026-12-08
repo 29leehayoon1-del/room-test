@@ -6,7 +6,7 @@ import {badgePath} from './grade-v144.mjs';
 import {LOOTER,looterStats} from './looter-v123.js';
 import {SPEAR,spearStats} from './spear-v122.js';
 import {nearestDrop,dragThreshold} from './drag-v109.js';
-import {readLoadout,writeLoadout,normalize,access,isUnlocked,activePreset,selectPreset} from './loadout-v158.js';
+import {readLoadout,writeLoadout,normalize,access,isUnlocked,activePreset,selectPreset,validDeck,commonCount,epicCount} from './loadout-v158.js';
 import {renderUnitPanel,portraitFor} from './ability-v133.js';
 import {PROMISES,promiseStats} from './promise-v116.js';
 import {KNIGHT,knightStats} from './knight-v99.js';
@@ -95,7 +95,7 @@ function mountLayout(){
       <section class="layout-column107">
         <div class="layout-section-head107"><h2>Equipped</h2><span id="equippedCount107">0 / ${MAX_EQUIPPED}</span></div>
         <div id="equippedGrid107" class="equipped-grid107" aria-label="Equipped loadout"></div>
-        <p class="layout-sub107">Drag to swap · Tap to inspect</p>
+        <div id="deckRule170" class="deck-rule170" role="status" aria-live="polite"></div><p class="layout-sub107">Drag to swap · Tap to inspect</p>
         <div class="layout-section-head107"><h2>Collection</h2><span id="collectionCount107"></span></div>
         <div id="collectionGrid107" class="collection-grid107" aria-label="Unit collection"></div>
       </section>
@@ -149,6 +149,7 @@ function mountLayout(){
       else if(availableUnits().some(u=>u.id===id)){if(i>=next.length)next.push(id);else next[i]=id;}
     }
     if(!next.some(u=>u!=='promise1')&&next.length&&from>=0&&target==='reserve')return;
+    if(!validDeck(next)){const note=page.querySelector('#deckRule170');note.dataset.warning='true';note.textContent='Keep at least 2 Common and 1 Epic unit equipped. Swap with the same rarity if needed.';return;}
     equipped=saveLoadout(next);selectedId=id;render();
   }
   let pointer=null,ignoreUntil=0,pendingRefresh=false;
@@ -179,6 +180,7 @@ function mountLayout(){
     for(const b of page.querySelectorAll('#layoutPresets145 button'))b.setAttribute('aria-pressed',String(Number(b.dataset.preset)===activePreset()));
     equippedGrid.replaceChildren();collectionGrid.replaceChildren();
     equippedCount.textContent=`${equipped.length} / ${MAX_EQUIPPED}`;
+    const rule=page.querySelector('#deckRule170');rule.dataset.warning=String(!validDeck(equipped));rule.replaceChildren();const label=document.createElement('strong');label.textContent=`${commonCount(equipped)}/2 Common · ${epicCount(equipped)}/1 Epic`;rule.append(label,document.createTextNode(' · Required minimums · Up to 5 units'));
 const reserve=reserveList();
 collectionCount.textContent=`${reserve.filter(u=>!u.locked).length} available · ${reserve.filter(u=>u.locked).length} locked`;
 for(const i of Array.from({length:MAX_EQUIPPED},(_,i)=>i).sort((a,b)=>priority(equipped[b])-priority(equipped[a]))){

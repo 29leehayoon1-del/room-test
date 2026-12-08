@@ -38,3 +38,22 @@ export function applyBatch(root,uid,id,kind,rolls,time){
  wallet[field]=balance-rolls.length;account.openings[id]={ids,openedAt:time,kind,count:rolls.length};root.cardGrades144=record(root.cardGrades144);root.cardGrades144[uid]=activeGrades(account);return root;
 }
 export function applySelection(root,uid,unit,id){const account=root?.cards144?.[uid],card=account?.cards?.[id];if(!card||card.unit!==unit||!validGrades(card.grades))return;migrateSelection(root,uid,account);account.selectedGrades151=record(account.selectedGrades151);account.selectedGrades151[unit]=id;root.cardGrades144=record(root.cardGrades144);root.cardGrades144[uid]=activeGrades(account);return root;}
+
+// v171: one-time, persistent starter grant for the existing new-player cohort.
+export const STARTER_FROM171=1796628921801;
+export const STARTERS171=Object.freeze(['knight','promise2','spear']);
+export function starterEligible171(profile,admin=false){return !admin&&Number(profile?.createdAt)>=STARTER_FROM171;}
+export function applyStarter171(root,uid,time){
+ if(!starterEligible171(root?.profiles?.[uid],root?.adminUid===uid))return;
+ root.cards144=record(root.cards144);const account=root.cards144[uid]=record(root.cards144[uid]);
+ if(account.starter171===true)return root;
+ account.cards=record(account.cards);migrateSelection(root,uid,account);
+ account.selectedGrades151=record(account.selectedGrades151);
+ for(const unit of STARTERS171){
+  let id=Object.keys(account.cards).find(k=>account.cards[k]?.unit===unit&&JSON.stringify(account.cards[k].grades)===JSON.stringify(['F-']));
+  if(!id){id='starter-v171-grant-'+unit;const previous=account.cards[id];if(previous)throw Error('Starter card ID conflict');account.cards[id]={id,unit,grades:['F-'],openedAt:time,packKind:'regular'};}
+  const selected=account.cards[account.selectedGrades151[unit]];
+  if(selected?.unit!==unit||!validGrades(selected.grades))account.selectedGrades151[unit]=id;
+ }
+ account.starter171=true;root.cardGrades144=record(root.cardGrades144);root.cardGrades144[uid]=activeGrades(account);return root;
+}
