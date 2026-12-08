@@ -1,4 +1,4 @@
-import {factor,validGrades,UNITS} from './grade-v152.mjs';
+import {factor,validGrades,UNITS} from './grade-v152.mjs?v=153';
 const profiles=new Map(),owned=new Map();
 export function setOwnedCards(uid,cards){if(!uid)return;owned.set(uid,new Set(Object.values(cards||{}).filter(c=>c&&validGrades(c.grades)).map(c=>c.unit)));if(typeof document!=='undefined')document.dispatchEvent(new Event('card-grades-change'));}
 export const ownedFor=(uid=ownUid())=>owned.get(uid)||new Set();
