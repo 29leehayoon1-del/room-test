@@ -1,3 +1,4 @@
+import {questView,finishTutorial,claimQuest,recordWave} from './quest-rules-v172.mjs';
 import {waveReward} from './wave-reward-v152.mjs';
 import {applyBatch,applySelection,openingCards,releaseAdminSerials,starterEligible171,applyStarter171} from './open-pack-v152.mjs';
 import {makePack,PACK_COST,packField,validKind,NAMES} from './grade-v152.mjs';
@@ -7,7 +8,7 @@ export class WalletError extends Error{constructor(code,message){super(message);
 const fail=(code,message)=>{throw new WalletError(code,message);};
 const validId=id=>typeof id==='string'&&/^[a-zA-Z0-9-]{20,80}$/.test(id);
 const valid=v=>v&&Number.isSafeInteger(v.belde)&&v.belde>=0&&Number.isSafeInteger(v.packs)&&v.packs>=0&&Number.isSafeInteger(v.doublePacks??0)&&(v.doublePacks??0)>=0;
-const walletView=v=>({belde:v.belde,packs:v.packs,doublePacks:v.doublePacks??0});
+const walletView=v=>({belde:v.belde,packs:v.packs,doublePacks:v.doublePacks??0,quest172:{...v.quest172,reached:questView(v).reached}});
 // Keep the server snapshot subscribed until the compare-and-swap finishes.
 // Transactions may otherwise see a cold local null and abort before reading remote data.
 async function warmTransaction(ref,update){let listener;try{
@@ -18,15 +19,15 @@ export function purchaseWallet(v,n,id,admin,kind='regular'){
  if(!valid(v)||!validKind(kind))return;
  const prior=v.purchaseReceipts148?.[id];if(prior)return prior.count===n&&(prior.kind||'regular')===kind?v:undefined;
  const field=packField(kind),balance=v[field]??0,cost=PACK_COST[kind]*n;
- if(![1,10].includes(n)||!validId(id)||(!admin&&v.belde<cost)||!Number.isSafeInteger(balance+n))return;
+ if((!Number.isSafeInteger(n)||n<1||n>100)||!validId(id)||(!admin&&v.belde<cost)||!Number.isSafeInteger(balance+n))return;
  return {...v,belde:admin?v.belde:v.belde-cost,[field]:balance+n,purchaseReceipts148:{...v.purchaseReceipts148,[id]:{count:n,kind}}};
 }
 export async function walletRequest(db,uid,data,{draw=n=>randomInt(n),now=()=>Date.now(),stage=()=>{}}={}){
  if(!uid)fail('unauthenticated','Sign in first.');
  const action=data?.action,id=data?.id,n=data?.count??(action==='open'?1:undefined),kind=data?.kind??'regular';
- if(!['init','buy','open','repair','status','selectGrade','beginRun','waveReward'].includes(action))fail('invalid-argument','Unknown wallet operation.');
+ if(!['init','buy','open','repair','status','selectGrade','beginRun','waveReward','questStatus','finishTutorial','claimQuest'].includes(action))fail('invalid-argument','Unknown wallet operation.');
  if(['buy','open'].includes(action)&&!validId(id))fail('invalid-argument','Invalid request ID.');
- if(['buy','open'].includes(action)&&(![1,10].includes(n)||!validKind(kind)))fail('invalid-argument','Choose one or ten packs and a valid pack type.');
+ if(['buy','open'].includes(action)&&((!Number.isSafeInteger(n)||n<1||n>100)||!validKind(kind)))fail('invalid-argument','Choose 1–100 packs per request and a valid pack type.');
  if(action==='selectGrade'&&(!Object.hasOwn(NAMES,data.unit||'')||typeof data.cardId!=='string'||! /^[a-zA-Z0-9-]{20,90}$/.test(data.cardId)))fail('invalid-argument','Invalid grade selection.');
  stage('identity');const [profile,adminSnap]=await Promise.all([db.ref('profiles/'+uid).get(),db.ref('adminUid').get()]);
  if(!profile.exists())fail('failed-precondition','Game profile missing. Sign out and back in.');
@@ -61,6 +62,11 @@ export async function walletRequest(db,uid,data,{draw=n=>randomInt(n),now=()=>Da
  if(v==null&&action!=='status'){stage('wallet-initialize');const t=await warmTransaction(wallet,current=>current==null?{belde:100,packs:0}:undefined);v=t.snapshot.val()??(await wallet.get()).val();}
  if(v==null&&action==='status')return {version:VERSION,admin,wallet:null};
  if(!valid(v))fail('failed-precondition','Wallet data is invalid. Existing balance was not changed.');
+ if(action==='questStatus')return {version:VERSION,admin,wallet:walletView(v),quest:questView(v)};
+ if(action==='finishTutorial'||action==='claimQuest'){
+  stage('quest-transaction');const t=await warmTransaction(wallet,current=>{if(!valid(current))return;const next=action==='finishTutorial'?finishTutorial(current):claimQuest(current,data.quest);return next&&Number.isSafeInteger(next.belde)?next:undefined;});
+  if(!t.committed)fail('failed-precondition','Quest is not ready to claim.');const w=t.snapshot.val();return {version:VERSION,admin,wallet:walletView(w),quest:questView(w)};
+ }
  if(action==='beginRun'||action==='waveReward'){
   const run=data.run,mode=data.mode,wave=data.wave,kind=data.roomKind,time=now();
   if(!['solo','coop'].includes(mode)||typeof run!=='string'||!/^[-a-zA-Z0-9_]{8,80}$/.test(run)||action==='waveReward'&&!waveReward(wave))fail('invalid-argument','Invalid battle reward request.');
@@ -87,7 +93,7 @@ export async function walletRequest(db,uid,data,{draw=n=>randomInt(n),now=()=>Da
    }else if(entry.paid?.[wave])return current;
    const amount=waveReward(wave);if(!Number.isSafeInteger(current.belde+amount))return;
    runs[key]=mode==='solo'?{...entry,claimed:wave,lastClaimAt:time}:{...entry,paid:{...entry.paid,[wave]:true}};
-   return {...current,belde:admin?current.belde:current.belde+amount,rewardRuns152:runs};
+   return recordWave({...current,belde:admin?current.belde:current.belde+amount,rewardRuns152:runs},wave);
   });
   if(!t.committed)fail('failed-precondition',reason);
   return {version:VERSION,admin,wallet:walletView(t.snapshot.val()),earned:action==='waveReward'?waveReward(wave):0};
