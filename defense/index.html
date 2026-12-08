@@ -18,7 +18,7 @@
     #titleScreen {
       position: fixed; inset: 0; overflow: hidden;
       background-color: #142b4b;
-      background-image: url('./beach-title.webp'), url('./beach-title.svg');
+      background-image: url('./beach-title.svg');
       background-position: center center, center center;
       background-size: cover, cover;
       background-repeat: no-repeat, no-repeat;
@@ -36,6 +36,11 @@
     .hit-play { left: 48.8%; top: 51.7%; width: 26.8%; height: 13%; }
     .hit-settings { left: 48.8%; top: 65.9%; width: 24.2%; height: 11.7%; }
     .hit-quit { left: 48.8%; top: 78.1%; width: 24.2%; height: 11.6%; }
+
+    /* Exact 16:9 generated beach artwork button hit areas. */
+    #titleScreen.generated-art .hit-play { left: 49.3%; top: 46.9%; width: 25%; height: 11.7%; }
+    #titleScreen.generated-art .hit-settings { left: 49.3%; top: 60.4%; width: 22.6%; height: 10.5%; }
+    #titleScreen.generated-art .hit-quit { left: 49.3%; top: 71.8%; width: 22.6%; height: 10%; }
 
     #emptyGame { position: fixed; inset: 0; background: #101319; }
     .back {
@@ -62,6 +67,8 @@
     @media (orientation: portrait) {
       .hit-play { left: 46.2%; width: 84%; }
       .hit-settings, .hit-quit { left: 46.2%; width: 76%; }
+      #titleScreen.generated-art .hit-play { left: 49.3%; width: 84%; }
+      #titleScreen.generated-art .hit-settings, #titleScreen.generated-art .hit-quit { left: 49.3%; width: 76%; }
     }
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; } }
   </style>
@@ -89,6 +96,13 @@
     const titleScreen = document.getElementById('titleScreen');
     const emptyGame = document.getElementById('emptyGame');
     const settingsDialog = document.getElementById('settingsDialog');
+    // Use the exact generated title image when the asset is present; keep the SVG fallback otherwise.
+    const menuArtProbe = new Image();
+    menuArtProbe.onload = () => {
+      titleScreen.style.backgroundImage = "url('./beach-title.png')";
+      titleScreen.classList.add('generated-art');
+    };
+    menuArtProbe.src = './beach-title.png';
     function showMenu() {
       emptyGame.hidden = true;
       titleScreen.hidden = false;
