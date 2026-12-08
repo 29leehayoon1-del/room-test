@@ -74,7 +74,7 @@ export async function walletRequest(db,uid,data,{draw=n=>randomInt(n),now=()=>Da
    return {...current,belde:current.belde+DAILY_REWARD,dailyReward173:{date:today,claimedAt:time,timeZone:DAILY_TIME_ZONE}};
   });
   const saved=t.snapshot.val();
-  if(!valid(saved))fail('aborted','Daily reward could not be saved. Retry the claim.');
+  if(!t.committed||!valid(saved))fail('aborted','Daily reward could not be saved. Retry the claim.');
   return {version:VERSION,admin,wallet:walletView(saved),dailyReward:{date:today,amount:granted?DAILY_REWARD:0,alreadyClaimed:!granted,timeZone:DAILY_TIME_ZONE}};
  }
  if(action==='questStatus')return {version:VERSION,admin,wallet:walletView(v),quest:questView(v)};
