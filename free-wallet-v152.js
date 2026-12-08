@@ -1,8 +1,50 @@
-import {WALLET_URL} from './free-wallet-config-v149.js?v=180';
+import {WALLET_URL} from './free-wallet-config-v149.js?v=181';
+const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+const retryableStatus=status=>[408,425,429,500,502,503,504].includes(status);
 export function createFreeWallet(auth){return async data=>{
  if(!WALLET_URL)throw Object.assign(Error('Free wallet not configured. Run bash deploy-free-v149.sh first.'),{code:'failed-precondition'});
  const user=auth.currentUser;if(!user)throw Object.assign(Error('Sign in first.'),{code:'unauthenticated'});
- let r;try{r=await fetch(WALLET_URL+'/wallet',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+await user.getIdToken()},body:JSON.stringify(data)});}catch{throw Object.assign(Error('Free wallet is unreachable. Retry the same request.'),{code:'unavailable'});}
- let j;try{j=await r.json();}catch{throw Object.assign(Error('Free wallet returned an invalid response. Retry the same request.'),{code:'unavailable'});}
- if(!r.ok||j.error){const e=j.error||{};throw Object.assign(Error(e.message||'Free wallet request failed.'),{code:e.code||'unavailable',details:e.details});}return j;
+ // Open and buy are idempotent: retries reuse the same request ID and cannot double-charge.
+ const requestId=typeof data?.id==='string'?data.id:null;
+ const retrySafe=['open','buy'].includes(data?.action)&&!!requestId;
+ const maxAttempts=retrySafe?4:1;
+ const token=await user.getIdToken();
+ for(let attempt=1;attempt<=maxAttempts;attempt++){
+  let response;
+  const controller=new AbortController();
+  const timeout=setTimeout(()=>controller.abort(),15000);
+  try{
+   response=await fetch(WALLET_URL+'/wallet',{
+    method:'POST',
+    headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},
+    body:JSON.stringify(data),
+    signal:controller.signal
+   });
+  }catch(error){
+   if(attempt<maxAttempts){await pause(350*2**(attempt-1));continue;}
+   throw Object.assign(Error('Network connection to the free Worker failed after '+attempt+' attempts ('+(error?.name||'NetworkError')+').'),{
+    code:'unavailable',
+    details:{requestId,attempts:attempt,networkError:error?.name||'NetworkError'}
+   });
+  }finally{clearTimeout(timeout);}
+  let result;
+  try{result=await response.json();}
+  catch(error){
+   if(retrySafe&&attempt<maxAttempts&&retryableStatus(response.status)){await pause(350*2**(attempt-1));continue;}
+   throw Object.assign(Error('Worker returned a non-JSON response (HTTP '+response.status+').'),{
+    code:'unavailable',details:{requestId,attempts:attempt,httpStatus:response.status}
+   });
+  }
+  if(!response.ok||result.error){
+   const e=result.error||{};
+   const shouldRetry=retrySafe&&attempt<maxAttempts&&(retryableStatus(response.status)||['unavailable','aborted'].includes(e.code));
+   if(shouldRetry){await pause(350*2**(attempt-1));continue;}
+   throw Object.assign(Error(e.message||'Free wallet request failed (HTTP '+response.status+').'),{
+    code:e.code||'unavailable',
+    details:{...(e.details||{}),...(retrySafe?{requestId,attempts:attempt}:{}),httpStatus:response.status}
+   });
+  }
+  return result;
+ }
+ throw Object.assign(Error('Free wallet request failed after retries.'),{code:'unavailable',details:{requestId,attempts:maxAttempts}});
 };}
