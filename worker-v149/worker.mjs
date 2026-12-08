@@ -63,10 +63,11 @@ export default {async fetch(request,env){
  if(origin&&!ALLOWED_ORIGINS.has(origin))
    return reply({error:{code:'permission-denied',message:'Origin not allowed.'}},403);
  const path=new URL(request.url).pathname;if(path==='/health'&&request.method==='GET')return reply({version:'v152',backend:'workers-free',wave20:true,starter171:true,quest172:true,packBatch172:true,configured:!!env.FIREBASE_SERVICE_ACCOUNT});
- if(path!=='/wallet')return reply({error:{code:'not-found',message:'Unknown route.'}},404);
+ const authDiagnostic=path==='/debug-auth';
+ if(path!=='/wallet'&&!authDiagnostic)return reply({error:{code:'not-found',message:'Unknown route.'}},404);
  if(request.method==='OPTIONS')return new Response(null,{status:204,headers:cors});if(request.method!=='POST')return reply({error:{code:'invalid-argument',message:'POST required.'}},405);
  let stage='authentication';try{
-  const uid=await verifyUser(request);stage='request';const raw=await request.text();if(raw.length>4096)throw new WalletError('invalid-argument','Request too large.');let data;try{data=JSON.parse(raw);}catch{throw new WalletError('invalid-argument','Invalid JSON.');}
+  const uid=await verifyUser(request);if(authDiagnostic)return reply({ok:true,version:VERSION,auth:'verified'});stage='request';const raw=await request.text();if(raw.length>4096)throw new WalletError('invalid-argument','Request too large.');let data;try{data=JSON.parse(raw);}catch{throw new WalletError('invalid-argument','Invalid JSON.');}
   stage='service-account';const db=restDatabase(await googleToken(env));const result=await walletRequest(db,uid,data,{stage:s=>{stage=s;}});return reply({data:result});
  }catch(e){const expected=e instanceof WalletError;const code=expected?e.code:'unavailable';if(!expected)console.error('Wallet error',stage,String(e.message).slice(0,200));return reply({error:{code,message:expected?e.message:`Free wallet could not complete ${stage}. Retry the same request.`,details:{version:VERSION,stage}}},code==='unauthenticated'?401:code==='permission-denied'?403:expected?400:503);}
 }};
