@@ -1,2 +1,15 @@
 
 backup-before-*/
+
+# Local/build artifacts
+.DS_Store
+Thumbs.db
+node_modules/
+dist/
+coverage/
+.cache/
+*.log
+*.tmp
+*.swp
+*.pyc
+__pycache__/
