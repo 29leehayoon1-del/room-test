@@ -1,0 +1,30 @@
+/* Belde Tower v1.74 — generated premium pack art and clean, responsive opening modal. */
+#shopPage .collection173,#shopPage .card-inventory144{display:none!important}
+#shopPage .pack-art133 img{width:100%;height:auto;max-height:205px;object-fit:contain;filter:drop-shadow(0 12px 18px #0008);}
+#shopPage>article.pack133{align-items:center;}
+#shopPage>article.pack133 .pack-art133{align-self:center;min-height:160px;align-items:center;}
+#shopPage>article.double151 .pack-art133 img{filter:drop-shadow(0 12px 18px #8c65ca44);}
+.pack-dialog151{background:radial-gradient(ellipse at 50% 42%,#20243a 0%,#111522 62%,#0b0e18 100%);border:1px solid #786344;border-radius:20px;color:#f4eddf;box-shadow:0 28px 90px #000b,inset 0 1px #f5d38a30;}
+.pack-dialog151::backdrop{background:#03050bdc;backdrop-filter:blur(7px);}
+.pack-dialog151 .pack-head144{align-items:center;border-bottom:1px solid #ffffff14;padding-bottom:10px;}
+.pack-dialog151 .pack-head144 h2{font-size:clamp(17px,2.6vw,21px);letter-spacing:.01em;}
+.pack-dialog151 .pack-content144{min-height:clamp(290px,48dvh,440px);display:grid;place-items:center;position:relative;overflow:hidden;border-radius:14px;background:radial-gradient(ellipse at 50% 48%,#25243b 0%,#141827 48%,#0a0d17 100%);}
+.pack-dialog151 .pack-gesture173{width:min(100%,330px);max-width:330px;aspect-ratio:300/370;border-radius:16px;touch-action:none;cursor:grab;user-select:none;outline-offset:4px;filter:drop-shadow(0 18px 22px #0009);}
+.pack-dialog151 .pack-gesture173:active{cursor:grabbing;}
+.pack-dialog151 .pack-canvas174{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none;border-radius:14px;}
+.pack-dialog151 .pack-message144{font-size:13px;line-height:1.45;color:#d4d8e5;text-align:center;min-height:26px;margin:10px 0 4px;}
+.pack-dialog151 .pack-actions144{display:flex;justify-content:center;gap:9px;flex-wrap:wrap;}
+.pack-dialog151 .pack-actions144 button{min-height:44px;min-width:118px;border:1px solid #b99656;background:linear-gradient(180deg,#f0d99d,#c9a765);color:#211b13;font-weight:750;border-radius:10px;}
+.pack-dialog151 .pack-actions144 button.ghost{background:#242a3a;color:#ece9e2;border-color:#51596e;}
+.pack-dialog151[data-tutorial-pack-stage=all],.pack-dialog151[data-tutorial-pack-stage=overview]{width:min(96vw,960px);}
+.pack-dialog151[data-tutorial-pack-stage=all] .pack-content144,.pack-dialog151[data-tutorial-pack-stage=overview] .pack-content144{display:block;max-height:66dvh;overflow:auto;min-height:0;padding:12px;background:#101522;}
+.pack-dialog151[data-tutorial-pack-stage=sorting] .pack-content144{background:radial-gradient(ellipse at 50% 50%,#2b2540,#111522 70%);}
+.pack-rain172{display:flex;justify-content:center;align-items:center;min-height:270px;gap:clamp(0px,1vw,10px);width:100%;overflow:hidden;}
+.pack-rain172 img{width:clamp(56px,10vw,108px);height:clamp(120px,26vw,210px);object-fit:contain;filter:drop-shadow(0 12px 12px #0009);animation:packFall174 .72s cubic-bezier(.15,.75,.25,1) both;animation-delay:calc(var(--i)*65ms);transform:translate3d(var(--x),-130vh,0) rotate(var(--rot));}
+@keyframes packFall174{0%{opacity:0;transform:translate3d(var(--x),-130vh,0) rotate(var(--rot)) scale(.84)}72%{opacity:1;transform:translate3d(var(--x),8px,0) rotate(0) scale(1.04)}100%{opacity:1;transform:translate3d(var(--x),0,0) rotate(0) scale(1)}}
+.pack-overview173{max-width:100%;}
+@media(min-width:900px){#shopPage>article.pack133{min-height:300px}#shopPage .pack-art133 img{max-height:230px}}
+@media(max-width:680px){#shopPage{gap:11px}#shopPage>article.pack133{grid-template-columns:minmax(78px,30%) minmax(0,1fr);padding:12px;gap:12px;min-height:0}#shopPage .pack-art133{min-height:125px}#shopPage .pack-art133 img{max-height:155px}#shopPage .pack-copy133{gap:7px}#shopPage .pack-copy133 h2{font-size:18px}#shopPage .pack-buttons133{grid-template-columns:1fr!important}#shopPage .pack-open151{grid-template-columns:1fr 1fr}#shopPage .pack-open151 button{font-size:11px;padding-inline:3px}}
+@media(max-width:390px){#shopPage>article.pack133{grid-template-columns:68px minmax(0,1fr);gap:9px;padding:10px}#shopPage .pack-art133 img{max-height:125px}#shopPage .pack-copy133 h2{font-size:16px}}
+@media(max-height:560px) and (orientation:landscape){.pack-dialog151 .pack-content144{min-height:210px}.pack-dialog151 .pack-gesture173{width:175px}}
+@media(prefers-reduced-motion:reduce){.pack-rain172 img{animation:none;transform:none}}
