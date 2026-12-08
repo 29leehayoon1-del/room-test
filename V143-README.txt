@@ -1,3 +1,0 @@
-Summoning Arena v1.43 — requires installed v1.42.
-No limit on duplicate board pieces beyond board space and existing unique-unit rules. Each ordinary board piece can sustain three living battlefield copies; later deployments refill losses. Two Sheep Herder pieces sustain six, three sustain nine. The existing eight-per-guard-target limit remains unchanged.
-Initial deployments use preparation preview coordinates; reinforcements retain old rear spawn coordinates and cadence. Boss effects retain original artwork with softened cell edges, interpolated effect frames and full opacity at idle. Mobile layout uses five columns and rarity order. No database rule change.

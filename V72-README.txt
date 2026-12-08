@@ -1,7 +1,0 @@
-Summoning Arena v0.72 — Masked Ravager responsiveness
-Based on v0.71. No Firebase rules changes. Both players should use the same version and start a new room.
-- First walk begins on the first simulation step that moves the boss; the walk timestamp is serialized to co-op guests. The existing deployment synchronization grace period is retained.
-- Two retained, decoded transparent WebP sprite atlases replace individual frame swaps for the enemy Ravager. Canvas rendering preserves size, existing artwork and enrage styling; old sprite URLs remain a fallback. Motion 49 frames, roar 88 frames; existing 24 FPS walk and 48 FPS sustained roar.
-- Sixth-punch animation/recovery: 0.32s normal, 0.22s enraged (previously 0.65s/0.35s). Roar windup 0.18s (previously 0.45s); first pulse expected about 0.50s/0.40s after sixth punch, plus simulation tick rounding. Twenty pulses at 0.2s intervals, 13 damage each, 0.25s recovery. Mouth glow begins immediately and expanding rings use the shared simulation timeline. No HP, hit damage, rage threshold, lifesteal or area changes.
-- 81 automated checks: node --experimental-default-type=module test-v72.mjs. Syntax checked all v72 JavaScript modules. Isolated Chromium test decoded both sheets and drew eight distinct frames using the actual renderer; checked visible canvas, hidden fallback, enrage CSS. Live Firebase and full two-player gameplay not verified.
-- Patch ZIP requires an installed v0.71 project with its original assets. Complete ZIP includes the prior build and all v0.72 files.

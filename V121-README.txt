@@ -1,1 +1,0 @@
-v1.21: Spear Thrower cycle-zero deployment has no delay and uses its preparation position and ID. Rebuilt four animation atlases from v1.20 source poses with alpha-aware single-source warps; existing portrait, ability icons, projectile, and combat balance unchanged. Install over v1.20.

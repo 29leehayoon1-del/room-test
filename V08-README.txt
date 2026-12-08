@@ -1,4 +1,0 @@
-Version 0.8 — Named public and private co-op rooms.
-Deploy database-rules.json using the existing firebase.json and then push accounts.html, battle.js, battle.css and assets/ to main. All assets are included for users upgrading from earlier versions.
-Co-op opens a room browser. Rooms automatically start when a second authenticated player joins. Private rooms have a random 8-character code and are never listed publicly. Unfilled rooms expire in five minutes; closing a room removes it. Old expired room records may remain after a host disconnects. Existing account, progress and legacy room rules are unchanged. Goblin width is 7.79% (previously 8.2%), exactly 5% smaller.
-Tested public/private join, wrong code rejection, closure, solo, and shared skip votes using a simulated shared database in Chromium. Actual Firebase rule compilation and live multi-device synchronization still need validation in your project.

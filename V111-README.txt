@@ -1,1 +1,0 @@
-v1.11: Select an owned board unit or recruit in pocket, then Sell. Legendary 2^(rank-1); epic/lower floor(2^(rank-1)/2). Recruits use lower rate; Promise 1, Rimuru and SpiritSummoner protected. Already deployed actors are unaffected; future deployment plans update. No Firebase rule changes.

@@ -1,2 +1,0 @@
-Summoning Arena v1.16
-Blood Demon (enemy and recruited): 3% normal / 30% Feast lifesteal. Shadow Demon: +20% basic, crystal and spear damage (recruited basic and spear too). Late-wave drawing limited to approximately 30 FPS; combat simulation and network cadence unchanged. Cached field dimensions, reduced UI refresh work, restored Promise 1 butterflies in preparation and combat idle. Requires v1.15.

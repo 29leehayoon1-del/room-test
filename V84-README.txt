@@ -1,5 +1,0 @@
-Summoning Arena v0.84 — Icon audit
-Requires installed v0.83. No Firebase changes. No changes to v0.83 speed or combat rules.
-31 distinct unit identities/forms, 93 separate portrait/passive/active image paths; decoded-pixel SHA-256 duplicate check and Chromium renderer check passed for all 93. Every identity uses the same portrait wherever it appears, not its ability art. Recruited guard is canonicalized to recruited Goblin by existing game rules. Multiple copies of the same unit intentionally use that unit's own portrait.
-The game uses a centralized icon registry in ability-v84.js. New artwork includes generated image tiles, original effect illustrations and retained nonduplicated existing art. Some generated skill tiles were extracted from larger compositions, and certain recruit effects use simpler drawn art. Existing v0.83 gameplay mechanics are preserved; live multiplayer is not verified.
-Local mocked-account Chromium tests passed for 5 Layout hold panels, board mouse/touch hold, enemy roster hold, drag move, wave advance and all 93 rendered images. No page errors.

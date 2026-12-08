@@ -1,5 +1,0 @@
-Summoning Arena v0.89 — Sheep Herder art and combat repair
-Requires installed v0.88 hotfix (or existing v0.87+v0.88 files). Extract into repository root.
-Three separately generated icons and three 16-pose transparent sprite sheets are integrated. Transformation 27 frames (0.9s), run 24 frames (0.8s loop), attack 16 frames (0.53s), all sampled at 30 frames per combat second. Intermediate frames use alpha crossfades, not newly drawn poses. Actual FPS varies by device.
-Sheep Herder can be assigned by dragging onto an ally for 1 second; five per board target. Guard choice follows moved pieces. Attack impacts now apply damage. Death heals other sheep by 25% max HP. Stationary targets use sheep's default movement speed. Added Layout and stats cards. Restored recruited Ravager portrait and animation paths; new rear-facing Ravager art is not included.
-Tests: node test-v89.mjs (requires earlier version modules). Local browser navigation was blocked; browser gestures and live multiplayer not verified. No Firebase rules changes included.

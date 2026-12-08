@@ -1,2 +1,0 @@
-Summoning Arena v1.10
-Preparation now previews all occupied slots for both players, including recruits and secret units. Preview rows are spread for readability; combat spawning is unchanged. Pocket-only recruits are not shown. Recruited dragons show at their saved position (remote players use existing synchronized coordinates), with the local move control retained. Stats and battle inspection use the current Absorber portrait. Requires installed v109; no Firebase changes.

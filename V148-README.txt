@@ -1,6 +1,0 @@
-Summoning Arena v1.48 — wallet service and portrait layout
-Requires v1.47. All other game modules remain unchanged.
-Wallet initialization, purchasing and opening are authenticated callable operations through arenaWallet148. The server validates account identity and admin privilege. Existing balances, purchased packs, cards, grades and opening IDs are preserved. Purchase retries retain a receipt ID and do not charge twice. Existing pending opening IDs are reused. Admin purchases remain free; admin cards never consume public serials.
-The migration locks direct browser writes to wallets133; older game clients must update to purchase packs. Previously purchased packs can still be opened by the retained old callable. Database reads remain account-scoped. No wallet balances are reset.
-Deploy the new Functions codebase and the merged database rules with deploy-v148.sh. This is required and requires Firebase CLI login, project access, and Functions billing. If deployment fails, do not assume the server is fixed. To inspect live errors: firebase functions:log --only arenaWallet148 --project room-test-98837
-Local tests: node --experimental-default-type=module test-v148.mjs. Tests use a mock database; they do not verify deployed Firebase permissions.

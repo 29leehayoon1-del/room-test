@@ -1,2 +1,0 @@
-Summoning Arena v1.24 — corrected cumulative installer
-Requires v1.22 (or later). Includes v1.23 files and v1.24 red-eyed full-robe portrait. Fixed manifest paths, Belde lock exemption and reserve-card lock display. Promise 1 max card is shown when equipped. Old ZIPs are not moved or deleted.
