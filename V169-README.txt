@@ -1,0 +1,2 @@
+BELDE v1.69 — Home launcher
+After successful sign-in (including an existing session), show a single-app home screen. Click Belde Tower to open the unchanged game. Home returns to launcher without signing out; unavailable while in battle, room browser, or tutorial. Sign out is available on either screen. New-user tutorial starts on game launch. The black B icon is shared by the launcher, browser favicon and Apple touch icon. No Firebase configuration or combat scripts are modified. This is an incremental installer for your current game repo, not a standalone game.

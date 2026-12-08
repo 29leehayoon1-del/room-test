@@ -1,0 +1,24 @@
+/* Standalone account launcher: existing battle layout remains untouched. */
+#beldeHome169{min-height:100vh;min-height:100dvh;color:#fff;position:relative;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 0% 100%,#eaa07f 0%,transparent 48%),radial-gradient(ellipse at 92% 3%,#67b8c5 0%,transparent 52%),linear-gradient(155deg,#32657e 0%,#1486a5 48%,#174760 100%);font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+#beldeHome169::before{content:"";position:absolute;inset:0;z-index:-1;opacity:.20;background:repeating-linear-gradient(133deg,transparent 0px,rgba(255,255,255,.12) 1px,transparent 3px,transparent 8px);pointer-events:none}
+#beldeHome169 .home-shell169{width:min(100%,880px);min-height:100vh;min-height:100dvh;margin:auto;padding:max(22px,env(safe-area-inset-top)) clamp(22px,5vw,42px) max(20px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:32px}
+#beldeHome169 .home-top169{display:flex;align-items:center;justify-content:space-between;gap:16px;text-shadow:0 1px 5px #0005}
+#beldeHome169 .home-user169{display:flex;flex-direction:column;gap:2px;min-width:0}
+#beldeHome169 .home-user169 small{font-size:11px;letter-spacing:.13em;text-transform:uppercase;opacity:.85}
+#beldeHome169 #homeIdentity169{font-size:19px;overflow-wrap:anywhere}
+#beldeHome169 .home-clock169{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+#beldeHome169 .home-apps169{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px 12px;align-content:start;flex:1}
+#beldeHome169 .home-app169{background:none;border:0;color:white;display:flex;align-items:center;flex-direction:column;gap:8px;padding:3px;min-width:0;text-shadow:0 1px 5px #0008;border-radius:18px;font-weight:500;line-height:1.2;transition:transform .16s ease;touch-action:manipulation}
+#beldeHome169 .home-app169 img{display:block;width:min(100%,100px);height:auto;aspect-ratio:1;object-fit:cover;border-radius:23%;box-shadow:0 4px 12px #081d3345;background:#000}
+#beldeHome169 .home-app169 span{font-size:clamp(11px,2.9vw,14px);white-space:nowrap;letter-spacing:-.2px}
+#beldeHome169 .home-app169:active{transform:scale(.92)}
+@media(hover:hover){#beldeHome169 .home-app169:hover{transform:translateY(-3px)}}
+#beldeHome169 .home-bottom169{display:grid;justify-items:center;gap:16px;margin-top:auto}
+#beldeHome169 .home-dot169{width:7px;height:7px;border-radius:50%;background:white;box-shadow:0 1px 4px #0004}
+#beldeHome169 .home-dock169{width:100%;display:flex;justify-content:center;align-items:center;min-height:62px;padding:10px;border:1px solid #ffffff35;border-radius:24px;background:#ffffff20;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
+#beldeHome169 #homeLogout169{background:#ffffff20;color:white;border:1px solid #ffffff45;border-radius:14px;font-weight:600;font-size:13px;padding:10px 20px}
+#beldeHome169 #homeStatus169{min-height:1.4em;margin:0;color:white;text-align:center;font-size:12px}
+#homeReturn169{display:inline-flex;align-items:center;justify-content:center;gap:5px;font-size:12px;padding:7px 10px;white-space:nowrap}
+#game:has(.workspace.playing) #homeReturn169,#game:has(.workspace.browsing) #homeReturn169,html[data-tutorial158] #homeReturn169{display:none!important}
+@media(max-width:360px){#beldeHome169 .home-shell169{padding-inline:14px}#beldeHome169 .home-apps169{gap:16px 7px}}
+@media(prefers-reduced-motion:reduce){#beldeHome169 .home-app169{transition:none}}
