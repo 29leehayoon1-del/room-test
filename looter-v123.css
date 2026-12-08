@@ -2,5 +2,6 @@
 
 /* Keep the Looter animation canvas and summon layer inside its battlefield token. */
 .monster.friendly.looter-actor122{width:10.5%;height:auto;aspect-ratio:1;}
-.monster.friendly.looter-actor122>img,.monster.friendly.looter-actor122>canvas.looter-canvas122{position:absolute;inset:0;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;transform:none!important;scale:1!important;}
-.monster.friendly.looter-actor122>.summon-intro138{display:none!important;}
+.monster.friendly.looter-actor122>img:first-child,.monster.friendly.looter-actor122>canvas.looter-canvas122{position:absolute;inset:0;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;transform:none!important;scale:1!important;}
+/* Defensive guard: a canvas can only be visible on the matching actor type. */
+.monster:not(.looter-actor122)>canvas.looter-canvas122,.monster:not(.spear-actor117)>canvas.spear-canvas118,.monster>canvas.looter-canvas122[hidden],.monster>canvas.spear-canvas118[hidden]{display:none!important;}
