@@ -10,3 +10,8 @@
  color:#241b0c;font-size:9px;font-weight:900;letter-spacing:.08em;
  box-shadow:0 2px 8px #0008;
 }
+
+/* Single-action top-seal tear renderer. */
+.pack-dialog151 .pack-canvas176{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none;border-radius:14px;}
+.pack-dialog151 .pack-gesture173{cursor:pointer;}
+.pack-dialog151 .pack-gesture173:active{cursor:grabbing;}
