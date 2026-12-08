@@ -106,7 +106,7 @@ export function packCanvas(src,kind='regular'){
    const q=clamp(p);
    if(q<=.34)drawTearPreview(ctx,im,q/.34);
    else {drawPackBody(ctx,im);drawTopFlap(ctx,im,(q-.34)/.66);}
-  }else if(mode==='open-top')drawOpened(ctx,im,.62);
+  }else if(mode==='open-top')drawOpened(ctx,im,.84);
   else if(mode==='shoot')drawShoot(ctx,im,p);
   else drawFront(ctx,im);
  }
