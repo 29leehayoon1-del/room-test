@@ -20,8 +20,10 @@ printf '%s\n' "$health" | python3 -c '
 import json,sys
 h=json.load(sys.stdin)
 print(json.dumps(h,indent=2))
-assert h.get("version")=="v152", "Unexpected Worker version"
+assert h.get("version")=="v153", "Unexpected Worker version"
 assert h.get("configured") is True, "FIREBASE_SERVICE_ACCOUNT secret is missing"
+assert h.get("dailyReward173")==300, "Daily reward endpoint is not deployed"
+assert h.get("quest173") is True, "Expanded quest rewards are not deployed"
 '
 
 echo
@@ -43,5 +45,5 @@ printf '%s\n' "$headers" | tr -d '\r' | grep -Fqi "access-control-allow-methods:
 }
 
 echo
-echo "SUCCESS: Worker is deployed, configured, and allows $GAME_ORIGIN."
+echo "SUCCESS: Worker v153 is deployed, configured, and allows $GAME_ORIGIN. Daily reward: 300 Belde at 12:00 AM Pacific Time."
 echo "Game: https://belde.vercel.app"
