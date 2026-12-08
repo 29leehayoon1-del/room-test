@@ -22,8 +22,9 @@ h=json.load(sys.stdin)
 print(json.dumps(h,indent=2))
 assert h.get("version")=="v153", "Unexpected Worker version"
 assert h.get("configured") is True, "FIREBASE_SERVICE_ACCOUNT secret is missing"
-assert h.get("dailyReward173")==300, "Daily reward endpoint is not deployed"
+assert h.get("dailyReward173")==900, "Daily reward endpoint is not deployed"
 assert h.get("quest173") is True, "Expanded quest rewards are not deployed"
+assert h.get("questReward178")==300 and h.get("startingBelde178")==300 and h.get("waveReward178")==[300,600], "Triple reward update is not deployed"
 '
 
 echo
@@ -45,5 +46,5 @@ printf '%s\n' "$headers" | tr -d '\r' | grep -Fqi "access-control-allow-methods:
 }
 
 echo
-echo "SUCCESS: Worker v153 is deployed, configured, and allows $GAME_ORIGIN. Daily reward: 300 Belde at 12:00 AM Pacific Time."
+echo "SUCCESS: Worker v153 is deployed, configured, and allows $GAME_ORIGIN. Daily reward: 900 Belde at 12:00 AM Pacific Time."
 echo "Game: https://belde.vercel.app"
