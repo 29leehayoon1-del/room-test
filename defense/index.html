@@ -1,12 +1,126 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#111214">
-<title>Belde Defense</title>
-<link rel="icon" type="image/svg+xml" href="./icon.svg">
-<style>html,body{margin:0;min-height:100%;background:#111214;color-scheme:dark}body{min-height:100dvh}</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="Card Battle — a summer beach game lobby.">
+  <title>Card Battle!</title>
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
+  <link rel="apple-touch-icon" href="./icon.svg">
+  <style>
+    :root { color-scheme: dark; font-family: system-ui, sans-serif; }
+    * { box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: #101b2d; }
+    button { font: inherit; }
+    [hidden] { display: none !important; }
+
+    #titleScreen {
+      position: fixed; inset: 0; overflow: hidden;
+      background-color: #142b4b;
+      background-image: url('./beach-title.webp'), url('./beach-title.svg');
+      background-position: center center, center center;
+      background-size: cover, cover;
+      background-repeat: no-repeat, no-repeat;
+      isolation: isolate;
+    }
+    .hit {
+      position: absolute; z-index: 2; display: block; padding: 0;
+      border: 0; border-radius: 14px; background: transparent;
+      cursor: pointer; -webkit-tap-highlight-color: transparent;
+      transform: translateX(-50%);
+    }
+    .hit:hover { background: rgba(255,255,255,.035); box-shadow: 0 0 0 2px rgba(255,255,255,.22), 0 0 28px rgba(255,239,170,.18); }
+    .hit:active { background: rgba(255,255,255,.08); }
+    .hit:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+    .hit-play { left: 48.8%; top: 51.7%; width: 26.8%; height: 13%; }
+    .hit-settings { left: 48.8%; top: 65.9%; width: 24.2%; height: 11.7%; }
+    .hit-quit { left: 48.8%; top: 78.1%; width: 24.2%; height: 11.6%; }
+
+    #emptyGame { position: fixed; inset: 0; background: #101319; }
+    .back {
+      position: absolute; top: max(18px, env(safe-area-inset-top)); left: max(18px, env(safe-area-inset-left));
+      padding: 10px 18px; color: #fff; background: rgba(255,255,255,.12);
+      border: 1px solid rgba(255,255,255,.3); border-radius: 9px;
+      font-weight: 700; cursor: pointer;
+    }
+    .back:hover { background: rgba(255,255,255,.2); }
+    #settingsDialog {
+      position: fixed; inset: 0; z-index: 5; display: grid; place-items: center;
+      padding: 24px; background: rgba(8,15,30,.48); backdrop-filter: blur(5px);
+    }
+    .settings-panel {
+      width: min(360px, 100%); padding: 28px; text-align: center;
+      color: #fff; background: rgba(27,43,70,.96);
+      border: 1px solid rgba(255,255,255,.25); border-radius: 16px;
+      box-shadow: 0 18px 60px rgba(0,0,0,.35);
+    }
+    .settings-panel h1 { margin: 0 0 12px; font-size: 22px; }
+    .settings-panel p { margin: 0 0 22px; color: #d8e1f0; }
+    .settings-panel button { padding: 10px 22px; border: 0; border-radius: 8px; color: #26324a; background: #fff; font-weight: 800; cursor: pointer; }
+
+    @media (orientation: portrait) {
+      .hit-play { left: 46.2%; width: 84%; }
+      .hit-settings, .hit-quit { left: 46.2%; width: 76%; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; } }
+  </style>
 </head>
-<body></body>
+<body>
+  <main id="titleScreen" aria-label="Card Battle main menu">
+    <button class="hit hit-play" id="playButton" aria-label="Play"></button>
+    <button class="hit hit-settings" id="settingsButton" aria-label="Settings"></button>
+    <button class="hit hit-quit" id="quitButton" aria-label="Quit"></button>
+  </main>
+
+  <main id="emptyGame" aria-label="Card Battle game area" hidden>
+    <button class="back" id="backButton" type="button">← BACK</button>
+  </main>
+
+  <section id="settingsDialog" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" hidden>
+    <div class="settings-panel">
+      <h1 id="settingsTitle">SETTINGS</h1>
+      <p>Settings will be added later.</p>
+      <button id="closeSettings" type="button">BACK</button>
+    </div>
+  </section>
+
+  <script>
+    const titleScreen = document.getElementById('titleScreen');
+    const emptyGame = document.getElementById('emptyGame');
+    const settingsDialog = document.getElementById('settingsDialog');
+    function showMenu() {
+      emptyGame.hidden = true;
+      titleScreen.hidden = false;
+      document.getElementById('playButton').focus({preventScroll:true});
+    }
+    document.getElementById('playButton').addEventListener('click', () => {
+      titleScreen.hidden = true;
+      emptyGame.hidden = false;
+      document.getElementById('backButton').focus({preventScroll:true});
+    });
+    document.getElementById('backButton').addEventListener('click', showMenu);
+    document.getElementById('settingsButton').addEventListener('click', () => {
+      settingsDialog.hidden = false;
+      document.getElementById('closeSettings').focus({preventScroll:true});
+    });
+    document.getElementById('closeSettings').addEventListener('click', () => {
+      settingsDialog.hidden = true;
+      document.getElementById('settingsButton').focus({preventScroll:true});
+    });
+    document.getElementById('quitButton').addEventListener('click', () => {
+      window.location.assign('/');
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') {
+        if (!settingsDialog.hidden) {
+          settingsDialog.hidden = true;
+          document.getElementById('settingsButton').focus({preventScroll:true});
+        } else if (!emptyGame.hidden) {
+          showMenu();
+        }
+      }
+    });
+  </script>
+</body>
 </html>
