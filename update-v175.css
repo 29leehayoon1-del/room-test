@@ -1,0 +1,12 @@
+/* v1.75 reveal ordering: best pull is highlighted at the top of the bulk overview. */
+.pack-result-grid173 .best-pull175{
+ border-color:#e4c16b;
+ box-shadow:0 0 0 1px #e4c16b55,0 0 18px #e4c16b3d;
+}
+.pack-result-grid173 .best-pull-label175{
+ position:absolute;top:7px;left:7px;z-index:3;
+ padding:4px 7px;border:1px solid #f0d48b;border-radius:6px;
+ background:linear-gradient(180deg,#f5dfa6,#c69b4c);
+ color:#241b0c;font-size:9px;font-weight:900;letter-spacing:.08em;
+ box-shadow:0 2px 8px #0008;
+}
