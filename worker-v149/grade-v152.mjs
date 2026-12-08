@@ -1,4 +1,4 @@
-export const GRADES=Object.freeze({'F-':70,F:75,'F+':80,'D-':85,D:90,'D+':95,'C-':100,C:105,'C+':110,'B-':115,B:120,'B+':125,'A-':130,A:140,'A+':150,'S-':160,S:170,'S+':180,Z:200});
+export const GRADES=Object.freeze({'F-':70,F:75,'F+':80,'D-':85,D:90,'D+':95,'C-':100,C:105,'C+':110,'B-':115,B:120,'B+':125,'A-':130,A:140,'A+':150,'S-':160,S:170,'S+':180,Z:400});
 export const FAMILIES=Object.freeze([['F',40000],['D',27000],['C',15000],['B',12500],['A',5000],['S',499],['Z',1]]);
 export const UNITS=Object.freeze(['knight','promise2','promise3','sniper','spear','sheepherder','looter','tempest','waterqueen']);
 export const NAMES=Object.freeze({knight:'Knight',promise2:'Shield Master',promise3:'Absorber',sniper:'Sniper',spear:'Spear Thrower',sheepherder:'Sheep Herder',looter:'Looter',promise1:'Promise 1',tempest:'Triplets',waterqueen:'Tideweaver'});
