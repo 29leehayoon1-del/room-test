@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")" && pwd)"
+WORKER_DIR="$ROOT/worker-v149"
+WORKER_URL="https://summoning-arena-wallet.summoning-arena-belde.workers.dev"
+GAME_ORIGIN="https://belde.vercel.app"
+
+command -v npx >/dev/null 2>&1 || { echo "Node.js/npm (npx) is required." >&2; exit 1; }
+command -v curl >/dev/null 2>&1 || { echo "curl is required." >&2; exit 1; }
+command -v python3 >/dev/null 2>&1 || { echo "Python 3 is required." >&2; exit 1; }
+
+echo "Deploying the free Cloudflare Worker..."
+(cd "$WORKER_DIR" && npx --yes wrangler@4 deploy)
+
+echo
+echo "Checking Worker health..."
+health="$(curl -fsS --retry 3 --retry-delay 2 --max-time 20 "$WORKER_URL/health?check=$(date +%s)")"
+printf '%s\n' "$health" | python3 -c '
+import json,sys
+h=json.load(sys.stdin)
+print(json.dumps(h,indent=2))
+assert h.get("version")=="v152", "Unexpected Worker version"
+assert h.get("configured") is True, "FIREBASE_SERVICE_ACCOUNT secret is missing"
+'
+
+echo
+echo "Checking browser preflight for $GAME_ORIGIN..."
+headers="$(curl -sS -D - -o /dev/null --max-time 20 -X OPTIONS \
+  -H "Origin: $GAME_ORIGIN" \
+  -H "Access-Control-Request-Method: POST" \
+  -H "Access-Control-Request-Headers: authorization,content-type" \
+  "$WORKER_URL/wallet")"
+printf '%s\n' "$headers" | tr -d '\r' | grep -Fqi "access-control-allow-origin: $GAME_ORIGIN" || {
+  printf '%s\n' "$headers"
+  echo "CORS preflight failed: Worker did not allow $GAME_ORIGIN." >&2
+  exit 1
+}
+printf '%s\n' "$headers" | tr -d '\r' | grep -Fqi "access-control-allow-methods: POST, GET, OPTIONS" || {
+  printf '%s\n' "$headers"
+  echo "CORS preflight failed: POST is not allowed." >&2
+  exit 1
+}
+
+echo
+echo "SUCCESS: Worker is deployed, configured, and allows $GAME_ORIGIN."
+echo "Game: https://belde.vercel.app"
