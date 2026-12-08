@@ -1110,6 +1110,102 @@
           ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 32"
         }
       }
+    },
+    "cardJourneyPublicRoomsV2": {
+      ".read": "auth != null && root.child('profiles').child(auth.uid).exists() && query.orderByChild === 'state' && query.equalTo === 'waiting'",
+      ".indexOn": [
+        "state"
+      ],
+      "$id": {
+        ".read": "auth != null && root.child('profiles').child(auth.uid).exists() && (!data.exists() || data.child('state').val() === 'waiting' || (data.child('host').val() === auth.uid || data.child('guest2Uid').val() === auth.uid || data.child('guest3Uid').val() === auth.uid || data.child('guest4Uid').val() === auth.uid))",
+        ".write": "auth != null && root.child('profiles').child(auth.uid).exists() && ((!data.exists() && newData.exists() && newData.child('host').val() === auth.uid && newData.child('hostName').val() === root.child('profiles').child(auth.uid).child('username').val() && newData.child('createdAt').val() === now && newData.child('state').val() === 'waiting' && !newData.child('startAt').exists() && !newData.child('guest2Uid').exists() && !newData.child('guest2Name').exists() && !newData.child('guest3Uid').exists() && !newData.child('guest3Name').exists() && !newData.child('guest4Uid').exists() && !newData.child('guest4Name').exists()) || (data.exists() && newData.exists() && newData.child('host').val() === data.child('host').val() && newData.child('hostName').val() === data.child('hostName').val() && newData.child('createdAt').val() === data.child('createdAt').val() && newData.child('roomName').val() === data.child('roomName').val() && ((data.child('state').val() === 'waiting' && now - data.child('createdAt').val() <= 300000 && !(data.child('host').val() === auth.uid || data.child('guest2Uid').val() === auth.uid || data.child('guest3Uid').val() === auth.uid || data.child('guest4Uid').val() === auth.uid) && newData.child('state').val() === data.child('state').val() && newData.child('startAt').val() === data.child('startAt').val() && ((!data.child('guest2Uid').exists() && newData.child('guest2Uid').val() === auth.uid && newData.child('guest2Name').val() === root.child('profiles').child(auth.uid).child('username').val() && newData.child('guest3Uid').val() === data.child('guest3Uid').val() && newData.child('guest3Name').val() === data.child('guest3Name').val() && newData.child('guest4Uid').val() === data.child('guest4Uid').val() && newData.child('guest4Name').val() === data.child('guest4Name').val()) || (!data.child('guest3Uid').exists() && newData.child('guest3Uid').val() === auth.uid && newData.child('guest3Name').val() === root.child('profiles').child(auth.uid).child('username').val() && newData.child('guest2Uid').val() === data.child('guest2Uid').val() && newData.child('guest2Name').val() === data.child('guest2Name').val() && newData.child('guest4Uid').val() === data.child('guest4Uid').val() && newData.child('guest4Name').val() === data.child('guest4Name').val()) || (!data.child('guest4Uid').exists() && newData.child('guest4Uid').val() === auth.uid && newData.child('guest4Name').val() === root.child('profiles').child(auth.uid).child('username').val() && newData.child('guest2Uid').val() === data.child('guest2Uid').val() && newData.child('guest2Name').val() === data.child('guest2Name').val() && newData.child('guest3Uid').val() === data.child('guest3Uid').val() && newData.child('guest3Name').val() === data.child('guest3Name').val()))) || (newData.child('state').val() === data.child('state').val() && newData.child('startAt').val() === data.child('startAt').val() && ((data.child('guest2Uid').val() === auth.uid && !newData.child('guest2Uid').exists() && !newData.child('guest2Name').exists() && newData.child('guest3Uid').val() === data.child('guest3Uid').val() && newData.child('guest3Name').val() === data.child('guest3Name').val() && newData.child('guest4Uid').val() === data.child('guest4Uid').val() && newData.child('guest4Name').val() === data.child('guest4Name').val()) || (data.child('guest3Uid').val() === auth.uid && !newData.child('guest3Uid').exists() && !newData.child('guest3Name').exists() && newData.child('guest2Uid').val() === data.child('guest2Uid').val() && newData.child('guest2Name').val() === data.child('guest2Name').val() && newData.child('guest4Uid').val() === data.child('guest4Uid').val() && newData.child('guest4Name').val() === data.child('guest4Name').val()) || (data.child('guest4Uid').val() === auth.uid && !newData.child('guest4Uid').exists() && !newData.child('guest4Name').exists() && newData.child('guest2Uid').val() === data.child('guest2Uid').val() && newData.child('guest2Name').val() === data.child('guest2Name').val() && newData.child('guest3Uid').val() === data.child('guest3Uid').val() && newData.child('guest3Name').val() === data.child('guest3Name').val()))) || (data.child('state').val() === 'waiting' && now - data.child('createdAt').val() <= 300000 && data.child('host').val() === auth.uid && (data.child('guest2Uid').exists() || data.child('guest3Uid').exists() || data.child('guest4Uid').exists()) && newData.child('guest2Uid').val() === data.child('guest2Uid').val() && newData.child('guest2Name').val() === data.child('guest2Name').val() && newData.child('guest3Uid').val() === data.child('guest3Uid').val() && newData.child('guest3Name').val() === data.child('guest3Name').val() && newData.child('guest4Uid').val() === data.child('guest4Uid').val() && newData.child('guest4Name').val() === data.child('guest4Name').val() && newData.child('state').val() === 'active' && newData.child('startAt').val() === now))) || (data.exists() && !newData.exists() && data.child('host').val() === auth.uid))",
+        ".validate": "newData.hasChildren(['host','hostName','createdAt','state','roomName']) && (newData.child('guest2Uid').exists() === newData.child('guest2Name').exists()) && (newData.child('guest3Uid').exists() === newData.child('guest3Name').exists()) && (newData.child('guest4Uid').exists() === newData.child('guest4Name').exists()) && (!newData.child('guest2Uid').exists() || (newData.child('guest2Uid').val() !== newData.child('host').val())) && (!newData.child('guest3Uid').exists() || (newData.child('guest3Uid').val() !== newData.child('host').val() && newData.child('guest3Uid').val() !== newData.child('guest2Uid').val())) && (!newData.child('guest4Uid').exists() || (newData.child('guest4Uid').val() !== newData.child('host').val() && newData.child('guest4Uid').val() !== newData.child('guest2Uid').val() && newData.child('guest4Uid').val() !== newData.child('guest3Uid').val())) && ((newData.child('state').val() === 'waiting' && !newData.child('startAt').exists()) || (newData.child('state').val() === 'active' && newData.child('startAt').isNumber()))",
+        "host": {
+          ".validate": "newData.isString()"
+        },
+        "hostName": {
+          ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9_]{3,24}$/)"
+        },
+        "createdAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "state": {
+          ".validate": "newData.val() === 'waiting' || newData.val() === 'active'"
+        },
+        "roomName": {
+          ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 32"
+        },
+        "startAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "guest2Uid": {
+          ".validate": "newData.isString()"
+        },
+        "guest2Name": {
+          ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9_]{3,24}$/)"
+        },
+        "guest3Uid": {
+          ".validate": "newData.isString()"
+        },
+        "guest3Name": {
+          ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9_]{3,24}$/)"
+        },
+        "guest4Uid": {
+          ".validate": "newData.isString()"
+        },
+        "guest4Name": {
+          ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9_]{3,24}$/)"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "cardJourneyPrivateRoomsV2": {
+      "$id": {
+        ".read": "auth != null && root.child('profiles').child(auth.uid).exists() && (!data.exists() || data.child('state').val() === 'waiting' || (data.child('host').val() === auth.uid || data.child('guest2Uid').val() === auth.uid || data.child('guest3Uid').val() === auth.uid || data.child('guest4Uid').val() === auth.uid))",
+        ".write": "auth != null && root.child('profiles').child(auth.uid).exists() && ((!data.exists() && newData.exists() && newData.child('host').val() === auth.uid && newData.child('hostName').val() === root.child('profiles').child(auth.uid).child('username').val() && newData.child('createdAt').val() === now && newData.child('state').val() === 'waiting' && !newData.child('startAt').exists() && !newData.child('guest2Uid').exists() && !newData.child('guest2Name').exists() && !newData.child('guest3Uid').exists() && !newData.child('guest3Name').exists() && !newData.child('guest4Uid').exists() && !newData.child('guest4Name').exists() && $id.matches(/^[A-HJ-NP-Z2-9]{8}$/)) || (data.exists() && newData.exists() && newData.child('host').val() === data.child('host').val() && newData.child('hostName').val() === data.child('hostName').val() && newData.child('createdAt').val() === data.child('createdAt').val() && newData.child('roomName').val() === data.child('roomName').val() && ((data.child('state').val() === 'waiting' && now - data.child('createdAt').val() <= 300000 && !(data.child('host').val() === auth.uid || data.child('guest2Uid').val() === auth.uid || data.child('guest3Uid').val() === auth.uid || data.child('guest4Uid').val() === auth.uid) && newData.child('state').val() === data.child('state').val() && newData.child('startAt').val() === data.child('startAt').val() && ((!data.child('guest2Uid').exists() && newData.child('guest2Uid').val() === auth.uid && newData.child('guest2Name').val() === root.child('profiles').child(auth.uid).child('username').val() && newData.child('guest3Uid').val() === data.child('guest3Uid').val() && newData.child('guest3Name').val() === data.child('guest3Name').val() && newData.child('guest4Uid').val() === data.child('guest4Uid').val() && newData.child('guest4Name').val() === data.child('guest4Name').val()) || (!data.child('guest3Uid').exists() && newData.child('guest3Uid').val() === auth.uid && newData.child('guest3Name').val() === root.child('profiles').child(auth.uid).child('username').val() && newData.child('guest2Uid').val() === data.child('guest2Uid').val() && newData.child('guest2Name').val() === data.child('guest2Name').val() && newData.child('guest4Uid').val() === data.child('guest4Uid').val() && newData.child('guest4Name').val() === data.child('guest4Name').val()) || (!data.child('guest4Uid').exists() && newData.child('guest4Uid').val() === auth.uid && newData.child('guest4Name').val() === root.child('profiles').child(auth.uid).child('username').val() && newData.child('guest2Uid').val() === data.child('guest2Uid').val() && newData.child('guest2Name').val() === data.child('guest2Name').val() && newData.child('guest3Uid').val() === data.child('guest3Uid').val() && newData.child('guest3Name').val() === data.child('guest3Name').val()))) || (newData.child('state').val() === data.child('state').val() && newData.child('startAt').val() === data.child('startAt').val() && ((data.child('guest2Uid').val() === auth.uid && !newData.child('guest2Uid').exists() && !newData.child('guest2Name').exists() && newData.child('guest3Uid').val() === data.child('guest3Uid').val() && newData.child('guest3Name').val() === data.child('guest3Name').val() && newData.child('guest4Uid').val() === data.child('guest4Uid').val() && newData.child('guest4Name').val() === data.child('guest4Name').val()) || (data.child('guest3Uid').val() === auth.uid && !newData.child('guest3Uid').exists() && !newData.child('guest3Name').exists() && newData.child('guest2Uid').val() === data.child('guest2Uid').val() && newData.child('guest2Name').val() === data.child('guest2Name').val() && newData.child('guest4Uid').val() === data.child('guest4Uid').val() && newData.child('guest4Name').val() === data.child('guest4Name').val()) || (data.child('guest4Uid').val() === auth.uid && !newData.child('guest4Uid').exists() && !newData.child('guest4Name').exists() && newData.child('guest2Uid').val() === data.child('guest2Uid').val() && newData.child('guest2Name').val() === data.child('guest2Name').val() && newData.child('guest3Uid').val() === data.child('guest3Uid').val() && newData.child('guest3Name').val() === data.child('guest3Name').val()))) || (data.child('state').val() === 'waiting' && now - data.child('createdAt').val() <= 300000 && data.child('host').val() === auth.uid && (data.child('guest2Uid').exists() || data.child('guest3Uid').exists() || data.child('guest4Uid').exists()) && newData.child('guest2Uid').val() === data.child('guest2Uid').val() && newData.child('guest2Name').val() === data.child('guest2Name').val() && newData.child('guest3Uid').val() === data.child('guest3Uid').val() && newData.child('guest3Name').val() === data.child('guest3Name').val() && newData.child('guest4Uid').val() === data.child('guest4Uid').val() && newData.child('guest4Name').val() === data.child('guest4Name').val() && newData.child('state').val() === 'active' && newData.child('startAt').val() === now))) || (data.exists() && !newData.exists() && data.child('host').val() === auth.uid))",
+        ".validate": "newData.hasChildren(['host','hostName','createdAt','state','roomName']) && (newData.child('guest2Uid').exists() === newData.child('guest2Name').exists()) && (newData.child('guest3Uid').exists() === newData.child('guest3Name').exists()) && (newData.child('guest4Uid').exists() === newData.child('guest4Name').exists()) && (!newData.child('guest2Uid').exists() || (newData.child('guest2Uid').val() !== newData.child('host').val())) && (!newData.child('guest3Uid').exists() || (newData.child('guest3Uid').val() !== newData.child('host').val() && newData.child('guest3Uid').val() !== newData.child('guest2Uid').val())) && (!newData.child('guest4Uid').exists() || (newData.child('guest4Uid').val() !== newData.child('host').val() && newData.child('guest4Uid').val() !== newData.child('guest2Uid').val() && newData.child('guest4Uid').val() !== newData.child('guest3Uid').val())) && ((newData.child('state').val() === 'waiting' && !newData.child('startAt').exists()) || (newData.child('state').val() === 'active' && newData.child('startAt').isNumber()))",
+        "host": {
+          ".validate": "newData.isString()"
+        },
+        "hostName": {
+          ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9_]{3,24}$/)"
+        },
+        "createdAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "state": {
+          ".validate": "newData.val() === 'waiting' || newData.val() === 'active'"
+        },
+        "roomName": {
+          ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 32"
+        },
+        "startAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "guest2Uid": {
+          ".validate": "newData.isString()"
+        },
+        "guest2Name": {
+          ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9_]{3,24}$/)"
+        },
+        "guest3Uid": {
+          ".validate": "newData.isString()"
+        },
+        "guest3Name": {
+          ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9_]{3,24}$/)"
+        },
+        "guest4Uid": {
+          ".validate": "newData.isString()"
+        },
+        "guest4Name": {
+          ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9_]{3,24}$/)"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
     }
   }
 }
