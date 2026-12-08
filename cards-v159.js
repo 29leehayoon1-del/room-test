@@ -1,6 +1,6 @@
 import {auraGrade,batchRarity} from './pack-batch-v172.js';
 import {sortReveals,sortManualReveals,rarityLabel} from './pack-order-v175.mjs';
-import {packCanvas,animateFrames} from './pack-motion-v176.js?v=177';
+import {packCanvas,animateFrames} from './pack-motion-v177.js?v=178';
 import {bindAbilityTooltip} from './ability-tooltip-v152.js';
 import {walletError148} from './wallet-v153.js';
 import {GRADES,FAMILIES,NAMES,badgePath,factor,ownedGradeOptions} from './grade-v152.mjs';
