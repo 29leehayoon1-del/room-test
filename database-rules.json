@@ -315,9 +315,6 @@
               ".validate": false
             }
           },
-          "$other": {
-            ".validate": false
-          },
           "11": {
             ".validate": "newData.hasChildren(['startAt'])",
             "startAt": {
@@ -477,6 +474,9 @@
             "$other": {
               ".validate": false
             }
+          },
+          "$other": {
+            ".validate": false
           }
         },
         "combat": {
@@ -678,9 +678,6 @@
               ".validate": false
             }
           },
-          "$other": {
-            ".validate": false
-          },
           "11": {
             ".validate": "newData.hasChildren(['startAt'])",
             "startAt": {
@@ -840,6 +837,9 @@
             "$other": {
               ".validate": false
             }
+          },
+          "$other": {
+            ".validate": false
           }
         },
         "combat": {
@@ -941,7 +941,6 @@
       }
     },
     "promise1Serials": {
-      ".read": "auth != null",
       "1": {
         ".write": "(auth != null && !data.exists() && newData.val() === auth.uid && root.child('specialAccess').child(auth.uid).child('promise').val() === true) && auth.uid !== root.child('adminUid').val()",
         ".validate": "newData.isString()"
@@ -981,7 +980,8 @@
       "10": {
         ".write": "(auth != null && !data.exists() && newData.val() === auth.uid && root.child('specialAccess').child(auth.uid).child('promise').val() === true) && auth.uid !== root.child('adminUid').val()",
         ".validate": "newData.isString()"
-      }
+      },
+      ".read": "auth != null"
     },
     "arenaReports": {
       ".read": "auth != null && auth.uid === root.child('adminUid').val()",
@@ -1036,6 +1036,78 @@
           "$other": {
             ".validate": false
           }
+        }
+      }
+    },
+    "cardJourneyPublicRoomsV1": {
+      ".read": "auth != null && root.child('profiles').child(auth.uid).exists() && query.orderByChild === 'state' && query.equalTo === 'waiting'",
+      ".indexOn": [
+        "state"
+      ],
+      "$id": {
+        ".write": "auth != null && root.child('profiles').child(auth.uid).exists() && ((!data.exists() && newData.exists() && newData.child('host').val() === auth.uid && newData.child('hostName').val() === root.child('profiles').child(auth.uid).child('username').val() && newData.child('createdAt').val() === now && newData.child('state').val() === 'waiting' && !newData.child('guest').exists() && !newData.child('guestName').exists() && !newData.child('startAt').exists() && !newData.child('votes').exists() && !newData.child('testWaves').exists()) || (data.exists() && data.child('state').val() === 'waiting' && !data.child('guest').exists() && data.child('host').val() !== auth.uid && now - data.child('createdAt').val() <= 300000 && newData.child('host').val() === data.child('host').val() && newData.child('hostName').val() === data.child('hostName').val() && newData.child('createdAt').val() === data.child('createdAt').val() && newData.child('roomName').val() === data.child('roomName').val() && newData.child('guest').val() === auth.uid && newData.child('guestName').val() === root.child('profiles').child(auth.uid).child('username').val() && newData.child('startAt').val() === now && newData.child('state').val() === 'active' && !newData.child('votes').exists() && !newData.child('testWaves').exists()) || (data.exists() && data.child('state').val() === 'waiting' && !data.child('guest').exists() && data.child('host').val() === auth.uid && !newData.exists()) || (data.exists() && data.child('state').val() === 'active' && (data.child('host').val() === auth.uid || data.child('guest').val() === auth.uid) && !newData.exists()))",
+        ".validate": "newData.hasChildren(['host','hostName','createdAt','state','roomName']) && ((newData.child('state').val() === 'waiting' && !newData.child('guest').exists() && !newData.child('startAt').exists()) || (newData.child('state').val() === 'active' && newData.hasChildren(['guest','guestName','startAt'])))",
+        "host": {
+          ".validate": "newData.isString()"
+        },
+        "hostName": {
+          ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9_]{3,24}$/)"
+        },
+        "createdAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "state": {
+          ".validate": "newData.val() === 'waiting' || newData.val() === 'active'"
+        },
+        "guest": {
+          ".validate": "newData.isString()"
+        },
+        "guestName": {
+          ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9_]{3,24}$/)"
+        },
+        "startAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "$other": {
+          ".validate": false
+        },
+        ".read": "auth != null && root.child('profiles').child(auth.uid).exists() && (!data.exists() || data.child('state').val() === 'waiting' || data.child('host').val() === auth.uid || data.child('guest').val() === auth.uid)",
+        "roomName": {
+          ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 32"
+        }
+      }
+    },
+    "cardJourneyPrivateRoomsV1": {
+      "$id": {
+        ".write": "auth != null && root.child('profiles').child(auth.uid).exists() && ((!data.exists() && newData.exists() && newData.child('host').val() === auth.uid && newData.child('hostName').val() === root.child('profiles').child(auth.uid).child('username').val() && newData.child('createdAt').val() === now && newData.child('state').val() === 'waiting' && !newData.child('guest').exists() && !newData.child('guestName').exists() && !newData.child('startAt').exists() && !newData.child('votes').exists() && !newData.child('testWaves').exists() && $id.matches(/^[A-HJ-NP-Z2-9]{8}$/)) || (data.exists() && data.child('state').val() === 'waiting' && !data.child('guest').exists() && data.child('host').val() !== auth.uid && now - data.child('createdAt').val() <= 300000 && newData.child('host').val() === data.child('host').val() && newData.child('hostName').val() === data.child('hostName').val() && newData.child('createdAt').val() === data.child('createdAt').val() && newData.child('roomName').val() === data.child('roomName').val() && newData.child('guest').val() === auth.uid && newData.child('guestName').val() === root.child('profiles').child(auth.uid).child('username').val() && newData.child('startAt').val() === now && newData.child('state').val() === 'active' && !newData.child('votes').exists() && !newData.child('testWaves').exists()) || (data.exists() && data.child('state').val() === 'waiting' && !data.child('guest').exists() && data.child('host').val() === auth.uid && !newData.exists()) || (data.exists() && data.child('state').val() === 'active' && (data.child('host').val() === auth.uid || data.child('guest').val() === auth.uid) && !newData.exists()))",
+        ".validate": "newData.hasChildren(['host','hostName','createdAt','state','roomName']) && ((newData.child('state').val() === 'waiting' && !newData.child('guest').exists() && !newData.child('startAt').exists()) || (newData.child('state').val() === 'active' && newData.hasChildren(['guest','guestName','startAt'])))",
+        "host": {
+          ".validate": "newData.isString()"
+        },
+        "hostName": {
+          ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9_]{3,24}$/)"
+        },
+        "createdAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "state": {
+          ".validate": "newData.val() === 'waiting' || newData.val() === 'active'"
+        },
+        "guest": {
+          ".validate": "newData.isString()"
+        },
+        "guestName": {
+          ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9_]{3,24}$/)"
+        },
+        "startAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "$other": {
+          ".validate": false
+        },
+        ".read": "auth != null && root.child('profiles').child(auth.uid).exists() && (!data.exists() || data.child('state').val() === 'waiting' || data.child('host').val() === auth.uid || data.child('guest').val() === auth.uid)",
+        "roomName": {
+          ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 32"
         }
       }
     }
