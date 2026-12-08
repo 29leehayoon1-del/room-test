@@ -1,6 +1,6 @@
-import {addDeployment as deploy,stepCombat as step} from './combat-v157.js';
+import {addDeployment as deploy,stepCombat as step} from './combat-v157.js?v=158';
 import {deploymentPosition,keepClear} from './crystal-zone-v160.mjs';
-export {createCombat,snapshot,frenzyMultiplier} from './combat-v157.js';
+export {createCombat,snapshot,frenzyMultiplier} from './combat-v157.js?v=158';
 export function addDeployment(sim,owner,cycle,plan,seat=0,coop=false){
  const previous=new Set(sim.allies),initial=cycle===0||cycle==='p0';
  const already=!!sim.deployed?.[owner+':'+cycle];
