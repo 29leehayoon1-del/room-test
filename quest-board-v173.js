@@ -4,12 +4,12 @@ export function createQuestBoard({db,ref,onValue,callWallet}){
  bar=$('questBar172'),title=$('questTitle172'),progress=$('questProgress172'),claim=$('questClaim172'),note=$('questNote172'),
  dailyTitle=$('dailyRewardStatus173'),dailyReset=$('dailyRewardReset173'),dailyClaim=$('dailyRewardClaim173'),dailyNote=$('dailyRewardNote173');
  let uid=null,off=null,epoch=0,wallet=null,own=false,busy=false,dailyBusy=false,clock=null;
- const zoneLabel='Pacific Time';
+ const zoneLabel=DAILY_TIME_ZONE==='America/Los_Angeles'?'Pacific Time':DAILY_TIME_ZONE;
  function paintDaily(){
   const claimed=wallet?.dailyReward173?.date===dailyDateKey();
-  dailyTitle.textContent=claimed?'Daily reward claimed':'300 Belde available';
+  dailyTitle.textContent=claimed?'Daily reward claimed':DAILY_REWARD+' Belde available';
   dailyReset.textContent='Resets at 12:00 AM '+zoneLabel;
-  dailyClaim.textContent=claimed?'Claimed':'Claim +300';
+  dailyClaim.textContent=claimed?'Claimed':'Claim +'+DAILY_REWARD;
   dailyClaim.disabled=!own||dailyBusy||!wallet||claimed;
   dailyClaim.dataset.claimed=String(claimed);
   if(!wallet)dailyNote.textContent='Loading daily reward…';
@@ -47,7 +47,7 @@ export function createQuestBoard({db,ref,onValue,callWallet}){
    const r=await callWallet({action:'claimDailyReward'});
    if(e!==epoch)return;
    wallet={...wallet,...r.data.wallet};
-   dailyNote.textContent=r.data.dailyReward?.alreadyClaimed?'Already claimed today.':'+300 Belde added!';
+   dailyNote.textContent=r.data.dailyReward?.alreadyClaimed?'Already claimed today.':'+'+DAILY_REWARD+' Belde added!';
   }catch(err){if(e===epoch)dailyNote.textContent=err.message||'Could not claim. Try again.';}
   finally{if(e===epoch){dailyBusy=false;paintDaily();}}
  };
