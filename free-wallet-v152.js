@@ -11,7 +11,7 @@ async function diagnosticRequest(url,init={}){
   return {error:error?.name||'Error',message:String(error?.message||error)};
  }finally{clearTimeout(timer);}
 }
-async function diagnoseWorker(){
+async function diagnoseWorker(token){
  const origin=typeof location!=='undefined'?location.origin:'unknown';
  const online=typeof navigator!=='undefined'?navigator.onLine:null;
  const health=await diagnosticRequest(WALLET_URL+'/health?diag='+Date.now());
@@ -20,10 +20,16 @@ async function diagnoseWorker(){
   headers:{'Content-Type':'application/json',Authorization:'Bearer diagnostic-invalid-token'},
   body:'{}'
  });
+ const auth=await diagnosticRequest(WALLET_URL+'/debug-auth',{
+  method:'POST',
+  headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},
+  body:'{}'
+ });
  return {
   origin,online,
   health:health.error?health:{status:health.status,version:health.body?.version??null,configured:health.body?.configured??null},
-  post:post.error?post:{status:post.status,code:post.body?.error?.code??null,message:post.body?.error?.message??null}
+  post:post.error?post:{status:post.status,code:post.body?.error?.code??null,message:post.body?.error?.message??null},
+  auth:auth.error?auth:{status:auth.status,ok:auth.body?.ok??false,code:auth.body?.error?.code??null,stage:auth.body?.error?.details?.stage??null,message:auth.body?.error?.message??null}
  };
 }
 export function createFreeWallet(auth){return async data=>{
@@ -47,7 +53,7 @@ export function createFreeWallet(auth){return async data=>{
    });
   }catch(error){
    if(attempt<maxAttempts){await pause(350*2**(attempt-1));continue;}
-   const diagnostic=await diagnoseWorker();
+   const diagnostic=await diagnoseWorker(token);
    throw Object.assign(Error('Network connection to the free Worker failed after '+attempt+' attempts ('+(error?.name||'NetworkError')+': '+String(error?.message||'no browser message')+').'),{
     code:'unavailable',
     details:{
