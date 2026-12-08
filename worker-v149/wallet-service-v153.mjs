@@ -85,6 +85,13 @@ export async function walletRequest(db,uid,data,{draw=n=>randomInt(n),now=()=>Da
  if(action==='beginRun'||action==='waveReward'){
   const run=data.run,mode=data.mode,wave=data.wave,kind=data.roomKind,time=now();
   if(!['solo','coop'].includes(mode)||typeof run!=='string'||!/^[-a-zA-Z0-9_]{8,80}$/.test(run)||action==='waveReward'&&!waveReward(wave))fail('invalid-argument','Invalid battle reward request.');
+  stage('battle-reward-validation');
+  const key=mode==='solo'?'solo-'+run:'coop-'+kind+'-'+run;
+  // A committed receipt remains authoritative even when a co-op room has closed.
+  const prior=v.rewardRuns152?.[key];
+  if(action==='waveReward'&&(mode==='solo'?prior?.claimed>=wave:prior?.paid?.[wave])){
+   return {version:VERSION,admin,wallet:walletView(v),earned:0,rewardReceipt180:{run,wave,credited:true,alreadyCredited:true}};
+  }
   if(mode==='coop'){
    if(!['public','private'].includes(kind)||action!=='waveReward')fail('invalid-argument','Invalid co-op reward request.');
    const room=(await db.ref((kind==='public'?'publicRoomsV2':'privateRoomsV2')+'/'+run).get()).val();
@@ -92,9 +99,9 @@ export async function walletRequest(db,uid,data,{draw=n=>randomInt(n),now=()=>Da
    const c=room.combat,finish=c?.waveFinishes?.[wave]||c?.waveFinish;
    if(!finish||finish.wave!==wave)fail('failed-precondition','Waiting for the shared wave clear.');
   }else if(!validId(run))fail('invalid-argument','Invalid solo run.');
-  const key=mode==='solo'?'solo-'+run:'coop-'+kind+'-'+run;let reason='Battle reward could not be saved.';
+  let reason='Battle reward could not be saved.',credited=0;stage('battle-reward-transaction');
   const t=await warmTransaction(wallet,current=>{
-   if(!valid(current))return;const runs={...current.rewardRuns152},old=runs[key];
+   credited=0;if(!valid(current))return;const runs={...current.rewardRuns152},old=runs[key];
    if(action==='beginRun'){
     if(old)return current;
     if(current.lastSoloStart152&&time-current.lastSoloStart152<4000){reason='Please retry battle registration.';return;}
@@ -108,10 +115,10 @@ export async function walletRequest(db,uid,data,{draw=n=>randomInt(n),now=()=>Da
    }else if(entry.paid?.[wave])return current;
    const amount=waveReward(wave);if(!Number.isSafeInteger(current.belde+amount))return;
    runs[key]=mode==='solo'?{...entry,claimed:wave,lastClaimAt:time}:{...entry,paid:{...entry.paid,[wave]:true}};
-   return recordWave({...current,belde:current.belde+amount,rewardRuns152:runs},wave);
+   credited=amount;return recordWave({...current,belde:current.belde+amount,rewardRuns152:runs},wave);
   });
   if(!t.committed)fail('failed-precondition',reason);
-  return {version:VERSION,admin,wallet:walletView(t.snapshot.val()),earned:action==='waveReward'?waveReward(wave):0};
+  return {version:VERSION,admin,wallet:walletView(t.snapshot.val()),earned:credited,...(action==='waveReward'?{rewardReceipt180:{run,wave,credited:true,alreadyCredited:credited===0}}:{})};
  }
  if(action==='buy'){
   stage('purchase-transaction');const t=await warmTransaction(wallet,current=>purchaseWallet(current,n,id,admin,kind));v=t.snapshot.val();
