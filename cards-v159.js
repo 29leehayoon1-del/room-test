@@ -3,7 +3,7 @@ import {sortReveals,sortManualReveals,rarityLabel} from './pack-order-v175.mjs';
 import {packCanvas,animateFrames} from './pack-motion-v177.js?v=178';
 import {bindAbilityTooltip} from './ability-tooltip-v152.js';
 import {walletError148} from './wallet-v153.js';
-import {GRADES,FAMILIES,NAMES,badgePath,factor,ownedGradeOptions} from './grade-v152.mjs';
+import {GRADES,FAMILIES,NAMES,badgePath,factor,ownedGradeOptions} from './grade-v152.mjs?v=153';
 import {portraitFor,abilityInfo} from './ability-v133.js';
 import {setCardGrades,gradesFor,setOwnedCards} from './card-profile-v152.js';
 const $=id=>document.getElementById(id);
