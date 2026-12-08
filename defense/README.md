@@ -1,12 +1,7 @@
 # Belde Defense
 
-Standalone first-build lobby and tabletop shell.
+Belde Defense is currently an intentionally empty placeholder app.
 
-- English lobby with **Play**, **Settings**, and **Quit**
-- Play opens the supplied wooden tabletop image
-- Settings includes reduced motion and fullscreen
-- Quit returns to the main Belde portal
+Its launcher icon appears beside Belde Tower on the Belde home screen. The game screen will be built later.
 
 Live route: https://belde.vercel.app/defense/
-
-Run locally on Mac/Linux with `bash START_LOCAL.command`, then open http://localhost:8000.
