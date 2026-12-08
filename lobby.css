@@ -55,3 +55,15 @@
 @media(max-width:520px){.workspace.playing .arena-shell{width:min(100%,max(265px,calc((100dvh - 88px)/1.65)))}.workspace .mode-picker{padding:18px 0}.lobby-nav .lobby-tab img{width:43px;height:43px}.lobby-nav .lobby-tab.selected img{width:53px;height:53px}}
 @media(prefers-reduced-motion:reduce){.lobby-tab{transition:none}}
 .sb-upgrades{grid-template-columns:repeat(5,minmax(0,1fr))}.summon-board button.sb-upgrade{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;min-height:58px;padding:3px}.sb-upgrade .sb-piece-icon{width:32px;height:32px}.sb-upgrade .sb-piece-icon img{width:100%;height:100%;object-fit:cover;border-radius:4px}.sb-upgrade>span:last-child{margin-left:0}.sb-upgrade-empty{min-height:58px;border:1px solid #41495b;background:#161b28;border-radius:4px}.layout-units{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;padding:5px}.layout-unit{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:#302743;border:1px solid #b77cef;border-radius:7px;padding:5px;min-width:0;color:#f5edff;font-size:11px}.layout-unit img{width:100%;border-radius:5px}.layout-unit small{color:#cb9bff}.layout-unit.empty{background:#181e28;border-color:#424858;min-height:80px}.knight-info{margin:14px 5px;padding:12px;border:1px solid #514b6b;border-radius:8px;display:grid;gap:6px;font-size:13px}.knight-info[hidden]{display:none}
+
+/* Quest and daily Belde reward panels */
+#questBar172,.daily-reward173{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border:1px solid #4a493f;border-radius:10px;background:linear-gradient(135deg,#1d2420,#15191a);color:#f5f4f0;min-width:0}
+#questBar172>div,.daily-reward-main173{display:grid;gap:4px;min-width:0}
+.quest-kicker172,.daily-kicker173{font-size:10px;letter-spacing:1.5px;color:#d7c58e;font-weight:750}
+#questTitle172,.daily-reward173 strong{font-size:13px;line-height:1.35}
+#questProgress172,.daily-reward173 small,#questNote172,#dailyRewardNote173{font-size:11px;line-height:1.4;color:#aeb6ac}
+#questBar172 button,.daily-reward173 button{flex:0 0 auto;padding:9px 11px;font-size:12px;white-space:nowrap}
+.daily-reward173{border-color:#75643b;background:linear-gradient(135deg,#29251a,#171a19)}
+.daily-reward173 button{background:#d8c18a;color:#211d14}
+.daily-reward173 button[data-claimed=true]{background:#353c35;color:#b9c4b6;border:1px solid #4d5b4d}
+@media(max-width:700px){#questBar172,.daily-reward173{gap:8px;padding:10px}#questBar172 button,.daily-reward173 button{padding:8px 9px;font-size:11px}}
