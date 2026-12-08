@@ -4,7 +4,7 @@ import {paintTethers,clearTethers,preloadTether} from './shadow-tether-v157.js';
 import {rewardAmount} from './crystal-rewards-v157.mjs';
 import {riftFrame,paintRiftPortals,clearRiftPortals,paintRiftDeath,paintRiftActor,preloadRift} from './rift-visual-v157.js';
 import {saveKey,encodeSave,decodeSave,resumeSave,forfeitMarker} from './solo-save-v156.mjs';
-import {waveReward} from './wave-reward-v154.mjs?v=176';
+import {waveReward} from './wave-reward-v154.mjs?v=178';
 import {gradesFor,cleanGrades} from './card-profile-v152.js';
 import {createBossEntrances,bossType} from './boss-intro-v143.js';
 import {createSummonRenderer,preloadIntro,PROFILES} from './summon-intro-v141.js';
