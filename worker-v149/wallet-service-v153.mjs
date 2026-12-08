@@ -1,4 +1,4 @@
-import {questView,finishTutorial,claimQuest,recordWave,dailyDateKey,DAILY_REWARD,DAILY_TIME_ZONE} from './quest-rules-v173.mjs';
+import {questView,finishTutorial,claimQuest,recordWave,dailyDateKey,DAILY_REWARD,DAILY_TIME_ZONE,STARTING_BELDE} from './quest-rules-v173.mjs';
 import {waveReward} from './wave-reward-v152.mjs';
 import {applyBatch,applySelection,openingCards,releaseAdminSerials,starterEligible171,applyStarter171} from './open-pack-v152.mjs';
 import {makePack,PACK_COST,packField,validKind,NAMES} from './grade-v152.mjs';
@@ -59,7 +59,7 @@ export async function walletRequest(db,uid,data,{draw=n=>randomInt(n),now=()=>Da
   return {version:VERSION,cards};
  }
  stage('wallet-read');let v=(await wallet.get()).val();
- if(v==null&&action!=='status'){stage('wallet-initialize');const t=await warmTransaction(wallet,current=>current==null?{belde:100,packs:0}:undefined);v=t.snapshot.val()??(await wallet.get()).val();}
+ if(v==null&&action!=='status'){stage('wallet-initialize');const t=await warmTransaction(wallet,current=>current==null?{belde:STARTING_BELDE,packs:0}:undefined);v=t.snapshot.val()??(await wallet.get()).val();}
  if(v==null&&action==='status')return {version:VERSION,admin,wallet:null};
  if(!valid(v))fail('failed-precondition','Wallet data is invalid. Existing balance was not changed.');
  if(action==='claimDailyReward'){
