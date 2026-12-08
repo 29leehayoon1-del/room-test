@@ -108,7 +108,7 @@ export async function walletRequest(db,uid,data,{draw=n=>randomInt(n),now=()=>Da
    }else if(entry.paid?.[wave])return current;
    const amount=waveReward(wave);if(!Number.isSafeInteger(current.belde+amount))return;
    runs[key]=mode==='solo'?{...entry,claimed:wave,lastClaimAt:time}:{...entry,paid:{...entry.paid,[wave]:true}};
-   return recordWave({...current,belde:admin?current.belde:current.belde+amount,rewardRuns152:runs},wave);
+   return recordWave({...current,belde:current.belde+amount,rewardRuns152:runs},wave);
   });
   if(!t.committed)fail('failed-precondition',reason);
   return {version:VERSION,admin,wallet:walletView(t.snapshot.val()),earned:action==='waveReward'?waveReward(wave):0};
