@@ -1,0 +1,10 @@
+{
+  "name":"Belde Defense",
+  "short_name":"Belde Defense",
+  "start_url":"./",
+  "scope":"./",
+  "display":"standalone",
+  "background_color":"#111323",
+  "theme_color":"#14152a",
+  "icons":[{"src":"./icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
+}
