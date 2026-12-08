@@ -1,4 +1,4 @@
-const WALLET_URL = 'https://summoning-arena-wallet.summoning-arena-belde.workers.dev';
+const WALLET_URL = 'https://summoning-arena-belde.workers.dev';
 export function createFreeWallet(auth){return async data=>{
  if(!WALLET_URL)throw Object.assign(Error('Free wallet not configured. Run bash deploy-free-v149.sh first.'),{code:'failed-precondition'});
  const user=auth.currentUser;if(!user)throw Object.assign(Error('Sign in first.'),{code:'unauthenticated'});
