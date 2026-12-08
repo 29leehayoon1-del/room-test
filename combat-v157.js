@@ -1,6 +1,6 @@
 import {crystalDrop} from './crystal-rewards-v157.mjs';
 import {riftGroup,riftSync,riftDamageReceived,riftDamageGroup,stepRift,riftGuardPosition} from './rift-combat-v155.mjs';
-import {gradeFactor} from './card-profile-v152.js';
+import {gradeFactor} from './card-profile-v152.js?v=153';
 import {canDeployPiece,initialPosition} from './deployment-v143.js';
 import {MAX_GUARDS} from './partner-links-v133.js';
 import {looterStats,stepLooter,applyLuckyCooldown,LOOTER_TIMING} from './looter-v144.js';
