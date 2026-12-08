@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#121426"><meta name="description" content="Belde Defense — build, defend, survive.">
+<title>Belde Defense</title>
+<link rel="icon" type="image/svg+xml" href="./icon.svg"><link rel="manifest" href="./manifest.webmanifest">
+<style>
+:root{color-scheme:dark;--gold:#f6d34b;--cream:#fff0d0;--muted:#aaaabd;--blue:#3b4664}
+*{box-sizing:border-box}html,body{margin:0;width:100%;min-height:100%;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+body{min-height:100dvh;overflow:hidden;background:#101222;color:#fff9e9}button{font:inherit;cursor:pointer}button:focus-visible{outline:3px solid #fff0a0;outline-offset:4px}
+.screen{position:fixed;inset:0;display:none;overflow:auto}.screen.active{display:block}
+#lobby{isolation:isolate;background:radial-gradient(ellipse at 50% 46%,#6a5b8e99 0,transparent 60%),radial-gradient(ellipse at 50% 100%,#252649cc,transparent 60%),linear-gradient(135deg,#090b17,#1a1a30 50%,#080b18)}
+#lobby:before{content:"";position:absolute;inset:0;z-index:-1;opacity:.7;pointer-events:none;background-image:radial-gradient(1px 1px at 8% 18%,#fff 98%,transparent),radial-gradient(1px 1px at 21% 74%,#e8d9ff 98%,transparent),radial-gradient(2px 2px at 33% 25%,#fff 98%,transparent),radial-gradient(1px 1px at 49% 84%,#d8caff 98%,transparent),radial-gradient(2px 2px at 65% 15%,#f5dca1 98%,transparent),radial-gradient(1px 1px at 79% 66%,#fff 98%,transparent),radial-gradient(1px 1px at 93% 34%,#d8caff 98%,transparent);background-size:410px 320px}
+.lobby-wrap{min-height:100dvh;max-width:1550px;margin:auto;padding:clamp(16px,3vw,40px) clamp(16px,4vw,55px) 22px;display:flex;flex-direction:column}
+.topbar,.footer{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.brand{display:flex;align-items:center;gap:10px}.brand-mark{width:42px;height:42px;display:grid;place-items:center;border:1px solid #e7c77a88;border-radius:12px;background:#f3d68a18;box-shadow:0 5px 20px #0005}.brand-mark img{width:34px;height:34px}
+.brand-copy{display:grid;line-height:1}.brand-copy strong{font-size:12px;letter-spacing:2px}.brand-copy small{margin-top:5px;color:#aaa7bb;font-size:8px;letter-spacing:2px}
+.status{color:#aaa9bd;font-size:9px;font-weight:800;letter-spacing:1.6px}.status:before{content:"";display:inline-block;width:7px;height:7px;margin-right:8px;border-radius:50%;background:#b8dc91;box-shadow:0 0 12px #b8dc91}
+.hero{flex:1;display:grid;grid-template-columns:minmax(150px,1fr) minmax(300px,1.3fr) minmax(150px,1fr);align-items:center;gap:clamp(15px,3vw,48px);padding:24px 0}
+.card{width:min(100%,280px);justify-self:center;padding:12px;border:1px solid #cfe0c2aa;border-radius:13px;background:linear-gradient(145deg,#456268c9,#252942ed 60%,#60435fba);box-shadow:0 18px 45px #0008,0 0 24px #7ee3bb20,inset 0 0 0 3px #dcecd01a;transform:rotate(-5deg)}
+.card.right{transform:rotate(5deg);background:linear-gradient(145deg,#45604dc9,#252c42ed 60%,#604a42ba)}
+.art{height:clamp(135px,21vh,220px);display:grid;place-items:center;overflow:hidden;border:1px solid #eaf0d0cc;border-radius:8px;background:radial-gradient(circle at 50% 48%,#ffeb993b,transparent 55%),linear-gradient(145deg,#344d56,#20233e 70%,#3c334b);box-shadow:inset 0 0 28px #0006}
+.right .art{background:radial-gradient(circle at 50% 45%,#beed8d44,transparent 55%),linear-gradient(145deg,#385a4b,#202b3e 68%,#3e3547)}
+.art svg{width:84%;height:92%;filter:drop-shadow(0 10px 8px #0007)}
+.card-title{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:11px 5px 3px;color:#f1f1d2;font-size:clamp(11px,1.2vw,16px);font-weight:900;letter-spacing:1.2px}
+.card-title small{color:#b9d8b5;font-size:8px;letter-spacing:1px;white-space:nowrap}.card p{margin:3px 5px 8px;color:#d4d4c7;font-size:10px;line-height:1.5}
+.center{text-align:center;justify-self:center;width:min(100%,550px);z-index:1}
+.eyebrow{margin-bottom:14px;color:#f0dca0;font-size:10px;font-weight:900;letter-spacing:3.5px;text-transform:uppercase}
+h1{margin:0;font-family:Impact,Haettenschweiler,"Arial Narrow Bold",sans-serif;font-size:clamp(55px,7.7vw,106px);line-height:.85;letter-spacing:.02em;text-transform:uppercase;background:linear-gradient(#fff9e9 4%,#e6d6c6 40%,#f5d99d 68%,#b8a0a2);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 4px #6d4658) drop-shadow(0 9px #242038) drop-shadow(0 16px 18px #0009)}
+h1 span{display:block;margin-top:8px;font-size:.76em;letter-spacing:.12em}
+.tagline{margin:20px 0 25px;color:#f5e8b5;font-size:clamp(10px,1.1vw,14px);font-weight:900;letter-spacing:clamp(2px,.6vw,6px)}
+.menu{width:min(100%,310px);margin:auto;display:grid;gap:10px}
+.menu button{min-height:56px;border:1px solid #75819b;border-radius:10px;color:#f7f4eb;background:linear-gradient(#56627e,#39445f);box-shadow:0 5px #171b2d,0 9px 20px #0004,inset 0 1px #fff4;font-size:16px;font-weight:900;letter-spacing:2px;text-transform:uppercase;transition:transform .15s,filter .15s}
+.menu button:hover{transform:translateY(-2px);filter:brightness(1.12)}.menu button:active{transform:translateY(2px)}
+.menu .play{min-height:67px;border:2px solid #fff09b;color:#3b2b13;background:linear-gradient(#ffe66a,#f6c91e 60%,#e6a916);box-shadow:0 6px #6d4c19,0 12px 25px #0005,inset 0 2px #fff9c8;font-size:21px;letter-spacing:3px}
+.footer{color:#77788e;font-size:8px;font-weight:800;letter-spacing:1.5px}.footer span:last-child{color:#aaa7bb}
+.backdrop{position:fixed;inset:0;z-index:10;display:grid;place-items:center;padding:18px;background:#050711c7;backdrop-filter:blur(9px)}.backdrop[hidden]{display:none}
+.modal{width:min(100%,420px);padding:25px;border:1px solid #68718d;border-radius:16px;background:linear-gradient(145deg,#303852,#1c2239 72%);box-shadow:0 25px 90px #000b,inset 0 1px #fff2}
+.modal small{color:#e9d28c;font-size:9px;font-weight:900;letter-spacing:2px}.modal h2{margin:8px 0;color:#fff7e8;font-size:25px}.modal p{color:#c2c7d5;font-size:13px;line-height:1.6}
+.setting{display:flex;justify-content:space-between;align-items:center;gap:15px;padding:17px 0;border-top:1px solid #ffffff17}.setting:first-of-type{margin-top:18px}.setting strong{display:block;font-size:13px}.setting em{display:block;margin-top:3px;color:#aeb5c8;font-size:11px;font-style:normal}
+.switch{appearance:none;width:46px;height:26px;flex:none;border-radius:99px;background:#525c76;border:1px solid #8790a8;position:relative;cursor:pointer}.switch:after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff5d9;transition:transform .18s}.switch:checked{background:#b99a43;border-color:#f2d47a}.switch:checked:after{transform:translateX(20px)}
+.actions{display:flex;justify-content:flex-end;gap:9px;margin-top:19px}.actions button{min-height:41px;padding:0 16px;border:1px solid #74809e;border-radius:8px;color:#f5f2e9;background:#48536f;font-weight:850;letter-spacing:.5px}.actions .confirm{color:#3b2b13;background:linear-gradient(#ffe66a,#edbd22);border-color:#fff0a0}
+#tableScreen{padding:clamp(8px,2vw,25px);overflow:hidden;background:radial-gradient(ellipse at center,#624020,#2d1a12 72%,#130f0d)}
+.frame{position:relative;width:100%;height:100%;min-height:300px;overflow:hidden;border:9px solid #382013;border-radius:9px;background:#8b5427;box-shadow:0 0 0 2px #95602e,0 0 0 5px #1a100b,0 22px 70px #000a}
+.wood{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:clamp(13px,2.2vw,28px);background:url("./tabletop.svg") center/100% 100% no-repeat}
+.wood-top,.wood-bottom{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.table-brand{display:flex;align-items:center;gap:8px;color:#f4d9a8;text-shadow:0 2px 3px #3c1d0d;font-size:10px;font-weight:900;letter-spacing:1.8px}.table-brand img{width:28px;height:28px;border-radius:7px}
+.lobby-button{padding:10px 13px;border:1px solid #ffe0a999;border-radius:8px;color:#fff1d7;background:#371e0fa6;box-shadow:0 3px 10px #32180855;font-size:10px;font-weight:900;letter-spacing:1.3px;text-shadow:0 1px 2px #321808}
+.table-center{text-align:center;align-self:center;margin-top:-8px}.phase{display:inline-block;padding:6px 11px;border:1px solid #ffe7be88;border-radius:99px;background:#40221061;color:#f9e2b8;font-size:9px;font-weight:900;letter-spacing:2px;text-shadow:0 1px 3px #321808}
+.table-center h2{margin:13px 0 4px;color:#4b2813b8;font:700 clamp(20px,3vw,35px) Georgia,serif;letter-spacing:2px;text-shadow:0 1px #ffdfa433}.table-center p{margin:0;color:#4c2b16b8;font:12px Georgia,serif;letter-spacing:.5px}
+.wood-bottom{color:#ffe4bbd9;font-size:9px;font-weight:900;letter-spacing:1.5px;text-shadow:0 2px 3px #321808}
+body.reduce-motion *{animation:none!important;transition:none!important}
+@media(max-width:800px){.hero{grid-template-columns:minmax(115px,.7fr) minmax(280px,1.5fr) minmax(115px,.7fr);gap:10px}.card{padding:9px}.art{height:clamp(115px,18vh,175px)}}
+@media(max-width:620px){body{overflow:auto}#lobby{overflow-y:auto}.lobby-wrap{padding:16px;min-height:100dvh}.status{font-size:8px;letter-spacing:.7px}.brand-mark{width:36px;height:36px}.brand-mark img{width:29px;height:29px}.hero{display:flex;flex-direction:column;justify-content:center;gap:12px;padding:24px 0}.card{display:none}.center{width:100%}h1{font-size:clamp(58px,15vw,82px)}.tagline{margin:16px 0 20px;font-size:10px}.menu{max-width:300px;gap:9px}.menu button{min-height:50px}.menu .play{min-height:60px}.footer{font-size:7px;letter-spacing:.7px}#tableScreen{padding:6px}.frame{border-width:5px}.wood{padding:11px}.table-brand{font-size:8px;letter-spacing:.7px}.table-brand img{width:23px;height:23px}.lobby-button{padding:8px 9px;font-size:9px}.wood-bottom{font-size:7px;letter-spacing:.6px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main id="lobby" class="screen active">
+<div class="lobby-wrap">
+<header class="topbar"><div class="brand"><span class="brand-mark"><img src="./icon.svg" alt=""></span><span class="brand-copy"><strong>BELDE</strong><small>DEFENSE PROJECT</small></span></div><div class="status">THE REALM IS QUIET</div></header>
+<section class="hero">
+<article class="card"><div class="art"><svg viewBox="0 0 220 220" role="img" aria-label="Stone defense tower"><defs><linearGradient id="stone" x2="1" y2="1"><stop stop-color="#e6d7b3"/><stop offset="1" stop-color="#788b86"/></linearGradient><linearGradient id="roof" x2="0" y2="1"><stop stop-color="#fff1a0"/><stop offset="1" stop-color="#bd842d"/></linearGradient></defs><path d="M24 177 110 143 196 177 110 211Z" fill="#24313b" stroke="#b8d9c6" stroke-width="2"/><path d="M72 79 110 64 148 79V173L110 190 72 173Z" fill="url(#stone)" stroke="#e9e2c9" stroke-width="4"/><path d="M64 82V54H78V64H95V47H110V64H127V47H142V64H156V82L110 100Z" fill="#c4c3ad" stroke="#f1e4c2" stroke-width="4"/><path d="M55 57 110 18 165 57 110 80Z" fill="url(#roof)" stroke="#fff0b3" stroke-width="4"/><path d="M97 190V151Q97 130 110 130Q123 130 123 151V190Z" fill="#202b40" stroke="#edce83" stroke-width="3"/><path d="M85 113V98Q85 88 95 88Q105 88 105 98V113ZM115 113V98Q115 88 125 88Q135 88 135 98V113Z" fill="#253b52" stroke="#f1e4c2" stroke-width="3"/></svg></div><div class="card-title"><span>THE KEEP</span><small>01 / GUARD</small></div><p>A stronghold is only as safe as the line that protects it.</p></article>
+<div class="center"><div class="eyebrow">A new defense begins</div><h1>BELDE<span>DEFENSE</span></h1><div class="tagline">BUILD &nbsp;•&nbsp; DEFEND &nbsp;•&nbsp; SURVIVE</div><nav class="menu" aria-label="Main menu"><button class="play" id="play">Play</button><button id="settings">Settings</button><button id="quit">Quit</button></nav></div>
+<article class="card right"><div class="art"><svg viewBox="0 0 220 220" role="img" aria-label="Glowing crystal"><defs><linearGradient id="crystal" x2="1" y2="1"><stop stop-color="#f5f4bd"/><stop offset=".42" stop-color="#a5e5a5"/><stop offset="1" stop-color="#4b8d85"/></linearGradient><radialGradient id="glow"><stop stop-color="#d6f9a5" stop-opacity=".7"/><stop offset="1" stop-color="#d6f9a5" stop-opacity="0"/></radialGradient></defs><circle cx="110" cy="102" r="90" fill="url(#glow)"/><path d="M110 20 159 88 143 168 110 196 77 168 61 88Z" fill="url(#crystal)" stroke="#e6f3c5" stroke-width="4"/><path d="M110 20 110 196 77 168 61 88Z" fill="#e6f5c0" opacity=".24"/><path d="M110 20 159 88 110 104Z" fill="#f8f6c9" opacity=".5"/><path d="M61 88 110 104 159 88M77 168 110 104 143 168" fill="none" stroke="#e9f3bf" stroke-width="3"/></svg></div><div class="card-title"><span>THE FRONTIER</span><small>02 / WATCH</small></div><p>Beyond the table, the next challenge is waiting to be built.</p></article>
+</section>
+<footer class="footer"><span>AN EARLY LOOK AT THE BATTLEFIELD</span><span>BUILD 0.1 &nbsp;•&nbsp; BELDE</span></footer>
+</div></main>
+<section id="tableScreen" class="screen" aria-label="Belde Defense tabletop"><div class="frame"><div class="wood"><div class="wood-top"><div class="table-brand"><img src="./icon.svg" alt=""> BELDE DEFENSE <span>/</span> PREPARATION</div><button class="lobby-button" id="back">← &nbsp; LOBBY</button></div><div class="table-center"><span class="phase">PREPARATION PHASE</span><h2>THE TABLE IS YOURS</h2><p>Your battlefield will take shape here.</p></div><div class="wood-bottom"><span>THE REALM IS QUIET… FOR NOW</span><span>BUILD 0.1</span></div></div></div></section>
+<div class="backdrop" id="settingsModal" hidden><section class="modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle"><small>GAME OPTIONS</small><h2 id="settingsTitle">Settings</h2><p>Adjust the way Belde Defense looks and feels.</p><div class="setting"><div><strong>Reduced motion</strong><em>Limit interface animations and movement.</em></div><input class="switch" id="motion" type="checkbox" aria-label="Enable reduced motion"></div><div class="setting"><div><strong>Fullscreen</strong><em>Use the whole screen for the game.</em></div><button class="lobby-button" id="fullscreen">ENTER</button></div><div class="actions"><button id="done">Done</button></div></section></div>
+<div class="backdrop" id="quitModal" hidden><section class="modal" role="dialog" aria-modal="true" aria-labelledby="quitTitle"><small>LEAVE THE BATTLEFIELD</small><h2 id="quitTitle">Quit Belde Defense?</h2><p>You can return to the main Belde portal. Your place in the game will not be changed.</p><div class="actions"><button id="stay">Stay Here</button><button class="confirm" id="portal">Go to Portal</button></div></section></div>
+<script>
+(()=>{const $=id=>document.getElementById(id),lobby=$("lobby"),table=$("tableScreen"),settings=$("settingsModal"),quit=$("quitModal"),motion=$("motion");
+function screen(name){let on=name==="table";lobby.classList.toggle("active",!on);table.classList.toggle("active",on);document.body.style.overflow=on?"hidden":"";history.replaceState({screen:name},"",on?"#table":location.pathname+location.search)}
+function open(el){el.hidden=false;el.querySelector("button,input")?.focus()}function close(el){el.hidden=true}
+$("play").onclick=()=>screen("table");$("back").onclick=()=>screen("lobby");$("settings").onclick=()=>open(settings);$("done").onclick=()=>close(settings);$("quit").onclick=()=>open(quit);$("stay").onclick=()=>close(quit);$("portal").onclick=()=>location.assign("/");
+try{motion.checked=localStorage.getItem("belde-defense-reduced-motion")==="true"}catch(e){}document.body.classList.toggle("reduce-motion",motion.checked);
+motion.onchange=()=>{document.body.classList.toggle("reduce-motion",motion.checked);try{localStorage.setItem("belde-defense-reduced-motion",String(motion.checked))}catch(e){}};
+$("fullscreen").onclick=async()=>{let b=$("fullscreen");try{if(!document.fullscreenElement){await document.documentElement.requestFullscreen();b.textContent="EXIT"}else{await document.exitFullscreen();b.textContent="ENTER"}}catch(e){b.textContent="UNAVAILABLE";setTimeout(()=>b.textContent=document.fullscreenElement?"EXIT":"ENTER",1300)}};
+document.onfullscreenchange=()=>{$("fullscreen").textContent=document.fullscreenElement?"EXIT":"ENTER"};
+[settings,quit].forEach(el=>el.addEventListener("click",e=>{if(e.target===el)close(el)}));
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(!settings.hidden)close(settings);else if(!quit.hidden)close(quit);else if(table.classList.contains("active"))screen("lobby")}});
+if(location.hash==="#table")screen("table");
+})();
+</script>
+</body></html>
