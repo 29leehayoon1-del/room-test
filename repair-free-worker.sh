@@ -2,7 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-WORKER_URL='https://summoning-arena-belde.workers.dev'
+WORKER_URL='https://summoning-arena-wallet.summoning-arena-belde.workers.dev'
 
 command -v npx >/dev/null || { echo 'Node.js/npm is required.' >&2; exit 1; }
 command -v curl >/dev/null || { echo 'curl is required.' >&2; exit 1; }
