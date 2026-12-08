@@ -1,4 +1,4 @@
-import {QUESTS,questView,dailyDateKey,DAILY_REWARD,DAILY_TIME_ZONE} from './quest-rules-v173.mjs';
+import {QUESTS,questView,dailyDateKey,DAILY_REWARD,DAILY_TIME_ZONE,QUEST_REWARD} from './quest-rules-v173.mjs?v=178';
 export function createQuestBoard({db,ref,onValue,callWallet}){
  const $=id=>document.getElementById(id),
  bar=$('questBar172'),title=$('questTitle172'),progress=$('questProgress172'),claim=$('questClaim172'),note=$('questNote172'),
@@ -23,7 +23,7 @@ export function createQuestBoard({db,ref,onValue,callWallet}){
   const q=questView(wallet),c=q.current;
   title.textContent=c?.label||'All '+QUESTS.length+' rewards earned';
   progress.textContent=c?(c.id==='tutorial'?'Complete the guide':'Highest wave '+q.reached+' / '+c.wave):'All quest rewards earned';
-  claim.textContent=c?'Claim +100':'Complete';
+  claim.textContent=c?'Claim +'+QUEST_REWARD:'Complete';
   claim.disabled=!own||busy||!q.ready;
   bar.dataset.ready=String(own&&q.ready);bar.dataset.done=String(!c);
   $('questCount172').textContent=QUESTS.filter(x=>q.claimed[x.id]).length+' / '+QUESTS.length;
@@ -36,7 +36,7 @@ export function createQuestBoard({db,ref,onValue,callWallet}){
   try{
    const r=await callWallet({action:'claimQuest',quest:q.current.id});
    if(e!==epoch)return;
-   wallet={...wallet,...r.data.wallet};note.textContent='+100 Belde';
+   wallet={...wallet,...r.data.wallet};note.textContent='+'+QUEST_REWARD+' Belde';
   }catch(err){if(e===epoch)note.textContent=err.message||'Could not claim. Try again.';}
   finally{if(e===epoch){busy=false;paint();}}
  };
