@@ -33,7 +33,7 @@ IFS= read -r workerurl
 python3 - "$workerurl" <<'PY'
 import sys,re,json,urllib.request,pathlib
 u=sys.argv[1].strip().rstrip('/')
-if not re.fullmatch(r'https://summoning-arena-wallet\.[a-zA-Z0-9-]+\.workers\.dev',u):sys.exit('Expected the HTTPS workers.dev URL from the deployment.')
+if not re.fullmatch(r'(?:https://summoning-arena-belde\.workers\.dev|https://summoning-arena-wallet\.[a-zA-Z0-9-]+\.workers\.dev)',u):sys.exit('Expected the HTTPS workers.dev URL from the deployment.')
 with urllib.request.urlopen(u+'/health',timeout=15) as r: h=json.load(r)
 if h.get('version')!='v149' or h.get('configured') is not True:sys.exit('Worker health check failed; verify the secret and retry.')
 pathlib.Path('free-wallet-config-v149.js').write_text('// Public Worker URL only.\nexport const WALLET_URL='+json.dumps(u)+';\n')
