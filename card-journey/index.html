@@ -1,77 +1,11 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#29476d"><title>Card Journey</title><link rel="icon" href="./icon.svg"><style>
-*{box-sizing:border-box} [hidden]{display:none!important} html{color-scheme:dark}body{margin:0;min-height:100dvh;background:#162840;color:#f3e3cb;font:15px/1.4 system-ui,sans-serif;display:grid;place-items:center;padding:12px}button,input{font:inherit}button,a{touch-action:manipulation}button{cursor:pointer;color:inherit}button:disabled{opacity:.45;cursor:wait}button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #ffdfab;outline-offset:3px}a{color:#f3e3cb}.frame{position:relative;width:min(100%,calc((100dvh - 56px)*1.5),1536px);aspect-ratio:3/2;overflow:hidden;border:3px solid #101d32;border-radius:12px;background:#29476d;box-shadow:0 15px 45px #0006}.art{display:block;width:100%;height:100%;image-rendering:pixelated}.hit{position:absolute;left:31.6%;width:36.8%;height:12.5%;border:0;border-radius:5px;background:transparent}.hit:hover,.hit:focus-visible{box-shadow:inset 0 0 0 3px #ffddb5a0;background:#fff4d012}.solo{top:39.5%}.multi{top:54.5%}.settings{top:70%}.home{position:fixed;left:12px;top:8px;z-index:4;text-decoration:none;padding:7px 12px;background:#182941;border:1px solid #aa917d;border-radius:4px;font-size:12px}.overlay{position:fixed;inset:0;z-index:5;background:#101c2cde;display:grid;place-items:center;padding:15px}.panel{width:min(100%,500px);max-height:calc(100dvh - 30px);overflow:auto;border:3px solid #c5a483;box-shadow:5px 5px #101c2c;background:#2b3c56;padding:22px}.panel h1{font:700 28px Georgia,serif;margin:0 0 12px}.panel h2{font-size:14px;margin:15px 0 7px}.panel p{margin:8px 0;color:#e2d4c0}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0}.row>*{min-width:0}.action{background:#484252;border:2px solid #c5a483;border-radius:4px;padding:9px 13px;font-weight:650;box-shadow:2px 2px #142035}.action:hover:not(:disabled){background:#5b5364}input[type=text]{width:100%;padding:10px;border:1px solid #ad9279;background:#172942;color:#fff;border-radius:4px}.join{display:grid;grid-template-columns:1fr auto;gap:8px}.room{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px;background:#20344e;border:1px solid #796f69;margin:5px 0;overflow-wrap:anywhere}.room small{display:block;color:#d2c2ae}.status{font-size:12px;min-height:18px;overflow-wrap:anywhere}.players{display:grid;grid-template-columns:1fr 1fr;gap:10px}.players>div{background:#20344e;border:1px solid #a89078;padding:14px;overflow-wrap:anywhere}.players small{display:block;color:#d2c2ae}.code{font:700 24px monospace;letter-spacing:3px}.foot{font-size:12px;color:#b9c6d5}label{display:flex;justify-content:space-between;margin:10px 0} @media(max-width:600px){body{padding:4px}.frame{width:100%}.panel{padding:15px}.home{position:absolute}} 
-
-/* Full-bleed art with hit targets kept in the original art coordinate space. */
-html,body{width:100%;height:100%;overflow:hidden}
-body{padding:0;display:block;background:#29476d url('./menu.svg') center/cover no-repeat}
-.frame{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:max(100vw,150dvh);height:max(100dvh,66.6667vw);max-height:120dvh;aspect-ratio:auto;border:0;border-radius:0;box-shadow:none;overflow:visible}
-.art{width:100%;height:100%;object-fit:fill;image-rendering:auto}
-.hit{left:31.7%;width:36.6%;height:12.7%;border-radius:0}
-.solo{top:39.5%}.multi{top:54.4%}.settings{top:70%}
-.hit:hover,.hit:focus-visible{box-shadow:none;background:#fff1d011;outline:2px solid #efdbb9a0;outline-offset:-5px}
-.home{position:fixed;left:max(12px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));background:#192a42bf}
-.panel{border-radius:7px}.settings-panel{width:min(100%,440px);padding:28px}
-.settings-panel h1{margin-bottom:24px}
-.volume-row{display:grid;grid-template-columns:1fr auto;gap:10px 16px;margin:0 0 23px;align-items:center}
-.volume-row label{margin:0;font-weight:600}.volume-row output{font:600 13px/1 monospace;color:#f4dec1;min-width:44px;text-align:right}
-.volume-row input{grid-column:1/-1;width:100%;height:8px;margin:7px 0 4px;appearance:none;background:linear-gradient(to right,#d9b18b 0 var(--level),#14263d var(--level) 100%);border-radius:10px;cursor:pointer;accent-color:#d9b18b}
-.volume-row input::-webkit-slider-thumb{appearance:none;width:19px;height:19px;border-radius:50%;border:2px solid #f9e5ca;background:#b68b67;box-shadow:0 2px 4px #0005}
-.volume-row input::-moz-range-thumb{width:15px;height:15px;border-radius:50%;border:2px solid #f9e5ca;background:#b68b67}
-.settings-panel .row{justify-content:flex-end;margin-top:20px}
-.players{grid-template-columns:repeat(2,minmax(0,1fr));margin:16px 0}.players>div{min-height:76px;border-radius:4px}.players>div.empty{border-style:dashed;opacity:.68}.players strong{display:block;margin-top:7px}
-#occupancy{font-size:13px;color:#e4c9a7}.room-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}#startRoom{background:#c4a580;color:#18263a}
-@media(max-aspect-ratio:1/1){body{background-image:linear-gradient(#14233d66,#14233d66),url('./menu.svg')}.frame{width:100vw;height:66.6667vw;max-height:none}.home{position:fixed}.panel{padding:18px}}
-
-/* Native pixel artwork: no SVG intermediate scaling, no filters or fractional transforms. */
-body{background:#29476d;overflow:hidden}
-.frame{position:absolute;inset:0;margin:auto;transform:none;max-height:none;max-width:none;width:100vw;height:100dvh;overflow:hidden;background:#29476d}
-.art{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:fill;image-rendering:pixelated;image-rendering:crisp-edges;image-rendering:pixelated;user-select:none;-webkit-user-drag:none}
-.hit{z-index:1;outline:0!important;border:0!important;box-shadow:none!important;background:transparent;transition:background-color .12s}
-.hit:hover{background:#fff0d00d;box-shadow:inset 0 0 0 2px #f2d8b8a0!important}
-.hit:focus-visible{outline:2px dashed #ffe6c6!important;outline-offset:-6px}
-.hit:active{background:#0c162c20}
-.home{font-size:13px;font-weight:600;line-height:1.3;border:2px solid #ad9279;border-radius:3px;background:#253953;color:#f4e3cb;padding:8px 13px;box-shadow:2px 2px 0 #132239}
-@media(min-aspect-ratio:1/1){.frame{inset:auto;left:min(0px,calc((100vw - 150dvh)/2));top:min(0px,calc((100dvh - 66.6666667vw)/2));margin:0;width:max(100vw,150dvh);height:max(100dvh,66.6666667vw)}}
-@media(min-aspect-ratio:2/1){.frame{left:0;top:0;width:100vw;height:100dvh}}
-@media(max-aspect-ratio:1/1){body{background:linear-gradient(#29476d 0%,#29476d 46%,#193a60 67%,#68483d 100%)}.frame{width:100vw;height:66.6666667vw;overflow:visible}}
-
-/* Cross-platform accessibility: preserve the existing artwork and all lobby IDs. */
-.overlay{padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));overflow:auto;overscroll-behavior:contain}
-.panel{max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
-.action,.home{min-height:44px;display:inline-flex;align-items:center;justify-content:center}
-input[type=text]{font-size:16px;min-height:44px;min-width:0}
-.join{grid-template-columns:minmax(0,1fr) auto}
-.volume-row input{height:12px}
-@media (pointer:coarse){.volume-row input::-webkit-slider-thumb{width:26px;height:26px}.volume-row input::-moz-range-thumb{width:24px;height:24px}}
-@media(max-aspect-ratio:1/1){
- .frame{inset:auto;left:50%;top:50%;margin:0;transform:translate(-50%,-50%);width:max(100vw,540px);height:max(66.666667vw,360px);overflow:hidden}
- .hit{min-height:44px}
- .panel{padding:16px}
-}
-@media(max-width:380px){
- .players{gap:6px}.players>div{padding:10px}
- .panel h1{font-size:24px}
- #codeRow .code{font-size:20px;letter-spacing:2px}
- .room-actions .action{flex:1 1 auto}
-}
-</style></head><body>
-<a class="home" href="/">← Home</a><main class="frame" aria-label="Card Journey main menu"><img class="art" src="./menu.svg?v=5" decoding="sync" fetchpriority="high" draggable="false" alt="Card Journey, seaside pixel art menu"><button class="hit solo" id="solo" aria-label="Solo"></button><button class="hit multi" id="multi" aria-label="Multiplayer"></button><button class="hit settings" id="settings" aria-label="Settings"></button></main>
-<div class="overlay" id="overlay" hidden><section class="panel" id="soloPanel" hidden><h1>Solo Journey</h1><p>The adventure board is not built yet.</p><button class="action" data-back>Back to dock</button></section>
-<section class="panel settings-panel" id="settingsPanel" hidden><h1>Settings</h1><div class="volume-row"><label for="music">Music</label><output id="musicValue" for="music">50%</output><input type="range" id="music" min="0" max="100" step="1" value="50"></div><div class="volume-row"><label for="sound">Sound effects</label><output id="soundValue" for="sound">70%</output><input type="range" id="sound" min="0" max="100" step="1" value="70"></div><p class="foot">Volume changes apply immediately and are saved on this device.</p><div class="row"><button class="action" id="fullscreen">Fullscreen</button><button class="action" data-back>Back to dock</button></div></section>
-<section class="panel" id="browserPanel" hidden><h1>Multiplayer</h1><p class="foot">Public or private · up to 4 players</p><p id="identity">Checking account…</p><h2>Create a room</h2><input type="text" id="roomName" maxlength="32" placeholder="Room name"><div class="row"><button class="action" id="createPublic">Create public</button><button class="action" id="createPrivate">Create private</button></div><h2>Join a private room</h2><div class="join"><input type="text" id="joinCode" maxlength="8" placeholder="8-character code"><button class="action" id="joinPrivate">Join</button></div><h2>Public rooms <small id="roomCount"></small></h2><div id="publicRooms"></div><p class="status" id="queueStatus" role="status"></p><div class="row"><button class="action" data-back>Back to dock</button></div></section>
-<section class="panel" id="roomPanel" hidden><h1 id="roomTitle">Assemble your crew</h1><p id="occupancy">1 / 4 players</p><p id="activeName"></p><div id="codeRow" hidden class="row"><span class="code" id="inviteCode"></span><button class="action" id="copy">Copy</button></div><div class="players" id="playerSlots"><div><small>Host</small><strong id="host"></strong></div><div class="empty" id="slot2"><small>Player 2</small><strong id="guest2">Open slot</strong></div><div class="empty" id="slot3"><small>Player 3</small><strong id="guest3">Open slot</strong></div><div class="empty" id="slot4"><small>Player 4</small><strong id="guest4">Open slot</strong></div></div><p id="expiry"></p><p id="roomStatus" class="status" role="status"></p><div class="room-actions"><button class="action" id="startRoom" hidden>Start journey</button><button class="action" id="leave">Leave room</button></div></section></div>
-<script type="module">
-/* Display the original raster directly instead of rasterizing the SVG wrapper twice. */
-const art=document.querySelector(".art");
-try {
- const response=await fetch("./menu.svg?v=5",{cache:"force-cache"});
- if(!response.ok)throw Error("Artwork unavailable");
- const source=await response.text();
- const match=source.match(/href="(data:image\/png;base64,[A-Za-z0-9+/=]+)"/);
- if(match){
-  const native=new Image();native.src=match[1];await native.decode();
-  if(native.naturalWidth===1536&&native.naturalHeight===1024)art.src=native.src;
- }
-}catch(e){/* Keep the original SVG as a fallback. */}
-</script><script type="module" src="./lobby.js?v=4"></script></body></html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Card Journey</title>
+  <link rel="icon" href="data:,">
+  <style>html,body{margin:0;width:100%;min-height:100%;background:#fff}body{min-height:100dvh}</style>
+</head>
+<body></body>
+</html>

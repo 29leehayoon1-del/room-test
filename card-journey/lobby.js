@@ -1,7 +1,10 @@
-import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
+// Headless Card Journey multiplayer. No UI, audio, assets or gameplay.
+// Import connectMultiplayer() only when a future screen needs multiplayer.
+import {initializeApp,getApps,getApp} from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
 import {getAuth,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
 import {getDatabase,ref,get,onValue,runTransaction,serverTimestamp,push,query,orderByChild,equalTo} from "https://www.gstatic.com/firebasejs/10.12.5/firebase-database.js";
-const app=initializeApp({
+import {roomProtocol} from "./room-protocol.mjs";
+const config={
   "apiKey": "AIzaSyC6xP26eUy1FIBZuzOqq8hPqi9UjymB0sg",
   "authDomain": "room-test-98837.firebaseapp.com",
   "databaseURL": "https://room-test-98837-default-rtdb.firebaseio.com",
@@ -9,42 +12,85 @@ const app=initializeApp({
   "storageBucket": "room-test-98837.firebasestorage.app",
   "messagingSenderId": "27792834557",
   "appId": "1:27792834557:web:b3e7fd1a5e4a1f78c46394"
-}),auth=getAuth(app),db=getDatabase(app);
-const $=id=>document.getElementById(id),roomTTL=300000,collections={public:"cardJourneyPublicRoomsV2",private:"cardJourneyPrivateRoomsV2"},codeAlphabet="ABCDEFGHJKLMNPQRSTUVWXYZ23456789",savedKey="card-journey-room-v2";
-let me=null,connected=false,clockReady=false,offset=0,busy=false,current=null,roomData=null,publicData={},stopList=null,stopRoom=null,view="",authReady=false;
-const slots=[2,3,4], members=r=>r?[r.host,...slots.map(n=>r["guest"+n+"Uid"])].filter(Boolean):[], count=r=>members(r).length, serverNow=()=>Date.now()+offset, waitingValid=r=>r&&r.state==="waiting"&&typeof r.createdAt==="number"&&serverNow()-r.createdAt<roomTTL, joinable=r=>waitingValid(r)&&count(r)<4, makeCode=()=>Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>codeAlphabet[b%32]).join(""),matchRef=(kind,id)=>ref(db,collections[kind]+"/"+id);
-function addGuest(r,user){if(!joinable(r)||members(r).includes(user.uid))return;const slot=slots.find(n=>!r["guest"+n+"Uid"]);if(!slot)return;return {...r,["guest"+slot+"Uid"]:user.uid,["guest"+slot+"Name"]:user.name}}
-function removeMember(r,uid){if(!r||!members(r).includes(uid))return;if(r.host===uid)return null;const n=slots.find(n=>r["guest"+n+"Uid"]===uid);const next={...r};delete next["guest"+n+"Uid"];delete next["guest"+n+"Name"];return next}
-function startCrew(r,uid){if(r?.host!==uid||!waitingValid(r)||count(r)<2)return;return {...r,state:"active",startAt:serverTimestamp()}}
-const err=e=>e?.code==="PERMISSION_DENIED"||/permission.denied/i.test(e?.message||"")?"Card Journey room rules are not deployed yet.":e?.message||String(e);
-function say(message){$(view==="roomPanel"?"roomStatus":"queueStatus").textContent=message}
-function open(panel){view=panel;$("overlay").hidden=false;for(const id of ["soloPanel","settingsPanel","browserPanel","roomPanel"])$(id).hidden=id!==panel}
-function close(){if(busy||current)return;stopList?.();stopList=null;view="";$("overlay").hidden=true}
-function setBusy(v){busy=v;for(const id of ["createPublic","createPrivate","joinPrivate","leave","startRoom"])$(id).disabled=v;for(const b of $("publicRooms").querySelectorAll("button"))b.disabled=v}
-function clearRoom(){stopRoom?.();stopRoom=null;current=null;roomData=null;localStorage.removeItem(savedKey)}
-function drawPublic(){if(view!=="browserPanel")return;const list=Object.entries(publicData).filter(([,r])=>joinable(r)&&!members(r).includes(me?.uid)).sort((a,b)=>b[1].createdAt-a[1].createdAt);$("roomCount").textContent=list.length+" open";$("publicRooms").replaceChildren();if(!list.length){const p=document.createElement("p");p.textContent="No open rooms. Create one to get started."; $("publicRooms").append(p)}for(const [id,r] of list){const row=document.createElement("div"),info=document.createElement("div"),title=document.createElement("strong"),sub=document.createElement("small"),button=document.createElement("button");row.className="room";title.textContent=r.roomName;sub.textContent="Host: "+r.hostName+" · "+count(r)+" / 4";info.append(title,sub);button.className="action";button.textContent="Join";button.disabled=busy;button.onclick=()=>joinRoom("public",id);row.append(info,button);$("publicRooms").append(row)}}
-function browser(){if(current){open("roomPanel");return}open("browserPanel");$("identity").textContent=me?"Signed in as "+me.name:authReady?"Sign in on the home screen first.":"Checking account…";stopList?.();stopList=null;$("publicRooms").replaceChildren();if(!me){say("Return home to log in.");return}say(connected?"":"Connecting…");stopList=onValue(query(ref(db,collections.public),orderByChild("state"),equalTo("waiting")),s=>{publicData=s.val()||{};drawPublic()},e=>say(err(e)))}
-function renderRoom(r){roomData=r;open("roomPanel");const started=r.state==="active",host=r.host===me?.uid,n=count(r);$("roomTitle").textContent=started?"Crew assembled":"Assemble your crew";$("occupancy").textContent=n+" / 4 players";$("activeName").textContent=r.roomName;$("host").textContent=r.hostName+(host?" (you)":"");for(const i of slots){const uid=r["guest"+i+"Uid"];$("guest"+i).textContent=uid?r["guest"+i+"Name"]+(uid===me?.uid?" (you)":""):"Open slot";$("slot"+i).classList.toggle("empty",!uid)}$("codeRow").hidden=current.kind!=="private";$("inviteCode").textContent=current.id;$("roomStatus").textContent=started?"Journey started. The gameplay board will be added later.":n===4?"Crew is full. The host can start the journey.":host?"Invite up to three teammates. Start with 2–4 players.":"Waiting for the host to start.";$("expiry").hidden=started;$("startRoom").hidden=started||!host||n<2;$("leave").textContent=host?"Close room":"Leave room"}
-function watch(kind,id,r){stopList?.();stopList=null;stopRoom?.();current={kind,id,uid:me.uid};localStorage.setItem(savedKey,JSON.stringify(current));renderRoom(r);stopRoom=onValue(matchRef(kind,id),s=>{if(current?.id!==id||current.kind!==kind)return;const data=s.val();if(!data||!members(data).includes(me?.uid)){clearRoom();browser();say("Room closed.");return}renderRoom(data)},e=>{say(err(e))})}
-function ready(){if(!me){say("Sign in on the home screen first.");return false}if(!connected||!clockReady){say("Connecting to the room service. Try again.");return false}return true}
-async function createRoom(kind){if(busy||current||!ready())return;const name=$("roomName").value.trim();if(!name||name.length>32)return say("Enter a room name (1–32 characters).");setBusy(true);say("Creating room…");try{for(let n=0;n<5;n++){const id=kind==="private"?makeCode():push(ref(db,collections.public)).key,rr=matchRef(kind,id);await get(rr);const result=await runTransaction(rr,r=>r?undefined:{host:me.uid,hostName:me.name,roomName:name,createdAt:serverTimestamp(),state:"waiting"},{applyLocally:false});if(result.committed){watch(kind,id,result.snapshot.val());return}}say("Could not reserve a room.")}catch(e){say(err(e))}finally{setBusy(false)}}
-async function joinRoom(kind,id){if(busy||current||!ready())return;if(kind==="private"&&!/^[A-HJ-NP-Z2-9]{8}$/.test(id))return say("Enter a valid 8-character code.");setBusy(true);say("Joining room…");try{const rr=matchRef(kind,id),before=(await get(rr)).val();if(waitingValid(before)&&members(before).includes(me.uid)){watch(kind,id,before);return}const result=await runTransaction(rr,r=>addGuest(r,me),{applyLocally:false});if(result.committed)watch(kind,id,result.snapshot.val());else say("Room not found, full, started or expired.")}catch(e){say(err(e))}finally{setBusy(false)}}
-async function leaveRoom(){if(!current||busy)return;const {kind,id}=current,uid=me?.uid;setBusy(true);try{const rr=matchRef(kind,id);await runTransaction(rr,r=>removeMember(r,uid),{applyLocally:false});clearRoom();browser();say("You left the room.")}catch(e){say(err(e))}finally{setBusy(false)}}
-async function startRoom(){if(!current||busy||!ready())return;setBusy(true);try{const result=await runTransaction(matchRef(current.kind,current.id),r=>startCrew(r,me.uid),{applyLocally:false});if(!result.committed)say("A room needs at least two players to start.")}catch(e){say(err(e))}finally{setBusy(false)}}
-async function resume(){let saved;try{saved=JSON.parse(localStorage.getItem(savedKey)||"null")}catch{return}if(!saved||saved.uid!==me?.uid||!collections[saved.kind])return;try{const r=(await get(matchRef(saved.kind,saved.id))).val();if(r&&members(r).includes(me.uid)&&(r.state==="active"||waitingValid(r)))watch(saved.kind,saved.id,r);else localStorage.removeItem(savedKey)}catch(e){if(view==="browserPanel")say(err(e))}}
-onValue(ref(db,".info/connected"),s=>{connected=s.val()===true;if(view==="browserPanel"||view==="roomPanel")say(connected?"Connected.":"Offline — reconnecting…")});
-onValue(ref(db,".info/serverTimeOffset"),s=>{if(typeof s.val()==="number"){offset=s.val();clockReady=true}});
-onAuthStateChanged(auth,async user=>{authReady=true;if(!user){me=null;clearRoom();if(view==="browserPanel")browser();return}try{const profile=(await get(ref(db,"profiles/"+user.uid))).val();if(!profile?.username)throw Error("Create your account on the home screen first.");me={uid:user.uid,name:profile.username};if(view==="browserPanel")browser();await resume()}catch(e){if(view==="browserPanel")say(err(e))}});
-setInterval(()=>{drawPublic();if(current&&roomData?.state==="waiting"){const n=Math.max(0,Math.ceil((roomTTL-(serverNow()-roomData.createdAt))/1000));$("expiry").textContent="Room closes in "+Math.floor(n/60)+":"+String(n%60).padStart(2,"0");if(!n&&connected&&!busy)leaveRoom()}},1000);
-$("solo").onclick=()=>open("soloPanel");$("multi").onclick=browser;$("settings").onclick=()=>open("settingsPanel");document.querySelectorAll("[data-back]").forEach(b=>b.onclick=close);
-$("createPublic").onclick=()=>createRoom("public");$("createPrivate").onclick=()=>createRoom("private");$("joinPrivate").onclick=()=>joinRoom("private",$("joinCode").value.trim().toUpperCase());$("joinCode").oninput=()=>{$("joinCode").value=$("joinCode").value.toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,8)};$("joinCode").onkeydown=e=>{if(e.key==="Enter")$("joinPrivate").click()};$("leave").onclick=leaveRoom;$("startRoom").onclick=startRoom;$("copy").onclick=async()=>{try{await navigator.clipboard.writeText(current.id);say("Room code copied.")}catch{say("Copy the displayed code manually.")}};
-// Original, softly voiced menu motif; no external audio or media dependency.
-const levels={music:50,sound:70};let audio=null,musicGain=null,soundGain=null,musicTimer=null,note=0;
-const motif=[60,64,67,71,67,64,62,65,69,72,69,65,59,62,67,69];
-function tone(midi,duration,volume,bus,type="sine"){if(!audio||audio.state!=="running")return;const t=audio.currentTime,o=audio.createOscillator(),g=audio.createGain();o.type=type;o.frequency.value=440*2**((midi-69)/12);g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(volume,t+0.025);g.gain.exponentialRampToValueAtTime(0.0001,t+duration);o.connect(g).connect(bus);o.start(t);o.stop(t+duration+0.02)}
-function applyVolume(key){const slider=$(key),v=Number(slider.value);levels[key]=v;slider.style.setProperty("--level",v+"%");$(key+"Value").textContent=v+"%";const bus=key==="music"?musicGain:soundGain;if(bus&&audio)bus.gain.setTargetAtTime(v/100,audio.currentTime,0.04)}
-function initAudio(){try{if(!audio){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;audio=new AC();musicGain=audio.createGain();soundGain=audio.createGain();musicGain.gain.value=levels.music/100;soundGain.gain.value=levels.sound/100;musicGain.connect(audio.destination);soundGain.connect(audio.destination)}if(audio.state==="suspended")audio.resume().catch(()=>{});if(!musicTimer){const play=()=>{if(document.hidden||!audio||audio.state!=="running"||!levels.music)return;const i=note++%motif.length;tone(motif[i],0.86,0.075,musicGain);if(i%4===0)tone(motif[i]-12,2.4,0.035,musicGain)};play();musicTimer=setInterval(play,510)}}catch{}}
-for(const key of ["music","sound"]){const slider=$(key),saved=localStorage.getItem("card-journey-"+key+"-volume");const legacy=localStorage.getItem("card-journey-"+key);slider.value=saved!==null&&Number.isFinite(Number(saved))?Math.max(0,Math.min(100,Number(saved))):legacy==="false"?0:levels[key];applyVolume(key);slider.addEventListener("input",()=>{applyVolume(key);localStorage.setItem("card-journey-"+key+"-volume",slider.value)});slider.addEventListener("change",()=>{initAudio();if(key==="sound"&&soundGain)tone(77,0.12,0.15,soundGain,"triangle")})}
-document.addEventListener("pointerdown",initAudio,{passive:true});document.addEventListener("keydown",initAudio);document.addEventListener("click",e=>{if(e.target.closest("button")&&soundGain)tone(76,0.09,0.13,soundGain,"triangle")});
-document.addEventListener("visibilitychange",()=>{if(document.hidden)audio?.suspend().catch(()=>{});else if(audio)audio.resume().catch(()=>{})});window.addEventListener("pagehide",()=>{if(musicTimer)clearInterval(musicTimer);musicTimer=null;audio?.suspend().catch(()=>{})});window.addEventListener("pageshow",e=>{if(e.persisted&&audio)initAudio()});
-$("fullscreen").onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{}};document.addEventListener("keydown",e=>{if(e.key==="Escape")close()});
+};
+export const collections=Object.freeze({public:"cardJourneyPublicRoomsV2",private:"cardJourneyPrivateRoomsV2"});
+const savedKey="card-journey-room-v2";
+let singleton;
+export function connectMultiplayer(){
+  if(singleton)return singleton;
+  const app=getApps().some(a=>a.name==="[DEFAULT]")?getApp():initializeApp(config);
+  if(app.options.projectId!==config.projectId)throw Error("Wrong Firebase project");
+  const auth=getAuth(app),db=getDatabase(app);
+  const listeners=new Set();
+  let me=null,connected=false,clockReady=false,authReady=false,offset=0,busy=false,current=null,room=null,rooms={},error=null;
+  let stopList=null,stopRoom=null,closed=false,authVersion=0;
+  const protocol=roomProtocol(()=>Date.now()+offset,serverTimestamp);
+  const matchRef=(kind,id)=>ref(db,collections[kind]+"/"+id);
+  const validKind=kind=>Object.prototype.hasOwnProperty.call(collections,kind);
+  function getSaved(){try{return JSON.parse(localStorage.getItem(savedKey)||"null")}catch{return null}}
+  function save(value){try{if(value)localStorage.setItem(savedKey,JSON.stringify(value));else localStorage.removeItem(savedKey)}catch{}}
+  function snapshot(){return {user:me&&{...me},connected,authReady,clockReady,busy,current:current&&{...current},room:room&&{...room},publicRooms:Object.entries(rooms).filter(([,r])=>protocol.joinable(r)&&!protocol.members(r).includes(me?.uid)).sort((a,b)=>b[1].createdAt-a[1].createdAt).map(([id,r])=>({...r,id})),expiresInMs:room?.state==="waiting"?Math.max(0,protocol.ttl-(Date.now()+offset-room.createdAt)):null,error};}
+  function emit(){if(closed)return;for(const fn of [...listeners]){try{fn(snapshot())}catch(e){console.error(e)}}}
+  function fail(e){error=e?.message||String(e);emit();}
+  function clearRoom(forget=true){stopRoom?.();stopRoom=null;current=null;room=null;if(forget)save(null);emit();}
+  function watch(kind,id,data){
+    stopRoom?.();current={kind,id,uid:me.uid};room=data;save(current);emit();
+    stopRoom=onValue(matchRef(kind,id),s=>{if(current?.id!==id||current.kind!==kind)return;const next=s.val();if(!next||!protocol.members(next).includes(me?.uid)){clearRoom();return}room=next;emit()},fail);
+  }
+  function browse(){stopList?.();stopList=null;rooms={};if(me)stopList=onValue(query(ref(db,collections.public),orderByChild("state"),equalTo("waiting")),s=>{rooms=s.val()||{};emit()},fail);emit();}
+  async function resume(){
+    const saved=getSaved(),uid=me?.uid;
+    if(!saved||saved.uid!==uid||!validKind(saved.kind)||typeof saved.id!=="string"||!saved.id||current)return false;
+    const data=(await get(matchRef(saved.kind,saved.id))).val();
+    if(closed||me?.uid!==uid||current)return false;
+    if(data&&protocol.members(data).includes(uid)&&(data.state==="active"||protocol.waiting(data))){watch(saved.kind,saved.id,data);return true}
+    save(null);return false;
+  }
+  function ready(){if(closed)throw Error("Multiplayer disconnected");if(!me)throw Error("Sign in and create a profile on the home site first");if(!connected||!clockReady)throw Error("Connecting to Firebase. Try again");}
+  async function action(fn){ready();if(busy)throw Error("Another room operation is in progress");busy=true;error=null;emit();try{return await fn(me)}catch(e){fail(e);throw e}finally{busy=false;emit()}}
+  function sameUser(user){if(closed||me?.uid!==user.uid)throw Error("Account changed during room operation");}
+  function code(){const alphabet="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";return Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>alphabet[b%32]).join("")}
+  async function createRoom(kind,name){return action(async user=>{
+    if(current)throw Error("Leave your current room first");if(!validKind(kind))throw Error("Invalid room type");
+    name=String(name??"").trim();if(!name||name.length>32)throw Error("Room name must be 1–32 characters");
+    for(let i=0;i<5;i++){
+      const id=kind==="private"?code():push(ref(db,collections.public)).key,rr=matchRef(kind,id);await get(rr);sameUser(user);
+      const result=await runTransaction(rr,r=>r?undefined:{host:user.uid,hostName:user.name,roomName:name,createdAt:serverTimestamp(),state:"waiting"},{applyLocally:false});
+      sameUser(user);if(result.committed){watch(kind,id,result.snapshot.val());return snapshot()}
+    }throw Error("Could not reserve a room");
+  })}
+  async function joinRoom(kind,id){return action(async user=>{
+    if(current)throw Error("Leave your current room first");if(!validKind(kind))throw Error("Invalid room type");
+    id=String(id??"").trim();if(kind==="private"){id=id.toUpperCase();if(!/^[A-HJ-NP-Z2-9]{8}$/.test(id))throw Error("Invalid 8-character room code")}else if(!/^[A-Za-z0-9_-]+$/.test(id))throw Error("Invalid room ID");
+    const rr=matchRef(kind,id),before=(await get(rr)).val();sameUser(user);
+    if(before&&protocol.members(before).includes(user.uid)&&(protocol.waiting(before)||before.state==="active")){watch(kind,id,before);return snapshot()}
+    const result=await runTransaction(rr,r=>protocol.addGuest(r,user),{applyLocally:false});
+    sameUser(user);if(!result.committed)throw Error("Room not found, full, started or expired");watch(kind,id,result.snapshot.val());return snapshot();
+  })}
+  async function leaveRoom(){return action(async user=>{
+    if(!current)return;const {kind,id}=current;
+    const result=await runTransaction(matchRef(kind,id),r=>protocol.removeMember(r,user.uid),{applyLocally:false});sameUser(user);
+    if(!result.committed&&protocol.members(result.snapshot.val()).includes(user.uid))throw Error("Could not leave room");
+    clearRoom();
+  })}
+  async function startRoom(){return action(async user=>{
+    if(!current)throw Error("No current room");
+    const result=await runTransaction(matchRef(current.kind,current.id),r=>protocol.startCrew(r,user.uid),{applyLocally:false});
+    sameUser(user);if(!result.committed)throw Error("Only the host can start a waiting room with 2–4 players");room=result.snapshot.val();emit();return snapshot();
+  })}
+  const offConnected=onValue(ref(db,".info/connected"),s=>{connected=s.val()===true;emit()},fail);
+  const offClock=onValue(ref(db,".info/serverTimeOffset"),s=>{if(typeof s.val()==="number"){offset=s.val();clockReady=true;emit()}},fail);
+  const offAuth=onAuthStateChanged(auth,async user=>{
+    const version=++authVersion;authReady=false;me=null;error=null;clearRoom(false);browse();
+    if(!user){authReady=true;emit();return}
+    try{
+      const profile=(await get(ref(db,"profiles/"+user.uid))).val();
+      if(closed||version!==authVersion)return;
+      if(!profile?.username)throw Error("Create your account on the home screen first");
+      me={uid:user.uid,name:profile.username};authReady=true;browse();await resume();
+    }catch(e){if(!closed&&version===authVersion){authReady=true;fail(e)}}
+  },fail);
+  const timer=setInterval(()=>{emit();if(current&&room?.state==="waiting"&&!protocol.waiting(room)&&me&&connected&&clockReady&&!busy)leaveRoom().catch(()=>{})},1000);
+  singleton=Object.freeze({snapshot,subscribe(fn){if(closed)throw Error("Multiplayer disconnected");listeners.add(fn);fn(snapshot());return()=>listeners.delete(fn)},createRoom,joinRoom,startRoom,leaveRoom,resume,disconnect(){if(closed)return;closed=true;authVersion++;clearInterval(timer);offConnected();offClock();offAuth();stopList?.();stopRoom?.();listeners.clear();singleton=undefined;}});
+  return singleton;
+}
