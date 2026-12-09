@@ -35,6 +35,26 @@ body{background:#29476d;overflow:hidden}
 @media(min-aspect-ratio:1/1){.frame{inset:auto;left:min(0px,calc((100vw - 150dvh)/2));top:min(0px,calc((100dvh - 66.6666667vw)/2));margin:0;width:max(100vw,150dvh);height:max(100dvh,66.6666667vw)}}
 @media(min-aspect-ratio:2/1){.frame{left:0;top:0;width:100vw;height:100dvh}}
 @media(max-aspect-ratio:1/1){body{background:linear-gradient(#29476d 0%,#29476d 46%,#193a60 67%,#68483d 100%)}.frame{width:100vw;height:66.6666667vw;overflow:visible}}
+
+/* Cross-platform accessibility: preserve the existing artwork and all lobby IDs. */
+.overlay{padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));overflow:auto;overscroll-behavior:contain}
+.panel{max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.action,.home{min-height:44px;display:inline-flex;align-items:center;justify-content:center}
+input[type=text]{font-size:16px;min-height:44px;min-width:0}
+.join{grid-template-columns:minmax(0,1fr) auto}
+.volume-row input{height:12px}
+@media (pointer:coarse){.volume-row input::-webkit-slider-thumb{width:26px;height:26px}.volume-row input::-moz-range-thumb{width:24px;height:24px}}
+@media(max-aspect-ratio:1/1){
+ .frame{inset:auto;left:50%;top:50%;margin:0;transform:translate(-50%,-50%);width:max(100vw,540px);height:max(66.666667vw,360px);overflow:hidden}
+ .hit{min-height:44px}
+ .panel{padding:16px}
+}
+@media(max-width:380px){
+ .players{gap:6px}.players>div{padding:10px}
+ .panel h1{font-size:24px}
+ #codeRow .code{font-size:20px;letter-spacing:2px}
+ .room-actions .action{flex:1 1 auto}
+}
 </style></head><body>
 <a class="home" href="/">← Home</a><main class="frame" aria-label="Card Journey main menu"><img class="art" src="./menu.svg?v=5" decoding="sync" fetchpriority="high" draggable="false" alt="Card Journey, seaside pixel art menu"><button class="hit solo" id="solo" aria-label="Solo"></button><button class="hit multi" id="multi" aria-label="Multiplayer"></button><button class="hit settings" id="settings" aria-label="Settings"></button></main>
 <div class="overlay" id="overlay" hidden><section class="panel" id="soloPanel" hidden><h1>Solo Journey</h1><p>The adventure board is not built yet.</p><button class="action" data-back>Back to dock</button></section>
