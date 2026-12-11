@@ -34,6 +34,7 @@ assert.equal(h.dailyReward173,900);
 assert.equal(h.questReward178,300);
 assert.equal(h.startingBelde178,300);
 assert.equal(h.rewardReceipt180,true);
+assert.equal(h.autoGrades182,true);
 assert.deepEqual(h.waveReward178,[3,54]);
 assert.equal(totalReward(20),300);
 assert.deepEqual([1,5,10,15,20].map(waveReward),[3,18,36,54,60]);
@@ -49,7 +50,7 @@ echo "Checking Worker health (allowing for deployment propagation)..."
 health=''
 for attempt in $(seq 1 12); do
   health="$(curl -fsS --max-time 10 -H 'Cache-Control: no-cache' "$WORKER_URL/health?check=$REV-$(date +%s)-$attempt" || true)"
-  if printf '%s\n' "$health" | python3 -c 'import json,sys; h=json.load(sys.stdin); assert h.get("version")=="v153" and h.get("configured") is True and h.get("dailyReward173")==900 and h.get("quest173") is True and h.get("questReward178")==300 and h.get("startingBelde178")==300 and h.get("rewardReceipt180") is True and h.get("waveReward178")==[3,54]' 2>/dev/null; then
+  if printf '%s\n' "$health" | python3 -c 'import json,sys; h=json.load(sys.stdin); assert h.get("version")=="v153" and h.get("configured") is True and h.get("dailyReward173")==900 and h.get("quest173") is True and h.get("questReward178")==300 and h.get("startingBelde178")==300 and h.get("rewardReceipt180") is True and h.get("autoGrades182") is True and h.get("waveReward178")==[3,54]' 2>/dev/null; then
     break
   fi
   echo "Health check $attempt/12 has not reached the expected release."
@@ -64,6 +65,7 @@ assert h.get("configured") is True, "FIREBASE_SERVICE_ACCOUNT secret is missing"
 assert h.get("dailyReward173")==900, "Daily reward endpoint is not deployed"
 assert h.get("quest173") is True, "Expanded quest rewards are not deployed"
 assert h.get("rewardReceipt180") is True, "Reward receipt fix is not deployed"
+assert h.get("autoGrades182") is True, "First grade auto-equip is not deployed"
 assert h.get("questReward178")==300 and h.get("startingBelde178")==300 and h.get("waveReward178")==[3,54], "Triple reward update is not deployed"
 '
 
