@@ -95,10 +95,10 @@ function fillAbilityCards77(id,form='assassin'){const panel=$('enemyDetails');le
 function attachHoldPreview77(button,target,prepare=()=>{}){if(!button||!target)return;let timer=0,held=false,active=null;const clear=()=>{clearTimeout(timer);timer=0;if(held){target.hidden=true;button.classList.remove('hold-preview77');}held=false;active=null;};button.addEventListener('pointerdown',e=>{if(e.button!==0)return;clear();active=e.pointerId;try{button.setPointerCapture(active);}catch{}timer=setTimeout(()=>{if(active===null)return;prepare();held=true;button.classList.add('hold-preview77');target.hidden=false;},1000);});for(const evt of ['pointerup','pointercancel','lostpointercapture','dragstart'])button.addEventListener(evt,clear);button.addEventListener('blur',clear);button.addEventListener('contextmenu',e=>e.preventDefault());button.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();clear();});}
 
 export function createBattleController(api){
- ensureBattleStyle139();preloadRift();preloadTether();
+ const lowGraphics=()=>api.lowGraphics?.()===true;
+ ensureBattleStyle139();
  const intros138=createSummonRenderer();
- preloadSpear();
- for(const key of Object.keys(PROFILES))preloadIntro(key);
+ if(!lowGraphics()){preloadRift();preloadTether();preloadSpear();for(const key of Object.keys(PROFILES))preloadIntro(key);}
  const {db,ref,get,set,push,onValue,runTransaction,serverTimestamp,identity,query,orderByChild,equalTo}=api;
  const workspace=document.querySelector('.workspace'), arena=document.querySelector('.arena-shell'), field=$('field'), layer=$('battleLayer');
  const environment130=createArenaEnvironment(field);
@@ -419,7 +419,7 @@ function flyPromiseButterflies(wrap,time){if(effectsOff||!wrap||wrap.hidden)retu
    applyPartnerLinks(sim,partnerState.links);const waiting=m.kind==='coop'&&!s.prep&&waitForInitialDeployments(sim,m.players,now,s.go);const dt=waiting?0:combatDelta(now,lastTick,s.prep,m.speed);let remaining=dt;while(remaining>1e-6){const step=Math.min(.05,remaining);stepCombat(sim,step,MONSTERS,unitDamage);remaining-=step;}}
   lastTick=now;const state=host?sim:live;if(m.kind==='solo'&&now-lastSave156>1500)saveSolo156();board.syncLooterRank(state?.looterRanks?.[m.self]);s.hp=state?.hp??oldHP;updateStats116((host?sim:remoteCombat)?.runStats,now);board.updateWater((host?sim:remoteCombat)?.waterShop?.[m.self]);
   if(host&&m.kind==='coop'&&sim&&(now-lastPublish>125||sim.done&&!finishedAt))publishCombat(m,now);
-  if((effectsOff||(!s.prep&&number>=11))&&!state?.done&&s.hp>0&&now-lastPaint116<30){frame=requestAnimationFrame(render);return;}
+  if((lowGraphics()||effectsOff||(!s.prep&&number>=11))&&!state?.done&&s.hp>0&&now-lastPaint116<(lowGraphics()?33:30)){frame=requestAnimationFrame(render);return;}
   lastPaint116=now;readSize116();const inspectDue116=now-lastInspect116>=180;if(inspectDue116)lastInspect116=now;
   voted=Boolean(s.votes[m.self]);$('prepPanel').hidden=!s.prep;$('prepTime').textContent=String(s.remaining);$('skipPrep').disabled=voting||voted||!s.prep;$('skipPrep').textContent=voted?'Ready':'Skip';$('voteNote').textContent=m.kind==='coop'?`${s.validVotes}/2`:'';paintWaveVisual(waveVisual(now,s));$('baseHP').textContent=`${Math.ceil(s.hp)} / ${WAVE.baseMax}`;$('baseFill').style.width=(100*s.hp/WAVE.baseMax)+'%';$('testNextWave').hidden=number>=FINAL_WAVE||!host||!canUseDevNext();$('testNextWave').disabled=advancing||s.hp<=0||!!live?.done||!canUseDevNext();$('testNextWave').textContent='Next';if(s.hp<oldHP){const crystal=$('crystal');crystal.classList.remove('hit');void crystal.offsetWidth;crystal.classList.add('hit');}oldHP=s.hp;
   m.tripletFirstWave={...(m.tripletFirstWave||{}),...(state?.tripletFirstWave||{})};if(host&&sim)sim.tripletFirstWave=m.tripletFirstWave;const enemies=state?.enemies||[];ensureEnemyNodes(enemies);syncRoster76(enemies);paintRiftPortals(layer,enemies,effectsOff||s.prep,state?.t||0);m.tripletPreviewWave164=number;let allies=s.prep?preparationActors(m,board.getState(),board.getPeerState(),board.getWaterState()):state?.allies||[];if(!s.prep&&m.kind==='coop'&&(!state||state.number!==number||state.t<.001)){const identity=a=>a.owner+':'+a.cell+':'+a.unitId;const authoritative=new Set(allies.map(identity));allies=[...allies,...preparationActors(m,board.getState(),board.getPeerState(),board.getWaterState()).filter(a=>!authoritative.has(identity(a)))];}field.classList.toggle('golden-prayer162',(s.prep||!state?.done)&&allies.some(a=>a.unitId==='tempest'&&a.form==='heal'&&a.hp>0&&a.ready<=(state?.t||0)));const time=state?.t||0,waterTime=waterVisualTime(state,host,now);const animNow=s.prep?now:waterTime*1000;const frenzy=frenzyMultiplier(time);const frenzyLabel=!s.prep&&frenzy>1&&!state?.done?'FRENZY ×'+frenzy.toFixed(1):'';if($('matchKind').textContent!==frenzyLabel)$('matchKind').textContent=frenzyLabel;$('matchKind').classList.toggle('frenzy',!!frenzyLabel);if(!s.prep&&state?.number===number)board.setAscendedAlive(allies.some(a=>a.owner===m.self&&a.unitId==='tempest'&&a.hp>0));
@@ -442,6 +442,7 @@ function flyPromiseButterflies(wrap,time){if(effectsOff||!wrap||wrap.hidden)retu
 
   frame=requestAnimationFrame(render);
  }
+ if(!lowGraphics()){
  preloadSheep();preload48();preloadMotion49();for(const p of PROMISES)new Image().src=p.icon;for(const kind of ['muzzle','slash','shield','buff'])for(let i=0;i<24;i++)new Image().src=`assets/units/${kind==='shield'?'v60':'v57'}/fx-${kind}-${i}.webp`;for(const [key,count] of Object.entries(FRAME_COUNTS))for(let i=0;i<count;i++)new Image().src=framePath(key,i);
  for(let i=0;i<8;i++){const im=new Image();im.src=sniperPath(i);}for(const kind of ['lightning','silver','hyper','impact','storm','arc'])for(let i=0;i<4;i++){const im=new Image();im.src=effectImage(kind,i);}
  for(const [kind,count] of Object.entries(WATER_FX_COUNTS))for(let i=0;i<count;i++)new Image().src=waterFxPath(kind,i);
@@ -450,5 +451,6 @@ function flyPromiseButterflies(wrap,time){if(effectsOff||!wrap||wrap.hidden)retu
  for(const i of [0,1,2,3,4,5,6,7,12,13,14,15,16,17,18,19,20,21,22,23]){const im=new Image();im.src=tempestPath(i);if(i<8){const k=new Image();k.src=northPath(i);}}
  for(const id of Object.keys(WATER_NAMES))for(let i=0;i<(id==='waterqueen'?5:4);i++){const im=new Image();im.src=waterPath(id,i);im.decode?.().catch(()=>{});}
  for(const [type,def] of Object.entries(MONSTERS))if(type!=='roarboss'&&type!=='riftfiend')for(const i of new Set(Object.values(def.frames).flat())){const img=new Image();img.src=path(type,i);}const preload=new Image();preload.src='assets/monsters/crystal.webp?v=11';
+ }
  return {reset,leave};
 }

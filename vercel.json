@@ -4,5 +4,17 @@
       "source": "/",
       "destination": "/accounts.html"
     }
+  ],
+  "redirects": [
+    {
+      "source": "/card-journey",
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/card-journey/:path*",
+      "destination": "/",
+      "permanent": false
+    }
   ]
 }
