@@ -64,7 +64,7 @@ export default {async fetch(request,env){
  );
  if(origin&&!ALLOWED_ORIGINS.has(origin))
    return reply({error:{code:'permission-denied',message:'Origin not allowed.'}},403);
- const path=new URL(request.url).pathname;if(path==='/health'&&request.method==='GET')return reply({version:'v153',backend:'workers-free',wave20:true,starter171:true,quest172:true,quest173:true,dailyReward173:DAILY_REWARD,rewardReceipt180:true,questReward178:QUEST_REWARD,startingBelde178:STARTING_BELDE,waveReward178:[waveReward(1),waveReward(15)],dailyResetTimeZone:'America/Los_Angeles',packBatch172:true,configured:!!env.FIREBASE_SERVICE_ACCOUNT});
+ const path=new URL(request.url).pathname;if(path==='/health'&&request.method==='GET')return reply({version:'v153',backend:'workers-free',wave20:true,starter171:true,quest172:true,quest173:true,dailyReward173:DAILY_REWARD,rewardReceipt180:true,autoGrades182:true,questReward178:QUEST_REWARD,startingBelde178:STARTING_BELDE,waveReward178:[waveReward(1),waveReward(15)],dailyResetTimeZone:'America/Los_Angeles',packBatch172:true,configured:!!env.FIREBASE_SERVICE_ACCOUNT});
  const authDiagnostic=path==='/debug-auth';
  if(path!=='/wallet'&&!authDiagnostic)return reply({error:{code:'not-found',message:'Unknown route.'}},404);
  if(request.method==='OPTIONS')return new Response(null,{status:204,headers:cors});if(request.method!=='POST')return reply({error:{code:'invalid-argument',message:'POST required.'}},405);
