@@ -1,6 +1,6 @@
 import {questView,finishTutorial,claimQuest,recordWave,dailyDateKey,DAILY_REWARD,DAILY_TIME_ZONE,STARTING_BELDE} from './quest-rules-v173.mjs';
 import {waveReward} from './wave-reward-v152.mjs';
-import {applyBatch,applySelection,openingCards,releaseAdminSerials,starterEligible171,applyStarter171} from './open-pack-v152.mjs';
+import {applyBatch,applySelection,openingCards,releaseAdminSerials,starterEligible171,applyStarter171,ensureFirstGrades182} from './open-pack-v152.mjs';
 import {makePack,PACK_COST,packField,validKind,NAMES} from './grade-v152.mjs';
 export function randomInt(n){const a=new Uint32Array(1),limit=2**32-(2**32%n);do{crypto.getRandomValues(a);}while(a[0]>=limit);return a[0]%n;}
 export const VERSION='v153';
@@ -36,6 +36,10 @@ export async function walletRequest(db,uid,data,{draw=n=>randomInt(n),now=()=>Da
  if(action==='init'&&starterEligible171(profile.val(),admin)){
   const mark=db.ref('cards144/'+uid+'/starter171');
   if((await mark.get()).val()!==true){stage('starter-grant171');const t=await warmTransaction(db.ref(),v=>v?applyStarter171(v,uid,now()):undefined);if(t.snapshot.child('cards144/'+uid+'/starter171').val()!==true)fail('aborted','Starter cards could not be granted. Retry wallet connection.');}
+ }
+ if(action==='init'){
+  const mark=await db.ref('cards144/'+uid+'/autoGrades182').get();
+  if(mark.val()!==true){const owned=await db.ref('cards144/'+uid+'/cards').get();if(owned.exists()){stage('first-grade-migration');await warmTransaction(db.ref(),v=>v?.cards144?.[uid]?ensureFirstGrades182(v,uid):undefined);}}
  }
  async function recover(){return openingCards((await db.ref('cards144/'+uid).get()).val(),id);}
  if(action==='repair'){
