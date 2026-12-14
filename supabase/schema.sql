@@ -285,3 +285,240 @@ $$;
 drop trigger if exists on_auth_user_created_belde on auth.users;
 create trigger on_auth_user_created_belde after insert on auth.users
 for each row execute procedure public.belde_new_user_profile();
+
+
+-- Atomic service-side wallet transactions. The edge function uses this narrow
+-- snapshot instead of reading the entire game_data table.
+create table if not exists public.game_data_root_lock (
+  singleton boolean primary key default true check (singleton),
+  version bigint not null default 0
+);
+insert into public.game_data_root_lock(singleton,version) values(true,0)
+on conflict(singleton) do nothing;
+alter table public.game_data_root_lock enable row level security;
+revoke all on public.game_data_root_lock from public,anon,authenticated;
+
+create or replace function public.belde_bump_game_data_root_version()
+returns trigger language plpgsql security definer set search_path=public
+as $$
+begin
+  if current_setting('belde.skip_root_version',true)='on' then
+    if tg_op='DELETE' then return old; else return new; end if;
+  end if;
+  update public.game_data_root_lock set version=version+1 where singleton=true;
+  if tg_op='DELETE' then return old; else return new; end if;
+end;
+$$;
+drop trigger if exists game_data_root_version_trigger on public.game_data;
+create trigger game_data_root_version_trigger
+after insert or update or delete on public.game_data
+for each row execute function public.belde_bump_game_data_root_version();
+
+create or replace function public.belde_wallet_snapshot(p_uid uuid)
+returns jsonb language plpgsql security definer set search_path=public
+as $$
+declare
+  v_profile public.profiles%rowtype;
+  v_admin_uid uuid;
+  v_version bigint;
+  v_wallet jsonb;
+  v_cards jsonb;
+  v_admin_cards jsonb;
+  v_grades jsonb;
+  v_admin_grades jsonb;
+  v_access jsonb;
+  v_serials jsonb;
+  v_cards_obj jsonb;
+  v_grades_obj jsonb;
+begin
+  select * into v_profile from public.profiles where id=p_uid;
+  if not found then raise exception 'Game profile missing.' using errcode='P0002'; end if;
+  select admin_uid into v_admin_uid from public.app_config where singleton=true;
+  select version into v_version from public.game_data_root_lock where singleton=true;
+  select value into v_wallet from public.game_data where path='wallets133/'||p_uid::text;
+  select value into v_cards from public.game_data where path='cards144/'||p_uid::text;
+  select value into v_grades from public.game_data where path='cardGrades144/'||p_uid::text;
+  select value into v_access from public.game_data where path='specialAccess/'||p_uid::text;
+  select value into v_serials from public.game_data where path='promise1Serials';
+  v_cards_obj=jsonb_build_object(p_uid::text,coalesce(v_cards,'null'::jsonb));
+  v_grades_obj=jsonb_build_object(p_uid::text,coalesce(v_grades,'null'::jsonb));
+  if v_admin_uid is not null and v_admin_uid<>p_uid then
+    select value into v_admin_cards from public.game_data where path='cards144/'||v_admin_uid::text;
+    select value into v_admin_grades from public.game_data where path='cardGrades144/'||v_admin_uid::text;
+    v_cards_obj=v_cards_obj||jsonb_build_object(v_admin_uid::text,coalesce(v_admin_cards,'null'::jsonb));
+    v_grades_obj=v_grades_obj||jsonb_build_object(v_admin_uid::text,coalesce(v_admin_grades,'null'::jsonb));
+  end if;
+  return jsonb_build_object(
+    'version',coalesce(v_version,0),
+    'root',jsonb_build_object(
+      'profiles',jsonb_build_object(p_uid::text,jsonb_build_object(
+        'username',v_profile.username,
+        'isAdmin',v_profile.is_admin,
+        'createdAt',(extract(epoch from v_profile.created_at)*1000)::bigint,
+        'deviceId',coalesce(v_profile.device_id,'supabase')
+      )),
+      'adminUid',case when v_admin_uid is null then 'null'::jsonb else to_jsonb(v_admin_uid::text) end,
+      'wallets133',jsonb_build_object(p_uid::text,coalesce(v_wallet,'null'::jsonb)),
+      'cards144',v_cards_obj,
+      'cardGrades144',v_grades_obj,
+      'specialAccess',jsonb_build_object(p_uid::text,coalesce(v_access,'null'::jsonb)),
+      'promise1Serials',coalesce(v_serials,'{}'::jsonb)
+    )
+  );
+end;
+$$;
+
+create or replace function public.belde_wallet_commit(
+  p_uid uuid,
+  p_expected_version bigint,
+  p_root jsonb
+)
+returns table(committed boolean,new_version bigint)
+language plpgsql security definer set search_path=public
+as $$
+declare
+  v_version bigint;
+  v_admin_uid uuid;
+  v_wallet jsonb;
+  v_cards jsonb;
+  v_grades jsonb;
+  v_access jsonb;
+  v_serials jsonb;
+  v_admin_cards jsonb;
+  v_admin_grades jsonb;
+begin
+  perform 1 from public.game_data_root_lock where singleton=true for update;
+  select version into v_version from public.game_data_root_lock where singleton=true;
+  if coalesce(v_version,0)<>p_expected_version then
+    return query select false,coalesce(v_version,0);
+    return;
+  end if;
+  select admin_uid into v_admin_uid from public.app_config where singleton=true;
+  if coalesce(p_root->>'adminUid','')<>coalesce(v_admin_uid::text,'') then
+    raise exception 'Administrator identity cannot be changed by a wallet request.' using errcode='42501';
+  end if;
+  if not exists(select 1 from public.profiles where id=p_uid) then
+    raise exception 'Game profile missing.' using errcode='P0002';
+  end if;
+
+  perform set_config('belde.skip_root_version','on',true);
+
+  v_wallet=p_root->'wallets133'->p_uid::text;
+  if v_wallet is null or v_wallet='null'::jsonb then
+    delete from public.game_data where path='wallets133/'||p_uid::text;
+  else
+    insert into public.game_data(path,value,version,updated_at)
+    values('wallets133/'||p_uid::text,public.game_data_replace_timestamps(v_wallet),1,now())
+    on conflict(path) do update set value=excluded.value,version=public.game_data.version+1,updated_at=now();
+  end if;
+
+  v_cards=p_root->'cards144'->p_uid::text;
+  if v_cards is null or v_cards='null'::jsonb then
+    delete from public.game_data where path='cards144/'||p_uid::text;
+  else
+    insert into public.game_data(path,value,version,updated_at)
+    values('cards144/'||p_uid::text,public.game_data_replace_timestamps(v_cards),1,now())
+    on conflict(path) do update set value=excluded.value,version=public.game_data.version+1,updated_at=now();
+  end if;
+
+  v_grades=p_root->'cardGrades144'->p_uid::text;
+  if v_grades is null or v_grades='null'::jsonb then
+    delete from public.game_data where path='cardGrades144/'||p_uid::text;
+  else
+    insert into public.game_data(path,value,version,updated_at)
+    values('cardGrades144/'||p_uid::text,public.game_data_replace_timestamps(v_grades),1,now())
+    on conflict(path) do update set value=excluded.value,version=public.game_data.version+1,updated_at=now();
+  end if;
+
+  v_access=p_root->'specialAccess'->p_uid::text;
+  if v_access is null or v_access='null'::jsonb then
+    delete from public.game_data where path='specialAccess/'||p_uid::text;
+  else
+    insert into public.game_data(path,value,version,updated_at)
+    values('specialAccess/'||p_uid::text,public.game_data_replace_timestamps(v_access),1,now())
+    on conflict(path) do update set value=excluded.value,version=public.game_data.version+1,updated_at=now();
+  end if;
+
+  if v_admin_uid is not null and v_admin_uid<>p_uid then
+    v_admin_cards=p_root->'cards144'->v_admin_uid::text;
+    if v_admin_cards is not null and v_admin_cards<>'null'::jsonb then
+      insert into public.game_data(path,value,version,updated_at)
+      values('cards144/'||v_admin_uid::text,public.game_data_replace_timestamps(v_admin_cards),1,now())
+      on conflict(path) do update set value=excluded.value,version=public.game_data.version+1,updated_at=now();
+    end if;
+    v_admin_grades=p_root->'cardGrades144'->v_admin_uid::text;
+    if v_admin_grades is not null and v_admin_grades<>'null'::jsonb then
+      insert into public.game_data(path,value,version,updated_at)
+      values('cardGrades144/'||v_admin_uid::text,public.game_data_replace_timestamps(v_admin_grades),1,now())
+      on conflict(path) do update set value=excluded.value,version=public.game_data.version+1,updated_at=now();
+    end if;
+  end if;
+
+  v_serials=p_root->'promise1Serials';
+  if v_serials is null or v_serials='null'::jsonb then
+    delete from public.game_data where path='promise1Serials';
+  else
+    insert into public.game_data(path,value,version,updated_at)
+    values('promise1Serials',public.game_data_replace_timestamps(v_serials),1,now())
+    on conflict(path) do update set value=excluded.value,version=public.game_data.version+1,updated_at=now();
+  end if;
+
+  update public.game_data_root_lock set version=v_version+1 where singleton=true;
+  perform set_config('belde.skip_root_version','off',true);
+  return query select true,v_version+1;
+end;
+$$;
+
+revoke all on function public.belde_wallet_snapshot(uuid) from public,anon,authenticated;
+revoke all on function public.belde_wallet_commit(uuid,bigint,jsonb) from public,anon,authenticated;
+grant execute on function public.belde_wallet_snapshot(uuid) to service_role;
+grant execute on function public.belde_wallet_commit(uuid,bigint,jsonb) to service_role;
+
+-- One-time reset codes are hashed at rest and can only be redeemed once.
+create table if not exists public.password_reset_codes (
+  id uuid primary key default gen_random_uuid(),
+  target_uid uuid not null references auth.users(id) on delete cascade,
+  issued_by uuid not null references auth.users(id) on delete cascade,
+  code_hash text not null unique,
+  expires_at timestamptz not null,
+  attempts integer not null default 0 check (attempts between 0 and 5),
+  used_at timestamptz,
+  created_at timestamptz not null default now()
+);
+create index if not exists password_reset_codes_target_idx
+on public.password_reset_codes(target_uid,created_at desc);
+alter table public.password_reset_codes enable row level security;
+revoke all on public.password_reset_codes from public,anon,authenticated;
+
+create or replace function public.belde_consume_password_reset_code(
+  p_username text,
+  p_code_hash text
+)
+returns uuid language plpgsql security definer set search_path=public
+as $$
+declare
+  v_uid uuid;
+  v_code public.password_reset_codes%rowtype;
+begin
+  select id into v_uid from public.profiles where username=lower(trim(p_username));
+  if v_uid is null then return null; end if;
+  select * into v_code
+  from public.password_reset_codes
+  where target_uid=v_uid and used_at is null and expires_at>now() and attempts<5
+  order by created_at desc
+  limit 1
+  for update;
+  if not found then return null; end if;
+  if v_code.code_hash<>p_code_hash then
+    update public.password_reset_codes
+    set attempts=attempts+1,
+        used_at=case when attempts+1>=5 then now() else null end
+    where id=v_code.id;
+    return null;
+  end if;
+  update public.password_reset_codes set used_at=now() where id=v_code.id;
+  return v_uid;
+end;
+$$;
+revoke all on function public.belde_consume_password_reset_code(text,text) from public,anon,authenticated;
+grant execute on function public.belde_consume_password_reset_code(text,text) to service_role;
