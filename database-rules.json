@@ -1206,6 +1206,23 @@
           ".validate": false
         }
       }
+    },
+    "playtime": {
+      ".read": "auth != null && auth.uid === root.child('adminUid').val()",
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || auth.uid === root.child('adminUid').val()) && root.child('profiles').child($uid).exists()",
+        ".write": "auth != null && auth.uid === $uid && root.child('profiles').child($uid).exists()",
+        ".validate": "newData.hasChildren(['totalMs','updatedAt'])",
+        "totalMs": {
+          ".validate": "newData.isNumber() && ((!data.exists() && newData.val() === 0) || (data.exists() && newData.val() >= data.val() && newData.val() <= data.val() + 90000 && newData.val() <= data.val() + (now - root.child('playtime').child($uid).child('updatedAt').val()) + 2000))"
+        },
+        "updatedAt": {
+          ".validate": "newData.isNumber() && newData.val() === now && (!data.exists() || newData.val() > data.val())"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
     }
   }
 }
