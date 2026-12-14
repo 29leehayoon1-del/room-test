@@ -126,6 +126,23 @@ begin
 end;
 $$;
 
+create or replace function public.game_data_jsonb_set_deep(target jsonb,path_parts text[],new_value jsonb)
+returns jsonb language plpgsql immutable
+as $
+declare first_key text; rest text[]; child jsonb;
+begin
+  if array_length(path_parts,1)=1 then
+    return jsonb_set(coalesce(target,'{}'::jsonb),path_parts,new_value,true);
+  end if;
+  first_key=path_parts[1];
+  child=target->first_key;
+  if jsonb_typeof(child)<>'object' then child='{}'::jsonb; end if;
+  rest=path_parts[2:array_length(path_parts,1)];
+  child=public.game_data_jsonb_set_deep(child,rest,new_value);
+  return jsonb_set(coalesce(target,'{}'::jsonb),array[first_key],child,true);
+end;
+$;
+
 create or replace function public.game_data_read(p_path text)
 returns jsonb language plpgsql stable security definer set search_path=public
 as $$
@@ -145,7 +162,7 @@ begin
     relative=substring(r.path from length(p_path)+2);
     parts=string_to_array(relative,'/');
     if jsonb_typeof(result)<>'object' then result='{}'::jsonb; end if;
-    result=jsonb_set(result,parts,r.value,true);
+    result=public.game_data_jsonb_set_deep(result,parts,r.value);
   end loop;
   if result='{}'::jsonb and not exists(select 1 from public.game_data where path=p_path)
      and not exists(select 1 from public.game_data where path like p_path || '/%') then return null; end if;
@@ -226,6 +243,7 @@ begin
 end;
 $$;
 
+revoke all on function public.game_data_jsonb_set_deep(jsonb,text[],jsonb) from public,anon,authenticated;
 revoke all on function public.game_data_is_admin() from public,anon,authenticated;
 revoke all on function public.game_data_can_access(text,boolean,jsonb) from public,anon,authenticated;
 revoke all on function public.game_data_replace_timestamps(jsonb) from public,anon,authenticated;
