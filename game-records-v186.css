@@ -19,3 +19,5 @@
 .drawer .account button.account-name-button{display:inline-flex;align-items:center;justify-content:flex-start;flex:0 1 auto;width:auto;max-width:100%;min-width:0;min-height:0;margin:0;padding:0;border:0;border-radius:0;background:transparent;color:var(--fg);font:inherit;font-weight:700;line-height:1.35;text-align:left;white-space:normal;cursor:pointer}
 .drawer .account button.account-name-button:hover{color:#e8d39c;text-decoration:underline}
 .drawer .account button.account-name-button:focus-visible{outline:2px solid #d7bd7e;outline-offset:3px;border-radius:3px}
+
+.gr-replay-note{margin:0;text-align:center;color:#9da9b1;font-size:11px;line-height:1.4}
