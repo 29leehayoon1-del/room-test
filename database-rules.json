@@ -1267,6 +1267,7 @@
       }
     },
     "gameRecords": {
+      ".read": "auth != null && auth.uid === root.child('adminUid').val()",
       "$uid": {
         ".read": "auth != null && (auth.uid === $uid || auth.uid === root.child('adminUid').val())",
         "$recordId": {
