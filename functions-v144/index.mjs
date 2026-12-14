@@ -53,6 +53,13 @@ export const saveTeamPassword=onCall({...options,secrets:[teamVaultKey]},async r
  if(!/^[a-z0-9_]{3,24}$/.test(username))throw new HttpsError('permission-denied','This is not a Belde game account.');
  const profile=(await db.ref('profiles/'+uid).get()).val();
  if(profile?.username&&profile.username!==username)throw new HttpsError('permission-denied','Account profile does not match the signed-in user.');
+ // Verify the submitted value against Firebase Authentication before saving it.
+ const verify=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=AIzaSyC6xP26eUy1FIBZuzOqq8hPqi9UjymB0sg',{
+  method:'POST',headers:{'Content-Type':'application/json'},
+  body:JSON.stringify({email,password,returnSecureToken:false})
+ });
+ const verified=await verify.json().catch(()=>({}));
+ if(!verify.ok||verified.localId!==uid)throw new HttpsError('permission-denied','The supplied password did not verify for this game account.');
  const encrypted=encryptTeamPassword(password);
  await db.ref('teamPasswordVault/'+uid).set({...encrypted,username});
  return {saved:true};
