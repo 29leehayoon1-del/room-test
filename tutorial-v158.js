@@ -28,12 +28,13 @@ export function createTutorial({finish=async()=>{},status=async()=>null}={}){
  belde:[4,'Golden Belde','Golden Belde buys packs in the Shop and comes from quests and wave rewards.','#beldeBalance133,#rewardHUD152','Next','crystals'],
  crystals:[4,'Blue crystals','Blue crystals are used only during a run: summon and upgrade units. Defeated enemies drop more.','#sbCrystals','Next','summon'],
  summon:[4,'Summon a unit','Your first summon is free. Tap Summon to deploy from your loadout.','#sbRoll'],
- board:[5,'Your battle loadout','After the guide, drag matching units together to merge, hold to inspect, and upgrade using blue crystals.','#sbGrid,#sbUpgrades','Next','finish'],
+ board:[5,'Your battle loadout','Drag matching units together to merge, inspect your units, and upgrade them using blue crystals.','#sbGrid,#sbUpgrades','Next','inspectEnemy'],
+ inspectEnemy:[5,'Inspect an enemy ability','Hold an enemy portrait in the enemy list for one second. Its ability and combat details will appear.','#enemyAlive76 .enemy-roster-icon76'],
  finish:[5,'Defend the crystal','Your units fight automatically. Complete this guide to receive '+QUEST_REWARD+' Belde.','#field','Finish tutorial'],
  };
  function sel(){const v=steps[step]?.[3];return (typeof v==='function'?v():v)||'';}
  function targets(){const s=sel();return s?[...document.querySelectorAll(s)].filter(visible):[];}
- function state(s){if(!uid||!steps[s])return;step=s;last='';scrollStep='';root().dataset.tutorial158=s;if(['ready','belde','crystals','summon','board','finish'].includes(s))root().dataset.tutorialHold158='true';else delete root().dataset.tutorialHold158;save();update();}
+ function state(s){if(!uid||!steps[s])return;step=s;last='';scrollStep='';root().dataset.tutorial158=s;if(['ready','belde','crystals','summon','board','inspectEnemy','finish'].includes(s))root().dataset.tutorialHold158='true';else delete root().dataset.tutorialHold158;save();update();}
  function stop(){epoch++;clearInterval(timer);timer=0;uid=null;step='';targetCard=null;opened=[];finishing=false;rewardError='';drag=false;delete root().dataset.tutorial158;delete root().dataset.tutorialHold158;guide?.remove();ring?.remove();}
  function pick(cards){return cards.filter(c=>c&&validGrades(c.grades)&&NAMES[c.unit]).sort((a,b)=>factor(b.grades)-factor(a.grades))[0]||null;}
  function recoverCard(){return pick(opened)||pick(Object.entries(gradesFor(uid)).map(([unit,grades])=>({unit,grades})));}
@@ -50,6 +51,7 @@ export function createTutorial({finish=async()=>{},status=async()=>null}={}){
  window.addEventListener('keydown',e=>{if(!uid)return;if(e.key==='Tab'){cancel(e);const controls=[...new Set([...(next&&!next.hidden&&!next.disabled?[next]:[]),...(!steps[step]?.[4]?targets().flatMap(x=>x.matches('button,input,[tabindex]')?[x]:[...x.querySelectorAll('button,input,[tabindex]')]):[])])].filter(visible);if(controls.length){const at=controls.indexOf(document.activeElement),i=at<0?(e.shiftKey?controls.length-1:0):(at+(e.shiftKey?-1:1)+controls.length)%controls.length;controls[i].focus();}return;}if(e.key==='Escape'||(['Enter',' '].includes(e.key)&&!allowed(e)))cancel(e);},true);
  document.addEventListener('tutorial-pack-finished',e=>{if(uid&&e.detail?.uid===uid&&['buy','rip','pull','cards'].includes(step)){opened=e.detail.cards||[];targetCard=pick(opened)||recoverCard();state('layout');}});
  document.addEventListener('tutorial-grade-selected',e=>{if(uid&&step==='choose'&&e.detail?.uid===uid&&e.detail.unit===targetCard?.unit)state('deck');});
+ document.addEventListener('battle-enemy-inspected',()=>{if(uid&&step==='inspectEnemy')state('finish');});
  async function start(p){stop();if(!p?.uid)return;const e=epoch;let server;try{server=await status();}catch{}if(e!==epoch)return;uid=p.uid;if(server?.tutorialDone||read()?.done){uid=null;return;}const old=read();opened=old?.opened||[];targetCard=old?.targetCard||null;make();state(targetCard?'layout':'welcome');timer=setInterval(()=>{check();update();},160);}
  return {start,stop};
 }
