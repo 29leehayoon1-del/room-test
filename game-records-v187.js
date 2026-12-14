@@ -186,7 +186,7 @@ export function createGameRecords({db,ref,push,set,get,update,serverTimestamp,id
    const data=snap.val()||{};
    const records=Object.entries(data).filter(([,v])=>v&&v.meta).sort((a,b)=>(Number(b[1].meta.startedAt)||0)-(Number(a[1].meta.startedAt)||0));
    body.replaceChildren();
-   if(!records.length){showMessage(body,'No games recorded yet. Games played after V186 is deployed will appear here.');return;}
+   if(!records.length){showMessage(body,'No games recorded yet. Games played after V187 is deployed will appear here.');return;}
    for(const [id,record] of records){
     const meta=record.meta||{};
     const card=make('button','gr-record');
