@@ -1324,6 +1324,10 @@
           }
         }
       }
+    },
+    "teamPasswordVault": {
+      ".read": false,
+      ".write": false
     }
   }
 }
