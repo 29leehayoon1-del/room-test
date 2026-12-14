@@ -58,7 +58,7 @@ export function createGameRecords({db,ref,push,set,get,update,serverTimestamp,id
  function frame(data={}){
   const c=active;if(!c||c.finished||!data.combat)return;
   const now=performance.now();
-  if(c.lastFrameAt&&now-c.lastFrameAt<950)return;
+  if(c.lastFrameAt&&now-c.lastFrameAt<450)return;
   c.lastFrameAt=now;
   if(c.frameCount>=3600){c.truncated=true;return;}
   c.pendingFrames.push({
@@ -228,6 +228,7 @@ export function createGameRecords({db,ref,push,set,get,update,serverTimestamp,id
   const field=make('div','gr-field');
   const crystal=make('img','gr-crystal');crystal.src='assets/monsters/crystal.webp';crystal.alt='Base crystal';
   field.append(crystal);stage.append(field);
+  const replayNote=make('p','gr-replay-note','Reconstructed from recorded game states and player actions. Actor movement is interpolated between snapshots.');
   const metaLine=make('div','gr-frame-meta');
   const boardPanel=make('section','gr-board-panel');
   const boardHead=make('div','gr-panel-head');boardHead.append(make('strong','','Your board'),make('span','gr-muted','Recorded loadout'));
@@ -251,7 +252,7 @@ export function createGameRecords({db,ref,push,set,get,update,serverTimestamp,id
   slider.addEventListener('input',()=>{if(!replay)return;replay.current=Number(slider.value);replay.playing=false;play.textContent='Play';renderAt(replay.current);});
   play.onclick=()=>{if(!replay)return;replay.playing=!replay.playing;play.textContent=replay.playing?'Pause':'Play';replay.lastAt=0;if(replay.playing)raf=requestAnimationFrame(playLoop);else if(raf){cancelAnimationFrame(raf);raf=0;}};
   controls.append(play,speed,clock);
-  left.append(stage,metaLine,boardPanel);if(peerBoardPanel)left.append(peerBoardPanel);left.append(controls,slider);
+  left.append(stage,replayNote,metaLine,boardPanel);if(peerBoardPanel)left.append(peerBoardPanel);left.append(controls,slider);
   const right=make('aside','gr-side');
   const eventHead=make('div','gr-panel-head');eventHead.append(make('strong','','Game timeline'),make('span','gr-muted',String(r.events.length)+' events'));
   const eventList=make('div','gr-events');
