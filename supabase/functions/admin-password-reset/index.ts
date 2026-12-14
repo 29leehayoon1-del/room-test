@@ -3,9 +3,9 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const url = Deno.env.get("SUPABASE_URL") || "";
 const anonKey = Deno.env.get("SUPABASE_ANON_KEY") || "";
 const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
-const adminClient = createClient(url, serviceKey, {
+const adminClient = url && serviceKey ? createClient(url, serviceKey, {
   auth: { persistSession: false, autoRefreshToken: false }
-});
+}) : null;
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
@@ -29,6 +29,14 @@ async function hashCode(code: string) {
   const digest = await crypto.subtle.digest("SHA-256", encoder.encode(code.toUpperCase()));
   return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("");
 }
+function authTime(token: string) {
+  try {
+    const payload = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    return Number(JSON.parse(atob(payload)).auth_time || 0);
+  } catch {
+    return 0;
+  }
+}
 function validPassword(value: unknown): value is string {
   return typeof value === "string" && value.length >= 8 && value.length <= 128 &&
     /[A-Z]/.test(value) && /[a-z]/.test(value) && /[^A-Za-z0-9]/.test(value);
@@ -40,7 +48,7 @@ function validUsername(value: unknown): value is string {
 Deno.serve(async (request: Request) => {
   if (request.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (request.method !== "POST") return reply({ error: "POST required." }, 405);
-  if (!url || !anonKey || !serviceKey) return reply({ error: "Password reset service is not configured." }, 503);
+  if (!url || !anonKey || !serviceKey || !adminClient) return reply({ error: "Password reset service is not configured." }, 503);
   let body: any;
   try {
     const raw = await request.text();
@@ -59,15 +67,23 @@ Deno.serve(async (request: Request) => {
       if (authError || !authData.user) return reply({ error: "Your admin session expired. Sign in again." }, 401);
 
       const actorUid = authData.user.id;
-      const { data: actor, error: actorError } = await adminClient
-        .from("profiles").select("is_admin").eq("id", actorUid).maybeSingle();
-      if (actorError || actor?.is_admin !== true) return reply({ error: "Administrator permission required." }, 403);
+      const signedInAt = authTime(token);
+      if (!signedInAt || Date.now() / 1000 - signedInAt > 600) {
+        return reply({ error: "For security, sign out and sign back in before issuing a reset code." }, 401);
+      }
+      const [{ data: actor, error: actorError }, { data: config, error: configError }] = await Promise.all([
+        adminClient.from("profiles").select("is_admin").eq("id", actorUid).maybeSingle(),
+        adminClient.from("app_config").select("admin_uid").eq("singleton", true).maybeSingle()
+      ]);
+      if (actorError || configError || actor?.is_admin !== true || config?.admin_uid !== actorUid) {
+        return reply({ error: "Only the configured Belde administrator can issue reset codes." }, 403);
+      }
 
       const targetUid = String(body.targetUid || "");
-      if (!/^[0-9a-f-]{36}$/i.test(targetUid)) return reply({ error: "Choose a valid account." }, 400);
+      if (!/^[0-9a-f-]{36}$/i.test(targetUid) || targetUid === actorUid) return reply({ error: "Choose a valid player account." }, 400);
       const { data: target, error: targetError } = await adminClient
-        .from("profiles").select("id,username").eq("id", targetUid).maybeSingle();
-      if (targetError || !target) return reply({ error: "Account not found." }, 404);
+        .from("profiles").select("id,username,is_admin").eq("id", targetUid).maybeSingle();
+      if (targetError || !target || target.is_admin === true) return reply({ error: "Player account not found." }, 404);
 
       const code = makeCode();
       const expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();
@@ -82,12 +98,13 @@ Deno.serve(async (request: Request) => {
         expires_at: expiresAt
       });
       if (insertError) throw insertError;
-      await adminClient.from("admin_audit").insert({
+      const { error: auditError } = await adminClient.from("admin_audit").insert({
         actor_uid: actorUid,
         target_uid: targetUid,
         action: "password_reset_code_issued",
         details: { expiresAt }
       });
+      if (auditError) throw auditError;
       return reply({ code, username: target.username, expiresAt, expiresInMinutes: 15 });
     } catch (error) {
       console.error("Reset code issue failed:", String((error as any)?.message || error).slice(0, 180));
@@ -118,6 +135,13 @@ Deno.serve(async (request: Request) => {
         console.error("Password update failed after code consumption:", String(updateError.message).slice(0, 160));
         return reply({ error: "The code was accepted but the password update failed. Ask the admin for a new code." }, 503);
       }
+      const { error: auditError } = await adminClient.from("admin_audit").insert({
+        actor_uid: targetUid,
+        target_uid: targetUid,
+        action: "password_reset_completed",
+        details: { completedAt: new Date().toISOString() }
+      });
+      if (auditError) console.error("Password reset completion audit failed:", String(auditError.message).slice(0, 160));
       return reply({ success: true, message: "Password updated. You can now log in with your username and new password." });
     } catch (error) {
       console.error("Reset code redemption failed:", String((error as any)?.message || error).slice(0, 180));
