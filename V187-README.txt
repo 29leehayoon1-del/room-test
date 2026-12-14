@@ -12,3 +12,10 @@ V187 — Guided Tutorial and Game Records Permission Fix
 - Firebase database rules now grant Belde admin read access at the gameRecords collection root while preserving player access to their own records.
 - Game Records shows a clearer message if the latest database rules have not yet been deployed.
 - Deploy both the database rules and website for the changes to take effect.
+
+Firebase rules follow-up:
+- Removed unsupported Realtime Database Rules method numChildren(), which caused deployment to fail.
+- Recording writes still use the client-side 3,600-frame / 20,000-event caps.
+- The metadata frameCount and eventCount fields retain their individual validation limits.
+- Finished records must include both count fields.
+- Deploy database-rules.json again before testing Game Records permissions.
