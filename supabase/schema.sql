@@ -133,7 +133,7 @@ declare result jsonb; r record; relative text; parts text[];
 begin
   if not public.game_data_can_access(p_path,false,null) then raise exception 'permission denied' using errcode='42501'; end if;
   if p_path='adminUid' then
-    select admin_uid::text into result from public.app_config where singleton=true;
+    select to_jsonb(admin_uid::text) into result from public.app_config where singleton=true;
     return result;
   end if;
   select value into result from public.game_data where path=p_path;
@@ -226,6 +226,9 @@ begin
 end;
 $$;
 
+revoke all on function public.game_data_is_admin() from public,anon,authenticated;
+revoke all on function public.game_data_can_access(text,boolean,jsonb) from public,anon,authenticated;
+revoke all on function public.game_data_replace_timestamps(jsonb) from public,anon,authenticated;
 revoke all on function public.game_data_read(text) from public,anon;
 revoke all on function public.game_data_read_version(text) from public,anon;
 revoke all on function public.game_data_set(text,jsonb) from public,anon;
