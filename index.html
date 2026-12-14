@@ -129,7 +129,7 @@ try{
    const {data,error}=await supabase.functions.invoke('admin-password-reset',{body:{action:'redeem',username,code,newPassword:password}});
    if(error){let payload=null;try{payload=await error.context?.clone?.().json();}catch{}throw Error(payload?.error?.message||payload?.error||error.message);}
    if(!data?.success)throw Error(data?.error||'Password reset could not be completed.');
-   $('username').value=username;$('password').value='';resetDialog.close();status('Password updated. Log in with your new password.');setMode('login');
+   $('username').value=username;$('password').value='';resetDialog.close();setMode('login');status('Password updated. Log in with your new password.');
    $('resetCode').value='';$('resetNewPassword').value='';$('resetConfirmPassword').value='';
   }catch(error){$('resetCodeStatus').textContent=error.message||'Could not reset password.';}
   finally{$('resetCodeSubmit').disabled=false;}
