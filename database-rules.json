@@ -1271,7 +1271,7 @@
         ".read": "auth != null && (auth.uid === $uid || auth.uid === root.child('adminUid').val())",
         "$recordId": {
           ".write": "auth != null && (auth.uid === $uid || auth.uid === root.child('adminUid').val()) && root.child('profiles').child($uid).exists()",
-          ".validate": "newData.hasChildren(['meta','frames','events']) && newData.child('frames').numChildren() <= 3600 && newData.child('events').numChildren() <= 20000",
+          ".validate": "newData.hasChildren(['meta']) && newData.child('frames').numChildren() <= 3600 && newData.child('events').numChildren() <= 20000",
           "meta": {
             ".validate": "newData.hasChildren(['version','username','mode','startedAt','status'])",
             "version": {
