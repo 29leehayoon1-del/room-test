@@ -90,7 +90,15 @@ begin
     if array_length(v_parts,1)=1 then return v_admin and not p_write; end if;
     return v_admin or v_owner=v_uid;
   end if;
-  if v_root in ('wallets133','cards144','cardGrades144','progress','achievements','specialAccess') then
+  -- Balances, card ownership and grades are server-owned. Browser clients may read
+  -- their own rows, but all writes must pass through the Vercel wallet API.
+  if v_root in ('wallets133','cards144','cardGrades144') then
+    return array_length(v_parts,1)>=2 and (v_admin or v_owner=v_uid) and not p_write;
+  end if;
+  if v_root='specialAccess' then
+    return array_length(v_parts,1)>=2 and ((v_admin or v_owner=v_uid) and not p_write or v_admin and p_write);
+  end if;
+  if v_root in ('progress','achievements') then
     return array_length(v_parts,1)>=2 and (v_admin or v_owner=v_uid);
   end if;
   if v_root='promise1Serials' then
@@ -243,6 +251,73 @@ begin
 end;
 $$;
 
+create or replace function public.game_data_service_commit(p_expected jsonb,p_writes jsonb)
+returns boolean
+language plpgsql security definer set search_path=public
+as $function$
+declare
+  write_item record;
+  expected_item record;
+  current_version bigint;
+  clean_value jsonb;
+begin
+  if coalesce(auth.role(),'') <> 'service_role' then
+    raise exception 'service role required' using errcode='42501';
+  end if;
+  if jsonb_typeof(p_expected)<>'object' or jsonb_typeof(p_writes)<>'object' then
+    raise exception 'expected versions and writes must be JSON objects' using errcode='22023';
+  end if;
+
+  -- Validate and lock every existing row under each changed path before writing.
+  -- The caller supplies all observed descendant versions, so inserts/deletes
+  -- racing with a transaction are detected as well as ordinary updates.
+  for write_item in select key,value from jsonb_each(p_writes) order by key loop
+    if write_item.key='' or length(write_item.key)>768 then
+      raise exception 'invalid game data path' using errcode='22023';
+    end if;
+    for expected_item in
+      select key,value from jsonb_each(p_expected)
+      where key=write_item.key or left(key,length(write_item.key)+1)=write_item.key||'/'
+      order by key
+    loop
+      select version into current_version
+      from public.game_data where path=expected_item.key for update;
+      if not found or current_version <> (expected_item.value #>> '{}')::bigint then
+        return false;
+      end if;
+    end loop;
+    if exists(
+      select 1 from public.game_data d
+      where (d.path=write_item.key or left(d.path,length(write_item.key)+1)=write_item.key||'/')
+        and not (p_expected ? d.path)
+    ) then
+      return false;
+    end if;
+  end loop;
+
+  -- Apply each subtree as one row, matching the legacy wallet service's
+  -- atomic transaction boundary. Descendant rows are removed before upsert.
+  for write_item in select key,value from jsonb_each(p_writes) order by key loop
+    if write_item.value='null'::jsonb then
+      delete from public.game_data
+      where path=write_item.key or left(path,length(write_item.key)+1)=write_item.key||'/';
+    else
+      clean_value=public.game_data_replace_timestamps(write_item.value);
+      delete from public.game_data
+      where left(path,length(write_item.key)+1)=write_item.key||'/';
+      insert into public.game_data(path,value,version,updated_at)
+      values(write_item.key,clean_value,1,now())
+      on conflict(path) do update
+        set value=excluded.value,version=public.game_data.version+1,updated_at=now();
+    end if;
+  end loop;
+  return true;
+end;
+$function$;
+
+revoke all on function public.game_data_service_commit(jsonb,jsonb) from public,anon,authenticated;
+grant execute on function public.game_data_service_commit(jsonb,jsonb) to service_role;
+
 revoke all on function public.game_data_jsonb_set_deep(jsonb,text[],jsonb) from public,anon,authenticated;
 revoke all on function public.game_data_is_admin() from public,anon,authenticated;
 revoke all on function public.game_data_can_access(text,boolean,jsonb) from public,anon,authenticated;
@@ -271,7 +346,7 @@ begin
   on conflict(id) do nothing;
   created_ms=(extract(epoch from coalesce(new.created_at,now()))*1000)::bigint;
   insert into public.game_data(path,value,version,updated_at)
-  values('profiles/'||new.id::text,jsonb_build_object('username',uname,'isAdmin',admin_flag,'createdAt',created_ms,'deviceId','supabase'),1,now())
+  values('profiles/'||new.id::text,jsonb_build_object('username',uname,'isAdmin',admin_flag,'createdAt',created_ms,'deviceId','supabase','forcePasswordChange',false),1,now())
   on conflict(path) do nothing;
   if admin_flag then
     update public.app_config set admin_uid=new.id,updated_at=now() where singleton=true and admin_uid is null;
