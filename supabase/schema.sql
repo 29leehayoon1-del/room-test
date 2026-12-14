@@ -106,7 +106,7 @@ end;
 $$;
 
 create or replace function public.game_data_replace_timestamps(v jsonb)
-returns jsonb language plpgsql immutable
+returns jsonb language plpgsql
 as $$
 declare result jsonb; k text; child jsonb;
 begin
