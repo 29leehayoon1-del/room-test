@@ -359,6 +359,7 @@ export function createGameRecords({db,ref,push,set,get,update,serverTimestamp,id
   if(replay.current>=replay.duration){replay.playing=false;replay.ui.play.textContent='Play';raf=0;return;}
   raf=requestAnimationFrame(playLoop);
  }
+ if(typeof document!=='undefined')document.addEventListener('game-replay-event',e=>{const d=e.detail||{};event(d.type||'ability.inspect',d);});
  function close(){closePlayback();}
  if(typeof window!=='undefined')window.addEventListener('pagehide',()=>{if(active)void finish('interrupted',{reason:'Page closed'});});
  return {open,close,start,event,frame,finish,getCurrentId:()=>active?.key||null};
