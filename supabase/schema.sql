@@ -76,7 +76,7 @@ begin
     return (v_admin or v_owner=v_uid) and not p_write;
   end if;
   if v_root='communityWall' and array_length(v_parts,1)>=2 and v_parts[2]='posts' then
-    return p_write=v_admin;
+    return (not p_write) or v_admin;
   end if;
   if v_root='playtime' then
     if array_length(v_parts,1)=1 then return v_admin and not p_write; end if;
