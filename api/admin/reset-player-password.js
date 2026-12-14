@@ -45,6 +45,7 @@ export default async function handler(req,res){
       if(!rate.committed)return reply(res,429,{error:'Please wait a few seconds before issuing another temporary password.'});
       const password=temporaryPassword();
       await auth.updateUser(targetUid,{password});
+      await auth.revokeRefreshTokens(targetUid);
       await db.ref('passwordResetRequired/'+targetUid).set(true);
       await db.ref('adminAudit').push({actor:decoded.uid,target:targetUid,action:'issue-temporary-player-password',at:now});
       return reply(res,200,{ok:true,username:profile.username,temporaryPassword:password,mustChangeAtNextLogin:true});
