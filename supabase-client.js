@@ -39,14 +39,14 @@ function publishSession(next) {
   session = next || null;
   currentUser = wrapUser(session?.user || null);
   for (const listener of authListeners) {
-    try { listener('auth-state-changed', currentUser); } catch (error) { console.error(error); }
+    try { listener(currentUser); } catch (error) { console.error(error); }
   }
 }
 supabase.auth.getSession().then(({ data }) => publishSession(data.session)).catch(console.error);
 supabase.auth.onAuthStateChange((_event, next) => {
   session = next || null;
   currentUser = wrapUser(session?.user || null);
-  queueMicrotask(() => { for (const listener of authListeners) { try { listener(_event, currentUser); } catch (error) { console.error(error); } } });
+  queueMicrotask(() => { for (const listener of authListeners) { try { listener(currentUser); } catch (error) { console.error(error); } } });
 });
 
 export const auth = {};
@@ -84,7 +84,7 @@ export async function signOut() {
 }
 export function onAuthStateChanged(_auth, callback) {
   authListeners.add(callback);
-  queueMicrotask(() => callback('initial', currentUser));
+  queueMicrotask(() => callback(currentUser));
   return () => authListeners.delete(callback);
 }
 
