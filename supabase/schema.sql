@@ -128,7 +128,7 @@ $$;
 
 create or replace function public.game_data_jsonb_set_deep(target jsonb,path_parts text[],new_value jsonb)
 returns jsonb language plpgsql immutable
-as $
+as $function$
 declare first_key text; rest text[]; child jsonb;
 begin
   if array_length(path_parts,1)=1 then
@@ -141,7 +141,7 @@ begin
   child=public.game_data_jsonb_set_deep(child,rest,new_value);
   return jsonb_set(coalesce(target,'{}'::jsonb),array[first_key],child,true);
 end;
-$;
+$function$;
 
 create or replace function public.game_data_read(p_path text)
 returns jsonb language plpgsql stable security definer set search_path=public
