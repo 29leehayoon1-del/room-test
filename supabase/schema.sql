@@ -90,7 +90,15 @@ begin
     if array_length(v_parts,1)=1 then return v_admin and not p_write; end if;
     return v_admin or v_owner=v_uid;
   end if;
-  if v_root in ('wallets133','cards144','cardGrades144','progress','achievements','specialAccess') then
+  -- Wallet balances, card ownership and grades are server-owned. Browser
+  -- clients may read their own rows, but only the wallet Edge Function can write.
+  if v_root in ('wallets133','cards144','cardGrades144') then
+    return array_length(v_parts,1)>=2 and (v_admin or v_owner=v_uid) and not p_write;
+  end if;
+  if v_root='specialAccess' then
+    return array_length(v_parts,1)>=2 and (((v_admin or v_owner=v_uid) and not p_write) or (v_admin and p_write));
+  end if;
+  if v_root in ('progress','achievements') then
     return array_length(v_parts,1)>=2 and (v_admin or v_owner=v_uid);
   end if;
   if v_root='promise1Serials' then
