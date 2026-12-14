@@ -24,7 +24,7 @@ From the repository root, run:
 
 ```bash
 supabase login
-supabase link --project-ref yevbvoakyxvfyqctdnns
+supabase link --project-ref yevbvoakyxvfygctdnns
 supabase functions deploy wallet
 supabase functions deploy admin-password-reset
 ```
