@@ -308,7 +308,7 @@ revoke all on public.game_data_root_lock from public,anon,authenticated;
 
 create or replace function public.belde_bump_game_data_root_version()
 returns trigger language plpgsql security definer set search_path=public
-as $
+as $function$
 declare v_path text;
 begin
   if current_setting('belde.skip_root_version',true)='on' then
@@ -324,7 +324,7 @@ begin
   update public.game_data_root_lock set version=version+1 where singleton=true;
   if tg_op='DELETE' then return old; else return new; end if;
 end;
-$;
+$function$;
 drop trigger if exists game_data_root_version_trigger on public.game_data;
 create trigger game_data_root_version_trigger
 after insert or update or delete on public.game_data
