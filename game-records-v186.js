@@ -50,6 +50,7 @@ export function createGameRecords({db,ref,push,set,get,update,serverTimestamp,id
  const actorNodes=new Map();
  function event(type,detail={}){
   const c=active;if(!c||c.finished)return;
+  if(c.eventCount>=20000){c.truncated=true;return;}
   c.pendingEvents.push({t:Math.max(0,performance.now()-c.startedAt),type:String(type||'event'),detail:safeCopy(detail)||{}});
   c.eventCount++;
   if(c.pendingEvents.length>=20)void flush(c);
@@ -126,8 +127,7 @@ export function createGameRecords({db,ref,push,set,get,update,serverTimestamp,id
   event('game.finish',{outcome,...detail});
   c.finished=true;
   clearInterval(c.timer);
-  await flush(c);
-  await c.queue;
+  for(let pass=0;pass<3&&(c.pendingFrames.length||c.pendingEvents.length||c.flushing);pass++){await flush(c);await c.queue;}
   try{
    const meta={
     status:'finished',outcome:String(outcome),
