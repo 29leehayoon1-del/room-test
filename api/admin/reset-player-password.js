@@ -15,21 +15,21 @@ function services(){
 }
 function reply(res,status,body){return res.status(status).json(body);}
 function temporaryPassword(){return randomBytes(18).toString('base64url')+'aA1!';}
-async function verifyRequest(req,auth){
+async function verifyRequest(req,auth,requireRecent=true){
   const header=req.headers.authorization||'';
   const token=header.startsWith('Bearer ')?header.slice(7):'';
   if(!token)throw Object.assign(new Error('Sign in again.'),{status:401});
   const decoded=await auth.verifyIdToken(token,true);
   const authTime=Number(decoded.auth_time||0),age=Date.now()/1000-authTime;
-  if(!authTime||age<0||age>300)throw Object.assign(new Error('Admin verification expired. Re-enter your password and try again.'),{status:401});
+  if(!authTime||age<0||(requireRecent&&age>300))throw Object.assign(new Error('Admin verification expired. Re-enter your password and try again.'),{status:401});
   return decoded;
 }
 export default async function handler(req,res){
   if(req.method!=='POST')return reply(res,405,{error:'Method not allowed.'});
   try{
     const {auth,db}=services();
-    const decoded=await verifyRequest(req,auth);
     const action=req.body?.action;
+    const decoded=await verifyRequest(req,auth,action!=='complete');
     if(action==='reset'){
       const owner=(await db.ref('adminUid').get()).val();
       if(owner!==decoded.uid)return reply(res,403,{error:'Only the Belde admin can reset player passwords.'});
