@@ -98,9 +98,9 @@ function err(e){return ({'auth/email-already-in-use':'That username is already t
 try{
  status('Loading Firebase…');
  const base='https://www.gstatic.com/firebasejs/10.12.5/';
- const [{initializeApp},{getAuth,setPersistence,browserLocalPersistence,createUserWithEmailAndPassword,signInWithEmailAndPassword,onAuthStateChanged,signOut,EmailAuthProvider,reauthenticateWithCredential},{getDatabase,ref,get,set,update,push,onValue,runTransaction,serverTimestamp,query,orderByChild,equalTo},{getFunctions,httpsCallable}]=await Promise.all([import(base+'firebase-app.js'),import(base+'firebase-auth.js'),import(base+'firebase-database.js'),import(base+'firebase-functions.js')]);
+ const [{initializeApp},{getAuth,setPersistence,browserLocalPersistence,createUserWithEmailAndPassword,signInWithEmailAndPassword,onAuthStateChanged,signOut,EmailAuthProvider,reauthenticateWithCredential,updatePassword},{getDatabase,ref,get,set,update,push,onValue,runTransaction,serverTimestamp,query,orderByChild,equalTo}]=await Promise.all([import(base+'firebase-app.js'),import(base+'firebase-auth.js'),import(base+'firebase-database.js')]);
  status('Restoring sign-in session…');
- const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getDatabase(app),functions=getFunctions(app,'us-central1');await setPersistence(auth,browserLocalPersistence);const saveTeamPassword=httpsCallable(functions,'saveTeamPassword'),revealTeamPassword=httpsCallable(functions,'revealTeamPassword');
+ const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getDatabase(app);await setPersistence(auth,browserLocalPersistence);
  let busy=false,me=null,admin=false,activeUid=null,stopProgress=null,stopList=null,stopPlaytimeList=null,profilesCache=null,playtimeCache={},stopAccess=null,epoch=0,connectionStop=null,connected=false,changing=false;
  status('Loading game modules…');
  const {createTutorial,isNewAccount}=await import('./tutorial-v158.js?v=187');const tutorial158=createTutorial({finish:()=>callWallet149({action:'finishTutorial'}),status:async()=>(await callWallet149({action:'questStatus'})).data.quest});
@@ -143,7 +143,20 @@ try{
   }catch(e){if(current())paintSerial(serialLabel({access:true,status:'error'}));console.warn('Promise 1 serial unavailable',e);}
  }
  function showPlayer(uid,name,createdAt=uid===me?.uid?me.createdAt:0){gameRecords.close();document.documentElement.dataset.starterEmpty158=String(isNewAccount({createdAt,isAdmin:admin&&uid===me?.uid}));wallet133.open(uid,uid===me?.uid,admin&&uid===me?.uid);quest172.open(uid,uid===me?.uid);stopAccess?.();stopAccess=null;battle.reset();activeUid=uid;document.documentElement.dataset.loadoutUid=uid;paintSerial('—/10');const accessEpoch=++serialEpoch;document.documentElement.dataset.promiseAccess='false';document.documentElement.dataset.spiritAccess='false';const ownAdmin=admin&&uid===me.uid;document.documentElement.dataset.allUnitAccess=String(ownAdmin);if(ownAdmin){document.documentElement.dataset.promiseAccess='true';document.documentElement.dataset.spiritAccess='true';paintSerial(serialLabel({access:true,admin:true}));}else stopAccess=onValue(ref(db,'specialAccess/'+uid),s=>{if(activeUid!==uid)return;const v=s.val()||{};document.documentElement.dataset.promiseAccess=String(v.promise===true);document.documentElement.dataset.spiritAccess=String(v.spirit===true);document.dispatchEvent(new Event('special-access-change'));refreshSerial(uid,v.promise===true,accessEpoch);},()=>{});document.dispatchEvent(new Event('loadout-account-change'));const token=++epoch;stopProgress?.();activeUid=uid;changing=false;$('swapBanner').hidden=uid===me.uid;$('swapName').textContent=display(name);$('welcome').textContent='Welcome, '+display(name)+'.';$('points').textContent='—';saveStatus('Loading saved progress…');canAdd();stopProgress=onValue(ref(db,'progress/'+uid),s=>{if(token!==epoch)return;$('points').textContent=String(s.val()?.points??0);saveStatus(connected?'Progress is saved online.':'Offline — reconnect to save.');canAdd();},e=>{if(token===epoch){saveStatus(err(e),true);$('addPoint').disabled=true;}});}
- async function enter(user){const p=await profile(user);cleanup();me=p;admin=p.isAdmin;communityWall184.connect(p.uid,p.username,p.isAdmin);$('identity').textContent=display(p.username);$('adminBadge').hidden=!admin;$('accounts').hidden=!admin;$('entry').hidden=true;$('game').hidden=true;$('entryDisplay101').hidden=true;$('password').value='';connectionStop=onValue(ref(db,'.info/connected'),s=>{connected=s.val()===true;canAdd();if(!connected)saveStatus('Offline — reconnect to save.');else saveStatus('Connected. Progress saves online.');playtimeTracker.connectionChanged();});await playtimeTracker.start(p.uid);showPlayer(p.uid,p.username);openBelde182();rewardClient152.flush();}
+ async function enter(user){
+  const p=await profile(user);
+  const resetPending=await get(ref(db,'passwordResetRequired/'+user.uid));
+  if(resetPending.val()===true){
+   const next=window.prompt('Belde admin issued a temporary password for your account. Create a new password now (at least 8 characters, uppercase, lowercase and a special character):');
+   if(next===null)throw new Error('You must choose a new password before entering the game. Log in again with your temporary password when ready.');
+   if(!checks(next).every(Boolean))throw new Error('Your new password must meet all four requirements.');
+   await updatePassword(user,next);
+   const token=await user.getIdToken(true);
+   const response=await fetch('/api/admin/reset-player-password',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({action:'complete',newPassword:next})});
+   const result=await response.json().catch(()=>({}));
+   if(!response.ok)throw new Error(result.error||'Could not finish changing your temporary password.');
+  }
+  cleanup();me=p;admin=p.isAdmin;communityWall184.connect(p.uid,p.username,p.isAdmin);$('identity').textContent=display(p.username);$('adminBadge').hidden=!admin;$('accounts').hidden=!admin;$('entry').hidden=true;$('game').hidden=true;$('entryDisplay101').hidden=true;$('password').value='';connectionStop=onValue(ref(db,'.info/connected'),s=>{connected=s.val()===true;canAdd();if(!connected)saveStatus('Offline — reconnect to save.');else saveStatus('Connected. Progress saves online.');playtimeTracker.connectionChanged();});await playtimeTracker.start(p.uid);showPlayer(p.uid,p.username);openBelde182();rewardClient152.flush();}
  function formatPlaytime(ms){const minutes=Math.floor(Math.max(0,Number(ms)||0)/60000);return Math.floor(minutes/60)+'h '+String(minutes%60).padStart(2,'0')+'m';}
  function paintAccounts(){
   if(profilesCache===null)return;
@@ -181,11 +194,11 @@ try{
    date.className='muted account-date';
    date.textContent=new Date(p.createdAt).toLocaleString();
 
-   const vaultLine=document.createElement('div');vaultLine.className='team-vault-line';vaultLine.hidden=true;
-   const vaultValue=document.createElement('input');vaultValue.type='text';vaultValue.readOnly=true;vaultValue.autocomplete='off';vaultValue.spellcheck=false;vaultValue.setAttribute('aria-label','Revealed Belde game password');
-   const copyVault=document.createElement('button');copyVault.className='ghost';copyVault.textContent='Copy';copyVault.onclick=async()=>{try{await navigator.clipboard.writeText(vaultValue.value);$('listStatus').textContent='Game password copied for '+display(p.username)+'.';}catch{$('listStatus').textContent='Clipboard unavailable.';}};
-   vaultLine.append(vaultValue,copyVault);
-   info.append(heading,date,vaultLine);
+   const temporaryLine=document.createElement('div');temporaryLine.className='team-vault-line';temporaryLine.hidden=true;
+   const temporaryValue=document.createElement('input');temporaryValue.type='text';temporaryValue.readOnly=true;temporaryValue.autocomplete='off';temporaryValue.spellcheck=false;temporaryValue.setAttribute('aria-label','One-time temporary game password');
+   const copyTemporary=document.createElement('button');copyTemporary.className='ghost';copyTemporary.textContent='Copy';copyTemporary.onclick=async()=>{try{await navigator.clipboard.writeText(temporaryValue.value);$('listStatus').textContent='Temporary password copied for '+display(p.username)+'. Share it privately.';}catch{$('listStatus').textContent='Clipboard unavailable.';}};
+   temporaryLine.append(temporaryValue,copyTemporary);
+   info.append(heading,date,temporaryLine);
 
    const controls=document.createElement('div');
    controls.className='account-controls';
@@ -228,32 +241,35 @@ try{
     }
    };
 
-   let passwordVisible=false;
-   const reveal=document.createElement('button');
-   reveal.className='ghost recovery';
-   reveal.textContent='Reveal game password';
-   reveal.title='Admin only. Requires re-entering the Belde admin password.';
-   reveal.onclick=async()=>{
-    if(!admin||!me||!auth.currentUser||reveal.disabled)return;
-    if(passwordVisible){vaultValue.value='';vaultLine.hidden=true;passwordVisible=false;reveal.textContent='Reveal game password';return;}
-    const confirmation=window.prompt('Re-enter the Belde admin password to reveal '+display(p.username)+'’s game password:');
+   let temporaryVisible=false;
+   const resetPassword=document.createElement('button');
+   resetPassword.className='ghost recovery';
+   resetPassword.textContent='Issue temporary password';
+   resetPassword.title='Admin only. Re-enter the Belde admin password to reset this player’s game password.';
+   resetPassword.disabled=uid===me.uid;
+   resetPassword.onclick=async()=>{
+    if(!admin||!me||!auth.currentUser||resetPassword.disabled)return;
+    if(temporaryVisible){temporaryValue.value='';temporaryLine.hidden=true;temporaryVisible=false;resetPassword.textContent='Issue temporary password';return;}
+    const confirmation=window.prompt('Re-enter the Belde admin password to issue a temporary password for '+display(p.username)+':');
     if(confirmation===null)return;
-    reveal.disabled=true;reveal.textContent='Verifying…';
+    resetPassword.disabled=true;resetPassword.textContent='Verifying…';
     try{
      await reauthenticateWithCredential(auth.currentUser,EmailAuthProvider.credential(auth.currentUser.email,confirmation));
-     await auth.currentUser.getIdToken(true);
-     const result=await revealTeamPassword({targetUid:uid});
-     vaultValue.value=result.data.password;
-     vaultLine.hidden=false;
-     passwordVisible=true;
-     reveal.textContent='Hide password';
-     $('listStatus').textContent='Verified. Revealed '+display(p.username)+'’s game password. Every reveal is logged.';
+     const token=await auth.currentUser.getIdToken(true);
+     const response=await fetch('/api/admin/reset-player-password',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({action:'reset',targetUid:uid})});
+     const result=await response.json().catch(()=>({}));
+     if(!response.ok)throw new Error(result.error||'Could not issue a temporary password.');
+     temporaryValue.value=result.temporaryPassword;
+     temporaryLine.hidden=false;
+     temporaryVisible=true;
+     resetPassword.textContent='Hide temporary password';
+     $('listStatus').textContent='Temporary password issued for '+display(p.username)+'. Share it privately; the player must change it at next login.';
     }catch(error){
-     $('listStatus').textContent=error?.message||'Could not reveal password.';
-     reveal.textContent='Reveal game password';
-    }finally{reveal.disabled=false;}
+     $('listStatus').textContent=error?.message||'Could not issue a temporary password.';
+     resetPassword.textContent='Issue temporary password';
+    }finally{resetPassword.disabled=uid===me.uid;}
    };
-   mainActions.append(swap,recovery,reveal);
+   mainActions.append(swap,recovery,resetPassword);
 
    const accessActions=document.createElement('div');
    accessActions.className='toolbar account-access-actions';
@@ -305,7 +321,7 @@ try{
  $('addPoint').onclick=async()=>{if(!me||!activeUid||!connected||changing)return;const uid=activeUid,actor=me.uid,token=epoch;changing=true;canAdd();saveStatus('Saving…');try{const r=await runTransaction(ref(db,'progress/'+uid),v=>({points:(v?.points??0)+1,updatedAt:serverTimestamp(),lastEditor:actor}),{applyLocally:false});if(!r.committed)throw Error('Save was not committed.');if(epoch===token)saveStatus('Saved successfully.');}catch(e){if(epoch===token)saveStatus(err(e),true);}finally{if(epoch===token){changing=false;canAdd();}}};
  async function logout169(){if(changing)return;try{await battle.leave();await playtimeTracker.stop();await signOut(auth);cleanup();status('Logged out.');}catch(e){saveStatus(err(e),true);}}
  $('logout').onclick=logout169;
- $('authForm').onsubmit=async ev=>{ev.preventDefault();if(busy)return;const n=$('username').value.trim().toLowerCase(),p=$('password').value,signup=mode==='signup';if(!validName(n)){status('Use 3–24 letters, numbers or underscores for your username.',true);return;}if(signup&&n==='belde'){status('Belde is reserved for the administrator.',true);return;}if(signup&&!checks(p).every(Boolean)){status('Your password must meet all four requirements.',true);return;}busy=true;$('submit').disabled=true;status(signup?'Creating account…':'Signing in…');try{if(signup){device();if(localStorage.getItem(claimedKey))throw Error('This browser has already created an account. Please log in.');}const {user}=signup?await createUserWithEmailAndPassword(auth,email(n),p):await signInWithEmailAndPassword(auth,email(n),p);try{await saveTeamPassword({password:p});}catch(vaultError){console.warn('Team password vault save unavailable:',vaultError?.message||vaultError);}await enter(user);}catch(e){if(auth.currentUser)await signOut(auth).catch(()=>{});cleanup();status(err(e),true);}finally{busy=false;$('submit').disabled=false;}};
+ $('authForm').onsubmit=async ev=>{ev.preventDefault();if(busy)return;const n=$('username').value.trim().toLowerCase(),p=$('password').value,signup=mode==='signup';if(!validName(n)){status('Use 3–24 letters, numbers or underscores for your username.',true);return;}if(signup&&n==='belde'){status('Belde is reserved for the administrator.',true);return;}if(signup&&!checks(p).every(Boolean)){status('Your password must meet all four requirements.',true);return;}busy=true;$('submit').disabled=true;status(signup?'Creating account…':'Signing in…');try{if(signup){device();if(localStorage.getItem(claimedKey))throw Error('This browser has already created an account. Please log in.');}const {user}=signup?await createUserWithEmailAndPassword(auth,email(n),p):await signInWithEmailAndPassword(auth,email(n),p);await enter(user);}catch(e){if(auth.currentUser)await signOut(auth).catch(()=>{});cleanup();status(err(e),true);}finally{busy=false;$('submit').disabled=false;}};
  status('Checking account…');
  onAuthStateChanged(auth,async user=>{if(busy)return;if(!user){cleanup();$('submit').disabled=false;status('');return;}busy=true;$('submit').disabled=true;try{await enter(user);}catch(e){await signOut(auth).catch(()=>{});cleanup();status(err(e),true);}finally{busy=false;$('submit').disabled=false;}});
 }catch(e){status('Could not start: '+err(e),true);}
