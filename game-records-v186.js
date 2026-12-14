@@ -293,8 +293,9 @@ export function createGameRecords({db,ref,push,set,get,update,serverTimestamp,id
  function drawBoard(board,grid,pocketNode){
   if(!grid||!pocketNode)return;
   grid.replaceChildren();
-  const cells=board?.cells||[];
-  for(let i=0;i<15;i++){
+  const cells=board?.cells||[],count=cells.length||15,columns=count<=9?3:5;
+  grid.style.gridTemplateColumns='repeat('+columns+',minmax(0,1fr))';
+  for(let i=0;i<count;i++){
    const piece=cells[i],slot=make('div','gr-board-slot');
    if(piece){
     const img=make('img');img.src=portraitFor(piece.id,piece.form);img.alt=piece.id;
