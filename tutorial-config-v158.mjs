@@ -1,1 +1,0 @@
-export const NEW_ACCOUNT_FROM=1796628921801;
