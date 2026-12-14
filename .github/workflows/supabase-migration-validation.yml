@@ -27,6 +27,10 @@ jobs:
           node --check supabase/functions/wallet/grade-v152.mjs
           node --check supabase/functions/wallet/quest-rules-v173.mjs
           node --check supabase/functions/wallet/wave-reward-v152.mjs
+      - name: Validate SQL syntax
+        run: |
+          python -m pip install --quiet pglast
+          python -c "from pglast import parse_sql; parse_sql(open('supabase/schema.sql').read()); print('schema.sql parsed')"
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
