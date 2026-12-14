@@ -319,7 +319,7 @@ export function createGameRecords({db,ref,push,set,get,update,serverTimestamp,id
   right.append(eventPanel);
   left.append(stage,replayNote,metaLine,controls,slider);
   layout.append(left,right);d.append(head,layout);
-  replay.ui={field,fieldHud,waveBadge,prepBadge,baseBadge,speedBadge,metaLine,boardGrid,boardPocket,boardStatus,upgradeList,walletLine,crystalLine,packsLine,rosterAlive,rosterDead,rosterCounts,detailBody,sellBody,peerBoardGrid,peerBoardPocket,peerBoardStatus,clock,slider,play,speedButtons};
+  replay.ui={field,fieldHud,waveBadge,prepBadge,baseBadge,speedBadge,metaLine,waveValue,hpValue,prepValue,speedValue,boardGrid,boardPocket,boardStatus,upgradeList,walletLine,crystalLine,packsLine,rosterAlive,rosterDead,rosterCounts,detailBody,sellBody,peerBoardGrid,peerBoardPocket,peerBoardStatus,clock,slider,play,speedButtons};
   for(const k of [1,2,5])speedButtons[k].classList.toggle('active',k===1);
   renderAt(0);
  }
