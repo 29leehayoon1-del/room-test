@@ -355,7 +355,7 @@ export function createGameRecords({db,ref,push,set,get,update,serverTimestamp,id
   if(type==='unit.sell')return 'Sold '+(x.name||x.unitId||'unit');
   if(type==='unit.upgrade')return 'Upgraded '+(x.unitId||'unit')+' to level '+(x.level||'?');
   if(type==='unit.deploy')return 'Deployed '+((x.units||[]).map(u=>u.unitId).join(', ')||'units')+' · Wave '+(x.wave||'?');
-  if(type==='unit.recruit-transfer')return 'Moved a recruit between board and pocket';
+  if(type==='unit.recruit-transfer')return x.merged?'Merged a recruit in the '+(x.toArea||'board'):'Moved a recruit between board and pocket';
   if(type==='peer.board.update')return 'Teammate changed their board';
   if(type==='triplets.change')return 'Changed Triplets form to '+(x.form||'');
   return type.replace(/[._-]/g,' ');
@@ -374,9 +374,16 @@ export function createGameRecords({db,ref,push,set,get,update,serverTimestamp,id
    grid.append(slot);
   }
   pocketNode.replaceChildren();
-  const pocket=(board?.inventory||[]).filter(Boolean);
-  const capacity=board?.inventory?.length||5;
-  pocketNode.append(make('small','gr-muted','Pocket '+pocket.length+' / '+capacity+(pocket.length?' · '+pocket.map(x=>x.id+' +'+(x.rank||1)).join(' · '):' · Empty')));
+  const pocketSlots=board?.inventory||[];
+  const pocket=pocketSlots.filter(Boolean);
+  const capacity=pocketSlots.length||5;
+  pocketNode.append(make('small','gr-muted','Pocket '+pocket.length+' / '+capacity));
+  for(let i=0;i<capacity;i++){
+   const piece=pocketSlots[i],chip=make('span','gr-pocket-chip'+(i===board?.selectedPocket?' selected':''));
+   if(piece){const img=make('img');img.src=portraitFor(piece.id);img.alt='';chip.append(img,make('b','',displayUnitName(piece.id)+' +'+(piece.rank||1)));}
+   else chip.append(make('small','gr-muted','Empty'));
+   pocketNode.append(chip);
+  }
  }
  function displayUnitName(id){
   const names={knight:'Knight',promise1:'Promise 1',promise2:'Shield Master',promise3:'Absorber',sniper:'Sniper',spear:'Spear Thrower',sheepherder:'Sheep Herder',looter:'Looter',tempest:'Triplets',waterqueen:'Tideweaver'};
@@ -397,7 +404,8 @@ export function createGameRecords({db,ref,push,set,get,update,serverTimestamp,id
   ui.baseFill.style.width=Math.max(0,Math.min(100,hp/maxHp*100))+'%';
   ui.metaLine.textContent='Wave '+wave+' · '+(frame.prep?'Preparation':'Battle in progress')+' · '+timeLabel(t);
   const selected=Number.isInteger(board?.selectedIndex)&&board.selectedIndex>=0?board.cells?.[board.selectedIndex]:null;
-  ui.sellLabel.textContent=selected?'Selected: '+displayUnitName(selected.id)+' +'+(selected.rank||1):'Select a unit to sell';
+  const selectedPocket=Number.isInteger(board?.selectedPocket)&&board.selectedPocket>=0?board.inventory?.[board.selectedPocket]:null;
+  ui.sellLabel.textContent=selected?'Selected: '+displayUnitName(selected.id)+' +'+(selected.rank||1):selectedPocket?'Pocket selected: '+displayUnitName(selectedPocket.id)+' +'+(selectedPocket.rank||1):'Select a unit to sell';
   ui.summonText.textContent=board?.freeEpic?'Epic · FREE':board?.unlimitedCrystals?'Summon · FREE':'Summon · 1 Crystal';
   ui.upgradeList.replaceChildren();
   const seen=new Set();
