@@ -228,28 +228,28 @@ try{
     }
    };
 
+   let passwordVisible=false;
    const reveal=document.createElement('button');
    reveal.className='ghost recovery';
    reveal.textContent='Reveal game password';
    reveal.title='Admin only. Requires re-entering the Belde admin password.';
    reveal.onclick=async()=>{
     if(!admin||!me||!auth.currentUser||reveal.disabled)return;
+    if(passwordVisible){vaultValue.value='';vaultLine.hidden=true;passwordVisible=false;reveal.textContent='Reveal game password';return;}
     const confirmation=window.prompt('Re-enter the Belde admin password to reveal '+display(p.username)+'’s game password:');
     if(confirmation===null)return;
     reveal.disabled=true;reveal.textContent='Verifying…';
     try{
-     const credential=EmailAuthProvider.credential(auth.currentUser.email,confirmation);
-     await reauthenticateWithCredential(auth.currentUser,credential);
+     await reauthenticateWithCredential(auth.currentUser,EmailAuthProvider.credential(auth.currentUser.email,confirmation));
      await auth.currentUser.getIdToken(true);
      const result=await revealTeamPassword({targetUid:uid});
      vaultValue.value=result.data.password;
      vaultLine.hidden=false;
+     passwordVisible=true;
      reveal.textContent='Hide password';
-     reveal.onclick=()=>{vaultValue.value='';vaultLine.hidden=true;reveal.textContent='Reveal game password';reveal.onclick=async()=>{if(!admin||!me||!auth.currentUser||reveal.disabled)return;const again=window.prompt('Re-enter the Belde admin password to reveal '+display(p.username)+'’s game password:');if(again===null)return;reveal.disabled=true;reveal.textContent='Verifying…';try{await reauthenticateWithCredential(auth.currentUser,EmailAuthProvider.credential(auth.currentUser.email,again));await auth.currentUser.getIdToken(true);const againResult=await revealTeamPassword({targetUid:uid});vaultValue.value=againResult.data.password;vaultLine.hidden=false;reveal.textContent='Hide password';}catch(error){$('listStatus').textContent=error?.message||'Could not reveal password.';reveal.textContent='Reveal game password';}finally{reveal.disabled=false;}};};
      $('listStatus').textContent='Verified. Revealed '+display(p.username)+'’s game password. Every reveal is logged.';
     }catch(error){
      $('listStatus').textContent=error?.message||'Could not reveal password.';
-     if(/not logged in since|not captured/i.test(String(error?.message||'')))$('listStatus').textContent='Not captured yet. '+(error?.message||'The player must log in again after the vault is deployed.');
      reveal.textContent='Reveal game password';
     }finally{reveal.disabled=false;}
    };
