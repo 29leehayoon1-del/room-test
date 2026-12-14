@@ -55,7 +55,7 @@ export function createGameRecords({db,ref,push,set,get,update,serverTimestamp,id
   if(c.pendingEvents.length>=20)void flush(c);
  }
  function frame(data={}){
-  const c=active;if(!c||c.finished)return;
+  const c=active;if(!c||c.finished||!data.combat)return;
   const now=performance.now();
   if(c.lastFrameAt&&now-c.lastFrameAt<950)return;
   c.lastFrameAt=now;
