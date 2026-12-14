@@ -123,8 +123,8 @@ export function createGameRecords({db,ref,push,set,get,update,serverTimestamp,id
  }
  async function finish(outcome='interrupted',detail={}){
   const c=active;if(!c||c.finished)return;
-  c.finished=true;
   event('game.finish',{outcome,...detail});
+  c.finished=true;
   clearInterval(c.timer);
   await flush(c);
   await c.queue;
