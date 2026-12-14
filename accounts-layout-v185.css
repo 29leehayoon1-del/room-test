@@ -1,0 +1,127 @@
+/* V185 — responsive admin account list */
+.drawer{
+  width:min(460px,calc(100vw - 32px));
+  max-height:min(78vh,760px);
+  overflow:auto;
+  overscroll-behavior:contain;
+}
+.drawer-head{
+  position:sticky;
+  top:-18px;
+  z-index:2;
+  padding:0 0 10px;
+  margin-bottom:8px;
+  background:#1e2025;
+}
+#list{
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+}
+.drawer .account{
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  align-items:stretch;
+  gap:10px;
+  min-width:0;
+  padding:14px 0;
+  border-bottom:1px solid var(--line);
+}
+.drawer .account-info{
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:5px;
+  width:100%;
+  min-width:0;
+}
+.account-heading{
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:8px;
+  min-width:0;
+}
+.drawer .account-name{
+  display:block;
+  flex:0 1 auto;
+  min-width:0;
+  max-width:100%;
+  overflow-wrap:anywhere;
+  word-break:normal;
+  line-height:1.35;
+  font-weight:700;
+}
+.drawer .account-playtime{
+  display:inline-flex;
+  flex:0 0 auto;
+  align-items:center;
+  margin:0;
+  padding:3px 8px;
+  border:1px solid #5c503a;
+  border-radius:999px;
+  background:#34302a;
+  color:#dfc58d;
+  font-size:11px;
+  line-height:1.2;
+  white-space:nowrap;
+  font-variant-numeric:tabular-nums;
+}
+.account-date{
+  font-size:12px;
+  line-height:1.4;
+}
+.account-controls{
+  display:grid;
+  gap:8px;
+  min-width:0;
+}
+.drawer .account-actions-main,
+.drawer .account-access-actions{
+  display:flex;
+  align-items:center;
+  justify-content:flex-start;
+  flex-wrap:wrap;
+  gap:6px;
+  width:100%;
+  min-width:0;
+}
+.account-access-label{
+  flex:0 0 auto;
+  padding-right:3px;
+  color:var(--muted);
+  font-size:10px;
+  font-weight:700;
+  letter-spacing:1px;
+  text-transform:uppercase;
+}
+.drawer .account button{
+  flex:0 0 auto;
+  max-width:100%;
+  min-height:34px;
+  margin:0;
+  padding:7px 10px;
+  font-size:12px;
+  line-height:1.2;
+  white-space:nowrap;
+}
+.drawer .account button.recovery{
+  color:#e4cfa1;
+}
+.drawer .account:last-child{
+  border-bottom:0;
+}
+@media(max-width:600px){
+  .drawer{
+    top:76px;
+    right:12px;
+    width:calc(100vw - 24px);
+    max-height:calc(100dvh - 92px);
+    padding:16px;
+  }
+  .drawer-head{
+    top:-16px;
+  }
+  .drawer .account button{
+    padding:7px 9px;
+    font-size:11px;
+  }
+}
