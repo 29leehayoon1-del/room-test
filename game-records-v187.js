@@ -421,7 +421,7 @@ export function createGameRecords({db,ref,push,set,get,update,serverTimestamp,id
   }
   for(const [name,levelValue] of Object.entries(board?.water?.levels||{})){
    const row=make('div','gr-upgrade-row gr-water-upgrade');
-   const img=make('img');img.src='assets/ui/v152/water-shard.webp';img.alt='';
+   const img=make('img');img.src='assets/monsters/crystal.webp';img.alt='';
    const info=make('span','gr-upgrade-info');
    info.append(make('strong','','Water · '+displayUnitName(name)),make('small','gr-muted','Level '+(Number(levelValue)||0)));
    row.append(img,info,make('b','gr-upgrade-level','Lv.'+(Number(levelValue)||0)));
