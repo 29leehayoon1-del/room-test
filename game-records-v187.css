@@ -87,3 +87,10 @@
 .gr-event{min-width:0}
 @media(max-width:900px){.gr-game-body{grid-template-columns:minmax(0,1fr) minmax(235px,.9fr)}.gr-game-screen{padding:8px}}
 @media(max-width:680px){.gr-replay-layout{padding:8px}.gr-game-body{grid-template-columns:1fr}.gr-stage{width:min(100%,460px);margin:auto}.gr-game-sidebar{grid-template-columns:1fr}.gr-enemy-rows{grid-template-columns:repeat(2,minmax(0,1fr))}.gr-events{grid-template-columns:1fr}.gr-game-top-right{gap:5px}.gr-game-pill{font-size:9px;padding:4px 5px}}
+
+.gr-pocket{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.gr-pocket>small{flex:0 0 100%}
+.gr-pocket-chip{display:inline-flex;align-items:center;gap:4px;min-width:0;padding:3px 5px;border:1px solid #36444a;border-radius:4px;background:#1b282d;color:#c7d2cb;font-size:9px}
+.gr-pocket-chip.selected{border-color:#e6ca82;background:#3a3325}
+.gr-pocket-chip img{width:20px;height:20px;object-fit:contain}
+.gr-pocket-chip b{font-size:8px;font-weight:600;white-space:nowrap}
