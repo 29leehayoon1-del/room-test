@@ -1009,6 +1009,9 @@
             },
             "$other": {
               ".validate": false
+            },
+            "category": {
+              ".validate": "newData.val() === 'Bug report' || newData.val() === 'General feedback'"
             }
           },
           "status": {
@@ -1259,6 +1262,64 @@
           },
           "$other": {
             ".validate": false
+          }
+        }
+      }
+    },
+    "gameRecords": {
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || auth.uid === root.child('adminUid').val())",
+        "$recordId": {
+          ".write": "auth != null && (auth.uid === $uid || auth.uid === root.child('adminUid').val()) && root.child('profiles').child($uid).exists()",
+          ".validate": "newData.hasChildren(['meta','frames','events']) && newData.child('frames').numChildren() <= 3600 && newData.child('events').numChildren() <= 20000",
+          "meta": {
+            ".validate": "newData.hasChildren(['version','username','mode','startedAt','status'])",
+            "version": {
+              ".validate": "newData.val() === 186"
+            },
+            "username": {
+              ".validate": "newData.isString() && newData.val().length >= 3 && newData.val().length <= 24"
+            },
+            "mode": {
+              ".validate": "newData.val() === 'solo' || newData.val() === 'coop'"
+            },
+            "startedAt": {
+              ".validate": "newData.isNumber()"
+            },
+            "status": {
+              ".validate": "newData.val() === 'recording' || newData.val() === 'finished'"
+            },
+            "outcome": {
+              ".validate": "newData.val() === 'victory' || newData.val() === 'defeat' || newData.val() === 'forfeit' || newData.val() === 'left' || newData.val() === 'interrupted'"
+            },
+            "endedAt": {
+              ".validate": "newData.isNumber()"
+            },
+            "durationMs": {
+              ".validate": "newData.isNumber() && newData.val() >= 0"
+            },
+            "frameCount": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 3600"
+            },
+            "eventCount": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 20000"
+            },
+            "truncated": {
+              ".validate": "newData.isBoolean()"
+            },
+            "finalWave": {
+              ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 20"
+            }
+          },
+          "frames": {
+            "$frame": {
+              ".validate": "newData.hasChildren(['t','wave','prep','hp','speed','combat']) && newData.child('t').isNumber() && newData.child('wave').isNumber() && newData.child('wave').val() >= 1 && newData.child('wave').val() <= 20 && newData.child('prep').isBoolean() && newData.child('hp').isNumber() && newData.child('speed').isNumber() && newData.child('combat').hasChildren(['number','t','hp','done'])"
+            }
+          },
+          "events": {
+            "$event": {
+              ".validate": "newData.hasChildren(['t','type','detail']) && newData.child('t').isNumber() && newData.child('type').isString() && newData.child('type').val().length <= 64"
+            }
           }
         }
       }
