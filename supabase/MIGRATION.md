@@ -1,49 +1,47 @@
-# Belde Supabase migration (separate branch)
+# Belde Supabase migration — stage 1
 
-This branch prepares a replacement backend while leaving the current Firebase/Vercel production deployment untouched.
+Project: belde-game
+Project URL: https://yevbvoakyxvfyqctdnns.supabase.co
+Region: West US (Oregon)
 
-## Target architecture
-- Supabase Auth: new username/password accounts. Existing Firebase accounts are not migrated.
-- Supabase Postgres: profiles, wallet/inventory data, playtime, achievements, replay records, community posts and bug reports.
-- Vercel serverless API: privileged account administration and protected game-data reads/writes.
-- Supabase service-role key: Vercel environment variable only; never browser code or GitHub.
-- First Belde account: designated admin during a one-time server-side bootstrap.
-- Co-op: remove room creation, matchmaking, room subscriptions, shared-board state and co-op-specific controls. Preserve solo battle engine and gameplay visuals.
+The Supabase publishable key is configured in supabase-client.js. It is designed to be public; do not put a Supabase secret/service-role key in browser code.
 
-## New project setup needed
-Create a Supabase project. Then provide the Project URL and publishable/anon key.
+## What has changed on this branch
+- Added supabase-client.js: Supabase Auth adapter plus a Firebase-Realtime-Database-compatible data API for the existing game modules.
+- Updated index.html and accounts.html to use Supabase Auth and the new username email domain @belde.game.
+- Added a secure SQL compatibility layer in schema.sql for game_data reads, writes, updates and compare-and-swap transactions.
+- Added a database trigger that creates a profile for each new Supabase Auth user. The first account named belde becomes the administrator.
+- Hid the co-op entry point. The solo battle engine and game UI are retained.
+- Firebase password reset and old Firebase-specific account code are not used by this branch.
 
-Do NOT paste the service-role key into chat or GitHub. Put it only in Vercel Project Settings > Environment Variables as SUPABASE_SERVICE_ROLE_KEY.
+## Required Supabase dashboard settings
+1. Open Authentication > Sign In / Providers > Email.
+2. Enable Email provider.
+3. Turn OFF Confirm email. Belde uses synthetic username login addresses such as belde@belde.game; no email is delivered to those addresses.
+4. Save changes.
 
-The Vercel environment will need:
-- SUPABASE_URL
-- SUPABASE_ANON_KEY
-- SUPABASE_SERVICE_ROLE_KEY
-- BELDE_ADMIN_USERNAME=belde
+## Apply the database schema
+1. Open SQL Editor in the Supabase dashboard.
+2. Open supabase/schema.sql in this GitHub branch.
+3. Copy the entire file into a new SQL query and run it.
+4. Confirm it completes without errors.
 
-In Supabase Auth settings, disable email confirmation for synthetic username login addresses, or configure a real email delivery provider before enabling confirmation.
+The schema creates profiles, game_data, admin_audit, app_config, an Auth trigger, and RPCs. Direct browser access to the tables is denied; authenticated game data is read/written through permission-checked RPCs.
 
-## Schema
-Apply schema.sql in the Supabase SQL Editor. It creates profiles, game_data (JSONB path store), admin_audit, app_config, and an atomic compare-and-swap RPC for transactions.
+## First account
+- The FIRST account created in this new Supabase project must use username belde.
+- It is automatically made admin by the database trigger if no admin exists.
+- Do not create a different username first, or the first-admin bootstrap will need to be done manually in SQL.
+- After the schema and Auth settings are ready, the user can create this account on the Belde website after the migration is fully completed and deployed.
 
-All tables deny direct browser access. A Vercel API must authenticate each Supabase access token and authorize every path before using the service role.
+## Important: not ready for production deployment yet
+This is a staged migration. The browser authentication and generic game-data adapter are in place on the branch, but the pack/wallet/reward backend still calls the old Cloudflare Worker and Firebase Functions. That service must be ported to Supabase before switching the live site. Do NOT merge this branch or deploy it to production yet.
 
-## Data migration
-Accounts will be reset as requested. Firebase passwords cannot be exported or recovered. Do not delete Firebase data until the new backend is working and tested.
+The old Firebase project is untouched. Do not delete it until all solo gameplay, account creation, pack purchases/openings, rewards, inventory, playtime, replays, community wall and bug reports have been tested on Supabase.
 
-## Dependency inventory
-The production client loads Firebase Auth and Realtime Database in index.html and accounts.html, then passes RTDB primitives into:
-- battle-v160.js
-- game-records-v186.js
-- playtime-v183.js
-- community-wall-v184.js
-- contact-v152.js
-- wallet-v153.js
-- cards-v159.js
-- quest-board-v173.js
-- lobby-v158.js
-
-The pack/reward backend is also Firebase-dependent: free-wallet-v152.js calls the existing Cloudflare Worker, and functions-v144/wallet-service-v148.mjs operates on Firebase Admin Realtime Database. Those operations must be ported to Vercel API + Postgres before removing the Worker.
-
-## Current state
-This branch contains the initial schema and migration plan only. It is NOT a completed backend migration and must NOT be deployed as the production site yet.
+## Next implementation stage
+- Port wallet purchase/open/reward/tutorial actions to Supabase-backed server APIs or database RPCs.
+- Replace Firebase-token validation in the Cloudflare Worker or retire the Worker.
+- Remove leftover co-op matchmaking UI and code paths.
+- Test replay writes, admin account list, playtime, wall and contact reports.
+- Deploy the Vercel site only after these tests pass.
