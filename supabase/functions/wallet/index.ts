@@ -121,7 +121,7 @@ Deno.serve(async (request: Request) => {
     try { data = JSON.parse(raw); } catch { throw new WalletError("invalid-argument", "Invalid JSON."); }
     stage = "wallet";
     const result = await walletRequest(makeDatabase(uid), uid, data, {
-      stage: (next: string) => { stage = next; }
+      stage: ((next: string) => { stage = next; }) as unknown as () => void
     });
     return json({ data: result });
   } catch (error: any) {
