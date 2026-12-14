@@ -29,7 +29,7 @@ import {createChat} from './chat.js?v=22';
 import {TEMPEST,FORMS,formOf,perks,formIcon,tempestPath,tripletPose,tripletAttackPose,tripletWalkPose,TRIPLET_WALK_FRAMES,TRIPLET_WALK_FPS,supportRates,ASSASSIN_TIMING,northPath,RANGED_TIMING,splashFootprint} from './tempest-v99.js';
 import {KNIGHT,knightPath,knightStats} from './knight-v99.js';
 import {createCombat,addDeployment,stepCombat,snapshot,frenzyMultiplier} from './combat-v160.js';
-import {createSummonBoard} from './summon-board-v158.js?v=186';
+import {createSummonBoard} from './summon-board-v158.js?v=187';
 import {preparationActors} from './preview-v160.js';
 import {sheepActorPath,sheepHumanPath,sheepHerderStats,sheepFrame,SHEEP_TRANSFORM_DURATION,preloadSheep} from './sheep-v133.js';
 
