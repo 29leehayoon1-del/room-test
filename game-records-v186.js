@@ -196,7 +196,7 @@ export function createGameRecords({db,ref,push,set,get,update,serverTimestamp,id
     card.onclick=()=>loadReplay(id,record);
     body.append(card);
    }
-  }catch(error){showMessage(body,'Could not load game records: '+(error.message||error));}
+  }catch(error){const denied=/permission denied|PERMISSION_DENIED/i.test(String(error?.message||error?.code||error));showMessage(body,denied?'Firebase blocked the Game Records read. Deploy the latest database-rules.json, then reload this page.':'Could not load game records: '+(error.message||error));}
  }
  async function loadReplay(id,record){
   const d=ensureDialog();view='replay';d.replaceChildren();
