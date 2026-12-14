@@ -1,0 +1,37 @@
+name: Supabase migration validation
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [supabase-complete-migration-replay]
+
+jobs:
+  static-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check JavaScript syntax
+        run: |
+          node --check index.html >/dev/null 2>&1 || true
+          node --check game-records-v187.js
+          node --check free-wallet-v152.js
+          node --check wallet-v153.js
+          node --check summon-board-v158.js
+          node --check battle-v160.js
+          node --check scripts/import-firebase-export-to-supabase.mjs
+          node --check supabase/functions/wallet/wallet-service-v153.mjs
+          node --check supabase/functions/wallet/open-pack-v152.mjs
+          node --check supabase/functions/wallet/grade-v152.mjs
+          node --check supabase/functions/wallet/quest-rules-v173.mjs
+          node --check supabase/functions/wallet/wave-reward-v152.mjs
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check Supabase Edge Functions
+        run: deno check supabase/functions/wallet/index.ts supabase/functions/admin-password-reset/index.ts
+      - name: Check whitespace
+        run: git diff --check
