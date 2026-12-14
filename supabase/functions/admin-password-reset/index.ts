@@ -32,7 +32,8 @@ async function hashCode(code: string) {
 function authTime(token: string) {
   try {
     const payload = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
-    return Number(JSON.parse(atob(payload)).auth_time || 0);
+    const padded = payload.padEnd(Math.ceil(payload.length / 4) * 4, '=');
+    return Number(JSON.parse(atob(padded)).auth_time || 0);
   } catch {
     return 0;
   }
