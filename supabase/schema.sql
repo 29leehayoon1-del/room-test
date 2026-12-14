@@ -267,6 +267,9 @@ begin
   if jsonb_typeof(p_expected)<>'object' or jsonb_typeof(p_writes)<>'object' then
     raise exception 'expected versions and writes must be JSON objects' using errcode='22023';
   end if;
+  -- Serialize service transactions so concurrent inserts under a changed subtree
+  -- cannot slip between the version check and the write phase.
+  perform pg_advisory_xact_lock(1872026);
 
   -- Validate and lock every existing row under each changed path before writing.
   -- The caller supplies all observed descendant versions, so inserts/deletes
