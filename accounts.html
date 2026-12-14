@@ -262,7 +262,8 @@ try{
    const recovery=document.createElement('button');
    recovery.className='ghost recovery';
    recovery.textContent='Issue reset code';
-   recovery.title='Issue a one-time 15-minute password reset code';
+   recovery.disabled=uid===me.uid;
+   recovery.title=uid===me.uid?'Reset codes can only be issued for player accounts.':'Issue a one-time 15-minute password reset code';
    recovery.onclick=async()=>{
     if(!admin||recovery.disabled)return;
     recovery.disabled=true;
