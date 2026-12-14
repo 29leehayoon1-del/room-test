@@ -1223,6 +1223,45 @@
           ".validate": false
         }
       }
+    },
+    "achievements": {
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || auth.uid === root.child('adminUid').val()) && root.child('profiles').child($uid).exists()",
+        "wave20Cleared": {
+          ".write": "auth != null && auth.uid === $uid && root.child('profiles').child($uid).exists()",
+          ".validate": "newData.val() === true && (!data.exists() || data.val() === true)"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "communityWall": {
+      "posts": {
+        ".read": "auth != null && root.child('profiles').child(auth.uid).exists() && (auth.uid === root.child('adminUid').val() || (root.child('achievements').child(auth.uid).child('wave20Cleared').val() === true && root.child('playtime').child(auth.uid).child('totalMs').val() >= 3600000))",
+        "$postId": {
+          ".write": "auth != null && auth.uid === root.child('adminUid').val() && root.child('profiles').child(auth.uid).exists()",
+          ".validate": "newData.hasChildren(['authorUid','authorName','text','createdAt','updatedAt'])",
+          "authorUid": {
+            ".validate": "newData.val() === root.child('adminUid').val()"
+          },
+          "authorName": {
+            ".validate": "newData.isString() && newData.val() === root.child('profiles').child(root.child('adminUid').val()).child('username').val()"
+          },
+          "text": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 500"
+          },
+          "createdAt": {
+            ".validate": "newData.isNumber() && ((!data.exists() && newData.val() === now) || (data.exists() && newData.val() === data.val()))"
+          },
+          "updatedAt": {
+            ".validate": "newData.isNumber() && newData.val() === now"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
     }
   }
 }
