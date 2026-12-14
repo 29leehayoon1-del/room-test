@@ -230,10 +230,17 @@ export function createGameRecords({db,ref,push,set,get,update,serverTimestamp,id
   field.append(crystal);stage.append(field);
   const metaLine=make('div','gr-frame-meta');
   const boardPanel=make('section','gr-board-panel');
-  const boardHead=make('div','gr-panel-head');boardHead.append(make('strong','','Player board'),make('span','gr-muted','Recorded loadout'));
+  const boardHead=make('div','gr-panel-head');boardHead.append(make('strong','','Your board'),make('span','gr-muted','Recorded loadout'));
   const boardGrid=make('div','gr-board-grid');
   const boardPocket=make('div','gr-pocket');
   boardPanel.append(boardHead,boardGrid,boardPocket);
+  let peerBoardGrid=null,peerBoardPocket=null,peerBoardPanel=null;
+  if(r.meta.mode==='coop'){
+   peerBoardPanel=make('section','gr-board-panel');
+   const peerHead=make('div','gr-panel-head');peerHead.append(make('strong','','Teammate board'),make('span','gr-muted','Recorded teammate layout'));
+   peerBoardGrid=make('div','gr-board-grid');peerBoardPocket=make('div','gr-pocket');
+   peerBoardPanel.append(peerHead,peerBoardGrid,peerBoardPocket);
+  }
   const controls=make('div','gr-controls');
   const play=make('button','gr-play','Play');play.type='button';
   const speed=make('div','gr-speeds');
@@ -244,7 +251,7 @@ export function createGameRecords({db,ref,push,set,get,update,serverTimestamp,id
   slider.addEventListener('input',()=>{if(!replay)return;replay.current=Number(slider.value);replay.playing=false;play.textContent='Play';renderAt(replay.current);});
   play.onclick=()=>{if(!replay)return;replay.playing=!replay.playing;play.textContent=replay.playing?'Pause':'Play';replay.lastAt=0;if(replay.playing)raf=requestAnimationFrame(playLoop);else if(raf){cancelAnimationFrame(raf);raf=0;}};
   controls.append(play,speed,clock);
-  left.append(stage,metaLine,boardPanel,controls,slider);
+  left.append(stage,metaLine,boardPanel);if(peerBoardPanel)left.append(peerBoardPanel);left.append(controls,slider);
   const right=make('aside','gr-side');
   const eventHead=make('div','gr-panel-head');eventHead.append(make('strong','','Game timeline'),make('span','gr-muted',String(r.events.length)+' events'));
   const eventList=make('div','gr-events');
@@ -257,7 +264,7 @@ export function createGameRecords({db,ref,push,set,get,update,serverTimestamp,id
   }
   right.append(eventHead,eventList);
   layout.append(left,right);d.append(head,layout);
-  replay.ui={field,metaLine,boardGrid,boardPocket,clock,slider,play,speedButtons};
+  replay.ui={field,metaLine,boardGrid,boardPocket,peerBoardGrid,peerBoardPocket,clock,slider,play,speedButtons};
   for(const k of [1,2,5])speedButtons[k].classList.toggle('active',k===1);
   renderAt(0);
  }
@@ -278,12 +285,13 @@ export function createGameRecords({db,ref,push,set,get,update,serverTimestamp,id
   if(type==='unit.upgrade')return 'Upgraded '+(x.unitId||'unit')+' to level '+(x.level||'?');
   if(type==='unit.deploy')return 'Deployed '+((x.units||[]).map(u=>u.unitId).join(', ')||'units')+' · Wave '+(x.wave||'?');
   if(type==='unit.recruit-transfer')return 'Moved a recruit between board and pocket';
+  if(type==='peer.board.update')return 'Teammate changed their board';
   if(type==='triplets.change')return 'Changed Triplets form to '+(x.form||'');
   return type.replace(/[._-]/g,' ');
  }
- function drawBoard(board){
-  const ui=replay?.ui;if(!ui)return;
-  ui.boardGrid.replaceChildren();
+ function drawBoard(board,grid,pocketNode){
+  if(!grid||!pocketNode)return;
+  grid.replaceChildren();
   const cells=board?.cells||[];
   for(let i=0;i<15;i++){
    const piece=cells[i],slot=make('div','gr-board-slot');
@@ -291,12 +299,12 @@ export function createGameRecords({db,ref,push,set,get,update,serverTimestamp,id
     const img=make('img');img.src=portraitFor(piece.id,piece.form);img.alt=piece.id;
     slot.append(img,make('b','',piece.id==='looter'?'Lv.'+(piece.rank||1):'+'+(piece.rank||1)));
    }else slot.append(make('span','gr-empty-slot','·'));
-   ui.boardGrid.append(slot);
+   grid.append(slot);
   }
-  ui.boardPocket.replaceChildren();
+  pocketNode.replaceChildren();
   const pocket=(board?.inventory||[]).filter(Boolean);
-  if(pocket.length){ui.boardPocket.append(make('small','gr-muted','Pocket: '+pocket.map(x=>x.id+' +'+(x.rank||1)).join(' · ')));}
-  else ui.boardPocket.append(make('small','gr-muted','No pocket recruits'));
+  if(pocket.length){pocketNode.append(make('small','gr-muted','Pocket: '+pocket.map(x=>x.id+' +'+(x.rank||1)).join(' · ')));}
+  else pocketNode.append(make('small','gr-muted','No pocket recruits'));
  }
  function drawActors(combat){
   const ui=replay?.ui;if(!ui)return;
@@ -343,8 +351,11 @@ export function createGameRecords({db,ref,push,set,get,update,serverTimestamp,id
    allies:interpolateActors(combatA.allies,combatB.allies,f)
   };
   drawActors(combat);
-  const board=f<.5?a.board:b.board;
-  drawBoard(board);
+  let board=f<.5?a.board:b.board,peerBoard=f<.5?a.peerBoard:b.peerBoard;
+  for(let i=replay.events.length-1;i>=0;i--){const ev=replay.events[i],detail=ev.detail||{};if(Number(ev.t)>t)continue;if(detail.board){board=detail.board;break;}}
+  for(let i=replay.events.length-1;i>=0;i--){const ev=replay.events[i],detail=ev.detail||{};if(Number(ev.t)>t)continue;if(detail.peerBoard){peerBoard=detail.peerBoard;break;}}
+  drawBoard(board,replay.ui.boardGrid,replay.ui.boardPocket);
+  if(replay.ui.peerBoardGrid)drawBoard(peerBoard,replay.ui.peerBoardGrid,replay.ui.peerBoardPocket);
   replay.ui.metaLine.textContent='Wave '+(f<.5?a.wave:b.wave)+' · Base HP '+Math.ceil(f<.5?a.hp:b.hp)+' / 500'+((f<.5?a.prep:b.prep)?' · Preparation':'');
   replay.ui.clock.textContent=timeLabel(t)+' / '+timeLabel(replay.duration);
   replay.ui.slider.value=String(Math.min(replay.duration,t));
