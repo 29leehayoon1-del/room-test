@@ -1328,6 +1328,16 @@
     "teamPasswordVault": {
       ".read": false,
       ".write": false
+    },
+    "passwordResetRequired": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": false
+      }
+    },
+    "adminPasswordResetRate": {
+      ".read": false,
+      ".write": false
     }
   }
 }
