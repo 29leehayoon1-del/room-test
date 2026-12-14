@@ -394,7 +394,7 @@ export function createGameRecords({db,ref,push,set,get,update,serverTimestamp,id
   const wave=Number(frame.wave)||1,hp=Math.max(0,Number(frame.hp)||0),maxHp=Math.max(1,Number(frame.hpMax)||500);
   ui.wave.textContent='WAVE '+wave;
   ui.mode.textContent=String(replay.meta.mode||'Solo').toUpperCase();
-  ui.crystals.textContent=(Number(board?.crystals)||0)+' crystals';
+  ui.crystals.textContent=(Number(board?.crystals)||0)+' crystals · '+(Number(board?.water?.shards)||0)+' water shards';
   ui.speedLabel.textContent=(Number(frame.speed)||1)+'×';
   ui.prepPanel.hidden=!frame.prep;
   ui.prepText.textContent=frame.prepRemaining==null?'PREPARATION':String(Math.max(0,Number(frame.prepRemaining)))+'s';
@@ -417,6 +417,14 @@ export function createGameRecords({db,ref,push,set,get,update,serverTimestamp,id
    const level=piece.id==='looter'?(piece.rank||1):Number(board?.levels?.[piece.id])||1;
    info.append(make('strong','',displayUnitName(piece.id)),make('small','gr-muted','Level '+level+(level>=6?' · MAX':' · Upgrade cost '+level)));
    row.append(img,info,make('b','gr-upgrade-level',level>=6?'MAX':'Lv.'+level));
+   ui.upgradeList.append(row);
+  }
+  for(const [name,levelValue] of Object.entries(board?.water?.levels||{})){
+   const row=make('div','gr-upgrade-row gr-water-upgrade');
+   const img=make('img');img.src='assets/ui/v152/water-shard.webp';img.alt='';
+   const info=make('span','gr-upgrade-info');
+   info.append(make('strong','','Water · '+displayUnitName(name)),make('small','gr-muted','Level '+(Number(levelValue)||0)));
+   row.append(img,info,make('b','gr-upgrade-level','Lv.'+(Number(levelValue)||0)));
    ui.upgradeList.append(row);
   }
   if(!ui.upgradeList.children.length)ui.upgradeList.append(make('small','gr-muted','No units to upgrade yet.'));
