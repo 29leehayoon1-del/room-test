@@ -134,7 +134,7 @@ try{
   }catch(error){$('resetCodeStatus').textContent=error.message||'Could not reset password.';}
   finally{$('resetCodeSubmit').disabled=false;}
  };
- let busy=false,me=null,admin=false,activeUid=null,stopProgress=null,stopList=null,stopPlaytimeList=null,profilesCache=null,playtimeCache={},stopAccess=null,epoch=0,connectionStop=null,connected=false,changing=false;
+ let busy=false,me=null,admin=false,activeUid=null,stopProgress=null,stopList=null,stopPlaytimeList=null,profilesCache=null,playtimeCache={},stopAccess=null,epoch=0,connectionStop=null,connected=false,changing=false,resetCodesCache={};
  status('Loading game modules…');
  const {createTutorial,isNewAccount}=await import('./tutorial-v158.js?v=178');const tutorial158=createTutorial({finish:()=>callWallet149({action:'finishTutorial'}),status:async()=>(await callWallet149({action:'questStatus'})).data.quest});
  const {createBattleController}=await import('./battle-v160.js?v=182');
@@ -154,7 +154,7 @@ try{
  const {createFreeWallet}=await import("./free-wallet-v152.js?v=184");const directWallet172=createFreeWallet(auth);const {packBatch}=await import('./pack-batch-v172.js?v=173');const callWallet149=data=>packBatch(directWallet172,data);const {createQuestBoard}=await import('./quest-board-v173.js?v=178');const quest172=createQuestBoard({db,ref,onValue,callWallet:callWallet149});const {createRewardClient}=await import("./reward-client-v152.js?v=180");const rewardClient152=createRewardClient(callWallet149,()=>me,{onStatus:({pending,registering,busy,error})=>{const message=pending||registering?(error?'Belde sync pending · '+pending+' wave rewards · '+error+' · retrying automatically.':'Saving '+pending+' wave rewards to wallet…'):'Belde rewards synced.';$('rewardResult180').textContent=message;$('rewardLobby180').textContent=pending||registering?'Belde rewards syncing…':'';$('rewardLobby180').title=pending||registering?message:'';},onWallet:(uid,r)=>wallet133.applyReward(uid,r)});const {installBattleAbilityTips}=await import("./ability-tooltip-v152.js");installBattleAbilityTips();const {createCardShop}=await import('./cards-v159.js?v=182');const cardShop144=createCardShop({db,ref,onValue,get,repairAdmin:()=>callWallet149({action:"repair"}),callOpen:data=>callWallet149({...data,action:"open"}),callSelect:data=>callWallet149({...data,action:"selectGrade"})});const {createWallet}=await import("./wallet-v153.js?v=180");const wallet133=createWallet({db,ref,get,onValue,callWallet:callWallet149,refreshAuth:()=>auth.currentUser?.getIdToken(true),cardShop:cardShop144});const settings133=$("settings133");settings133.addEventListener("click",e=>{if(e.target.closest("button"))settings133.open=false;});document.addEventListener("click",e=>{if(!settings133.contains(e.target))settings133.open=false;});
 
  function openBelde182(){if(!me)return;$('entry').hidden=true;$('game').hidden=false;window.scrollTo(0,0);window.dispatchEvent(new Event('resize'));tutorial158.start(me);}
- function cleanup(){void playtimeTracker.stop();quest172.clear();$('rewardLobby180').textContent='';$('rewardResult180').textContent='';tutorial158.stop();delete document.documentElement.dataset.starterEmpty158;wallet133.clear();paintSerial("—/10");contact.close();stopAccess?.();stopAccess=null;battle.reset();selectBattleMode('solo');epoch++;stopProgress?.();stopProgress=null;stopList?.();stopList=null;stopPlaytimeList?.();stopPlaytimeList=null;profilesCache=null;playtimeCache={};connectionStop?.();connectionStop=null;activeUid=null;me=null;admin=false;delete document.documentElement.dataset.loadoutUid;delete document.documentElement.dataset.allUnitAccess;document.documentElement.dataset.promiseAccess='false';document.dispatchEvent(new Event('loadout-account-change'));connected=false;changing=false;$('drawer').hidden=true;$('list').replaceChildren();$('game').hidden=true;$('entry').hidden=false;$('entryDisplay101').hidden=false;$('addPoint').disabled=true;}
+ function cleanup(){void playtimeTracker.stop();quest172.clear();$('rewardLobby180').textContent='';$('rewardResult180').textContent='';tutorial158.stop();delete document.documentElement.dataset.starterEmpty158;wallet133.clear();paintSerial("—/10");contact.close();stopAccess?.();stopAccess=null;battle.reset();selectBattleMode('solo');epoch++;stopProgress?.();stopProgress=null;stopList?.();stopList=null;stopPlaytimeList?.();stopPlaytimeList=null;profilesCache=null;playtimeCache={};resetCodesCache={};connectionStop?.();connectionStop=null;activeUid=null;me=null;admin=false;delete document.documentElement.dataset.loadoutUid;delete document.documentElement.dataset.allUnitAccess;document.documentElement.dataset.promiseAccess='false';document.dispatchEvent(new Event('loadout-account-change'));connected=false;changing=false;$('drawer').hidden=true;$('list').replaceChildren();$('game').hidden=true;$('entry').hidden=false;$('entryDisplay101').hidden=false;$('addPoint').disabled=true;}
  async function profile(user){
   const uid=user.uid,n=user.email?.split('@')[0];
   if(!validName(n||'')||user.email!==email(n))throw Error('This is not a Belde account.');
@@ -181,6 +181,16 @@ try{
   const p=await profile(user);
   cleanup();me=p;admin=p.isAdmin;$('identity').textContent=display(p.username);$('adminBadge').hidden=!admin;$('accounts').hidden=!admin;$('entry').hidden=true;$('game').hidden=true;$('entryDisplay101').hidden=true;$('password').value='';connectionStop=onValue(ref(db,'.info/connected'),s=>{connected=s.val()===true;canAdd();if(!connected)saveStatus('Offline — reconnect to save.');else saveStatus('Connected. Progress saves online.');playtimeTracker.connectionChanged();});await playtimeTracker.start(p.uid);showPlayer(p.uid,p.username);openBelde182();rewardClient152.flush();}
  function formatPlaytime(ms){const minutes=Math.floor(Math.max(0,Number(ms)||0)/60000);return Math.floor(minutes/60)+'h '+String(minutes%60).padStart(2,'0')+'m';}
+ function showResetCode(info,uid,p){
+  const value=resetCodesCache[uid];if(!value)return;
+  let line=info.querySelector('.account-reset-code');
+  if(!line){line=document.createElement('div');line.className='account-reset-code';info.append(line);}
+  line.replaceChildren();
+  const code=document.createElement('code');code.textContent=value;
+  const copy=document.createElement('button');copy.type='button';copy.className='ghost';copy.textContent='Copy';
+  copy.onclick=async()=>{try{await navigator.clipboard.writeText(value);$('listStatus').textContent='Reset code copied for '+display(p.username)+'.';}catch{$('listStatus').textContent='Select and copy the reset code shown beside the account.';}};
+  line.append(code,copy);
+ }
  function paintAccounts(){
   if(profilesCache===null)return;
   const list=$('list');
@@ -215,6 +225,7 @@ try{
    date.textContent=new Date(p.createdAt).toLocaleString();
 
    info.append(heading,date);
+   showResetCode(info,uid,p);
 
    const controls=document.createElement('div');
    controls.className='account-controls';
@@ -255,13 +266,8 @@ try{
      const {data,error}=await supabase.functions.invoke('admin-password-reset',{body:{action:'issue',targetUid:uid}});
      if(error){let payload=null;try{payload=await error.context?.clone?.().json();}catch{}throw Error(payload?.error?.message||payload?.error||error.message);}
      if(!data?.code)throw Error('The reset service returned no code.');
-     let line=info.querySelector('.account-reset-code');
-     if(!line){line=document.createElement('div');line.className='account-reset-code';info.append(line);}
-     line.replaceChildren();
-     const code=document.createElement('code');code.textContent=data.code;
-     const copy=document.createElement('button');copy.type='button';copy.className='ghost';copy.textContent='Copy';
-     copy.onclick=async()=>{try{await navigator.clipboard.writeText(data.code);$('listStatus').textContent='Reset code copied for '+display(p.username)+'.';}catch{$('listStatus').textContent='Select and copy the reset code shown beside the account.';}};
-     line.append(code,copy);
+     resetCodesCache[uid]=data.code;
+     showResetCode(info,uid,p);
      try{await navigator.clipboard.writeText(data.code);}catch{}
      $('listStatus').textContent='One-time reset code for '+display(p.username)+'. Expires in 15 minutes and can be used once. Give the code to the player.';
     }catch(e){$('listStatus').textContent=e.message||'Could not issue reset code.';}
