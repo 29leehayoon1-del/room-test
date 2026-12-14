@@ -16,7 +16,7 @@ export async function packBatch(call,data){
   return result;
  }
  // Legacy pending openings were split into 100-pack chunks. If one of those
- // requests fails, retry the SAME child ID with 20 packs. The Worker first
+ // requests fails, retry the SAME child ID with 20 packs. The Supabase wallet function first
  // checks the opening receipt: it returns the original 100 cards if already
  // committed, or safely commits the smaller 20-pack segment if not.
  async function openChunk(id,count){
@@ -28,7 +28,7 @@ export async function packBatch(call,data){
    result=await call({...data,count:SAFE_CHUNK_SIZE,id});
   }
   const cards=Array.isArray(result?.data?.cards)?result.data.cards.slice():[];
-  if(!cards.length)throw Error('The Worker returned no cards for opening '+id+'. Retry the same opening.');
+  if(!cards.length)throw Error('The Supabase wallet function returned no cards for opening '+id+'. Retry the same opening.');
   // A previous 100-pack request may have committed before its response was lost.
   // The receipt then returns all 100 cards even though the recovery asks for 20.
   while(cards.length<count){
