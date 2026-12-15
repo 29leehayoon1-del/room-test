@@ -1237,7 +1237,7 @@ class App:
                     self.log(f"Usage session saved for {tracker.username}")
                 except Exception as exc:
                     self.log(f"Could not save final usage time: {exc}")
-            threading.Thread(target=finish, daemon=True).start()
+            threading.Thread(target=finish, daemon=False).start()
 
     def stop(self):
         if self.bot:
