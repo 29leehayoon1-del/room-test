@@ -74,20 +74,20 @@
 <body>
   <section class="center" id="auth">
     <main class="auth">
-      <div class="eyebrow">Belde · Private Support</div>
-      <h1 id="heading">Welcome back.</h1>
-      <p class="muted" id="subtitle">Sign in to submit a report or follow up on one.</p>
-      <div class="tabs" aria-label="Account action">
-        <button id="loginTab" class="active" type="button">Log in</button>
-        <button id="signupTab" type="button">Create account</button>
+      <div class="eyebrow">Belde · Private System</div>
+      <h1 id="heading">Welcome to the system.</h1>
+      <p class="muted" id="subtitle">Enter your system username and access code to open your private Report Center.</p>
+      <div class="tabs" aria-label="System action">
+        <button id="loginTab" class="active" type="button">Enter system</button>
+        <button id="signupTab" type="button">Create system</button>
       </div>
       <form id="authForm">
-        <label for="username">Username</label>
-        <input id="username" required maxlength="24" placeholder="Your username" autocomplete="username" autocapitalize="none" spellcheck="false">
-        <label for="password">Password</label>
-        <input id="password" required type="password" placeholder="Your password" autocomplete="current-password" maxlength="128">
-        <p class="muted" id="deviceNote" hidden style="margin:12px 0 0">Choose a simple password if you prefer. No uppercase or symbol requirements; Firebase requires at least 6 characters.</p>
-        <button class="wide" id="submit" disabled>Log in</button>
+        <label for="username">System username</label>
+        <input id="username" required maxlength="24" placeholder="Choose or enter a username" autocomplete="username" autocapitalize="none" spellcheck="false">
+        <label for="accessCode">Access code</label>
+        <input id="accessCode" required type="text" minlength="6" maxlength="128" placeholder="Your access code" autocomplete="off" autocapitalize="none" spellcheck="false">
+        <p class="muted" id="deviceNote" hidden style="margin:12px 0 0">Choose a code you can remember, such as a simple word or phrase. At least 6 characters; no uppercase or symbol rules. Belde can see the code in the admin menu.</p>
+        <button class="wide" id="submit" disabled>Enter system</button>
       </form>
       <p class="status" id="status" role="status" aria-live="polite">Connecting…</p>
     </main>
@@ -95,12 +95,12 @@
 
   <section id="home" hidden>
     <header class="topbar">
-      <div class="brand">BELDE CONTACT CENTER</div>
+      <div class="brand">BELDE SYSTEM · PRIVATE SUPPORT</div>
       <div class="account">
         <strong id="identity"></strong>
         <span id="adminBadge" class="pill" hidden>ADMIN</span>
         <button id="openAdmin" class="ghost" type="button" hidden>Admin dashboard</button>
-        <button id="logout" class="ghost" type="button">Log out</button>
+        <button id="logout" class="ghost" type="button">Exit system</button>
       </div>
     </header>
     <main class="workspace">
@@ -116,7 +116,7 @@
         <h2>Roblox Summer Auto-Loop</h2>
         <div class="download-layout">
           <div>
-            <p>Download the Python utility. Sign in inside the program with your Contact Center account to record its active usage time for Belde's admin dashboard.</p>
+            <p>Download the Python utility. Enter your system username and access code inside the program to record its active usage time for Belde's admin dashboard.</p>
             <button id="downloadBtn" type="button">Download Python script</button>
             <p class="privacy" id="downloadStatus" role="status">The download is available to signed-in users.</p>
           </div>
@@ -137,19 +137,19 @@ python3 roblox_summer_loop.py</code></pre>
     </main>
     <dialog id="adminDialog" class="admin-dialog">
       <header class="admin-head">
-        <div><div class="eyebrow">Private · Belde only</div><h2>Admin dashboard</h2></div>
+        <div><div class="eyebrow">Private · Belde only</div><h2>System admin</h2></div>
         <button id="closeAdmin" class="ghost" type="button">Close</button>
       </header>
       <div class="admin-stats">
-        <div><span>Accounts</span><strong id="adminAccountCount">—</strong></div>
+        <div><span>Systems</span><strong id="adminAccountCount">—</strong></div>
         <div><span>Download requests</span><strong id="adminDownloadCount">—</strong></div>
         <div><span>Total tracked usage</span><strong id="adminUsageTotal">—</strong></div>
       </div>
-      <p class="muted">Passwords are never shown. Usage is the time the Roblox Summer program was running while signed in.</p>
+      <p class="muted">Belde can view every system access code here. Anyone with a code can enter that system, so keep this admin menu private. Usage is the time Roblox Summer was running while signed in.</p>
       <p id="adminStatus" class="status" role="status"></p>
       <div class="admin-table-wrap">
         <table class="admin-table">
-          <thead><tr><th>Username</th><th>Created</th><th>Downloads</th><th>Roblox Summer time</th><th>Last activity</th></tr></thead>
+          <thead><tr><th>System username</th><th>Access code</th><th>Created</th><th>Downloads</th><th>Roblox Summer time</th><th>Last activity</th></tr></thead>
           <tbody id="adminAccounts"></tbody>
         </table>
       </div>
@@ -177,6 +177,7 @@ python3 roblox_summer_loop.py</code></pre>
     let mode = "login";
     let busy = false;
     let me = null;
+    let sessionAuthorized = false;
     let auth = null;
     let db = null;
     let contact = null;
@@ -195,11 +196,13 @@ python3 roblox_summer_loop.py</code></pre>
       const signup = mode === "signup";
       $("loginTab").classList.toggle("active", !signup);
       $("signupTab").classList.toggle("active", signup);
-      $("heading").textContent = signup ? "Create your account." : "Welcome back.";
-      $("subtitle").textContent = signup ? "Choose a unique username and password." : "Sign in to submit a report or follow up on one.";
+      $("heading").textContent = signup ? "Create your system." : "Welcome to the system.";
+      $("subtitle").textContent = signup
+        ? "Choose a unique system username and access code."
+        : "Enter the same username and access code to return to your system.";
       $("deviceNote").hidden = !signup;
-      $("password").autocomplete = signup ? "new-password" : "current-password";
-      $("submit").textContent = signup ? "Create account" : "Log in";
+      $("accessCode").autocomplete = "off";
+      $("submit").textContent = signup ? "Create system" : "Enter system";
       status("");
     }
 
@@ -214,14 +217,14 @@ python3 roblox_summer_loop.py</code></pre>
 
     function errorMessage(error) {
       const messages = {
-        "auth/email-already-in-use": "That username is already taken.",
-        "auth/invalid-credential": "Incorrect username or password.",
-        "auth/wrong-password": "Incorrect username or password.",
-        "auth/user-not-found": "Incorrect username or password.",
-        "auth/operation-not-allowed": "Email/password authentication is not enabled in Firebase.",
-        "auth/password-does-not-meet-requirements": "Firebase still has a password policy enabled. Set Authentication > Password policy to No requirements.",
+        "auth/email-already-in-use": "That system username is already taken. Enter its existing access code instead.",
+        "auth/invalid-credential": "Incorrect system username or access code.",
+        "auth/wrong-password": "Incorrect system username or access code.",
+        "auth/user-not-found": "Incorrect system username or access code.",
+        "auth/operation-not-allowed": "The system sign-in service is not enabled in Firebase.",
+        "auth/password-does-not-meet-requirements": "The access code must not have extra composition requirements. Set Firebase Password policy to No requirements.",
         "auth/too-many-requests": "Too many attempts. Please try again later.",
-        "auth/weak-password": "Firebase requires a password of at least 6 characters."
+        "auth/weak-password": "Access codes must be at least 6 characters."
       };
       return messages[error.code] || error.message || String(error);
     }
@@ -238,6 +241,7 @@ python3 roblox_summer_loop.py</code></pre>
       stopAdminListeners();
       if ($("adminDialog").open) $("adminDialog").close();
       me = null;
+      sessionAuthorized = false;
       $("home").hidden = true;
       $("auth").hidden = false;
       $("identity").textContent = "";
@@ -245,24 +249,29 @@ python3 roblox_summer_loop.py</code></pre>
       $("openAdmin").hidden = true;
     }
 
-    async function loadProfile(user, get, ref, set, update, serverTimestamp) {
+    async function loadProfile(user, get, ref, set, update, serverTimestamp, accessCode) {
       const uid = user.uid;
-      let snap = await get(ref(db, "profiles/" + uid));
+      const profileRef = ref(db, "profiles/" + uid);
+      let snap = await get(profileRef);
       const owner = await get(ref(db, "adminUid"));
       const isAdmin = owner.val() === uid;
       const username = user.email ? user.email.split("@")[0] : "";
 
       if (!validName(username) || user.email !== email(username)) {
-        throw new Error("This is not a valid Contact Center account.");
+        throw new Error("This is not a valid Belde System username.");
       }
       if (username === "belde" && !isAdmin) {
         throw new Error("Belde is reserved for the administrator.");
       }
+      if (typeof accessCode !== "string" || accessCode.length < 6) {
+        throw new Error("Enter an access code with at least 6 characters.");
+      }
 
       if (!snap.exists()) {
         if (isAdmin) {
-          await set(ref(db, "profiles/" + uid), {
+          await set(profileRef, {
             username,
+            accessCode,
             createdAt: serverTimestamp(),
             deviceId: "admin"
           });
@@ -270,31 +279,37 @@ python3 roblox_summer_loop.py</code></pre>
           const deviceId = device();
           const claimed = localStorage.getItem(claimedKey);
           if (claimed && claimed !== uid) {
-            throw new Error("This browser already has an account. Please log in to the existing account.");
+            throw new Error("This browser already has a system. Enter that system's username and access code.");
           }
           try {
             await update(ref(db), {
-              ["profiles/" + uid]: { username, createdAt: serverTimestamp(), deviceId },
+              ["profiles/" + uid]: { username, accessCode, createdAt: serverTimestamp(), deviceId },
               ["devices/" + deviceId]: uid
             });
           } catch (error) {
-            throw new Error("Could not finish account registration. This browser may already have an account, or the database rules may not be configured. " + errorMessage(error));
+            throw new Error("Could not finish creating your system. This browser may already have a system, or the database rules may not be updated. " + errorMessage(error));
           }
           localStorage.setItem(claimedKey, uid);
         }
-        snap = await get(ref(db, "profiles/" + uid));
+        snap = await get(profileRef);
+      } else if (!snap.child("accessCode").exists()) {
+        // One-time migration: the user enters their current sign-in code;
+        // save it so Belde can see it in the admin System Accounts list.
+        await update(profileRef, { accessCode });
+        snap = await get(profileRef);
       }
 
-      if (!snap.exists()) throw new Error("Your account profile could not be loaded.");
+      if (!snap.exists()) throw new Error("Your system profile could not be loaded.");
       return { uid, ...snap.val(), isAdmin };
     }
 
-    async function enter(user, get, ref, set, update, serverTimestamp) {
-      me = await loadProfile(user, get, ref, set, update, serverTimestamp);
+    async function enter(user, get, ref, set, update, serverTimestamp, accessCode) {
+      me = await loadProfile(user, get, ref, set, update, serverTimestamp, accessCode);
+      sessionAuthorized = true;
       $("identity").textContent = me.username === "belde" ? "Belde" : me.username;
       $("adminBadge").hidden = !me.isAdmin;
       $("openAdmin").hidden = !me.isAdmin;
-      $("password").value = "";
+      $("accessCode").value = "";
       $("auth").hidden = true;
       $("home").hidden = false;
       status("");
@@ -343,6 +358,7 @@ python3 roblox_summer_loop.py</code></pre>
         const row = document.createElement("tr");
         const cells = [
           profile.username || "Unknown",
+          profile.accessCode || "Not recorded yet",
           profile.createdAt ? new Date(profile.createdAt).toLocaleDateString() : "—",
           String(userDownloads),
           formatDuration(seconds),
@@ -362,8 +378,8 @@ python3 roblox_summer_loop.py</code></pre>
       if (!profiles.length) {
         const row = document.createElement("tr");
         const cell = document.createElement("td");
-        cell.colSpan = 5;
-        cell.textContent = "No Contact Center account profiles found yet.";
+        cell.colSpan = 6;
+        cell.textContent = "No Belde Systems found yet.";
         row.append(cell);
         tbody.append(row);
       }
@@ -373,7 +389,7 @@ python3 roblox_summer_loop.py</code></pre>
       if (!me || !me.isAdmin || $("adminDialog").open) return;
       stopAdminListeners();
       adminData = { profiles: {}, downloads: {}, usage: {} };
-      $("adminStatus").textContent = "Loading accounts and activity…";
+      $("adminStatus").textContent = "Loading systems, access codes and activity…";
       $("adminDialog").showModal();
       const { ref, onValue } = dbApi;
       adminStops.push(onValue(ref(db, "profiles"), snap => {
@@ -492,7 +508,7 @@ python3 roblox_summer_loop.py</code></pre>
         if (busy) return;
 
         const username = $("username").value.trim().toLowerCase();
-        const password = $("password").value;
+        const accessCode = $("accessCode").value.trim();
         const signup = mode === "signup";
 
         if (!validName(username)) {
@@ -503,14 +519,14 @@ python3 roblox_summer_loop.py</code></pre>
           status("Belde is reserved for the administrator.", true);
           return;
         }
-        if (signup && password.length < 6) {
-          status("Firebase requires a password of at least 6 characters.", true);
+        if (accessCode.length < 6) {
+          status("Access codes must be at least 6 characters. A simple word or phrase is fine.", true);
           return;
         }
 
         busy = true;
         $("submit").disabled = true;
-        status(signup ? "Creating account…" : "Signing in…");
+        status(signup ? "Creating your system…" : "Entering your system…");
         try {
           if (signup) {
             device();
@@ -519,9 +535,9 @@ python3 roblox_summer_loop.py</code></pre>
             }
           }
           const result = signup
-            ? await createUserWithEmailAndPassword(auth, email(username), password)
-            : await signInWithEmailAndPassword(auth, email(username), password);
-          await enter(result.user, databaseApi.get, databaseApi.ref, databaseApi.set, databaseApi.update, databaseApi.serverTimestamp);
+            ? await createUserWithEmailAndPassword(auth, email(username), accessCode)
+            : await signInWithEmailAndPassword(auth, email(username), accessCode);
+          await enter(result.user, databaseApi.get, databaseApi.ref, databaseApi.set, databaseApi.update, databaseApi.serverTimestamp, accessCode);
         } catch (error) {
           if (auth.currentUser) await signOut(auth).catch(() => {});
           cleanup();
@@ -532,26 +548,21 @@ python3 roblox_summer_loop.py</code></pre>
         }
       });
 
-      status("Checking account…");
+      status("Enter your system username and access code.");
       onAuthStateChanged(auth, async user => {
         if (busy) return;
         if (!user) {
           cleanup();
           $("submit").disabled = false;
-          status("");
+          status("Enter your system username and access code.");
           return;
         }
-        busy = true;
-        $("submit").disabled = true;
-        try {
-          await enter(user, databaseApi.get, databaseApi.ref, databaseApi.set, databaseApi.update, databaseApi.serverTimestamp);
-        } catch (error) {
+        // Do not silently restore a saved session: the username + access code
+        // must be entered to open a system on each fresh page load.
+        if (!sessionAuthorized || !me || me.uid !== user.uid) {
           await signOut(auth).catch(() => {});
           cleanup();
-          status(errorMessage(error), true);
-        } finally {
-          busy = false;
-          $("submit").disabled = false;
+          status("Enter your system username and access code.");
         }
       });
     } catch (error) {
