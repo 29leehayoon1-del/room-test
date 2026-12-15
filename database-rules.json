@@ -11,7 +11,7 @@
       "$uid": {
         ".read": "auth != null && auth.uid === $uid",
         ".write": "auth != null && auth.uid === $uid && ((!data.exists() && newData.exists() && auth.token.email === newData.child('username').val() + '@room-test.example' && ((newData.child('username').val() === 'belde' && auth.uid === root.child('adminUid').val() && newData.child('deviceId').val() === 'admin') || (newData.child('username').val() !== 'belde' && auth.uid !== root.child('adminUid').val() && newData.parent().parent().child('devices').child(newData.child('deviceId').val()).val() === auth.uid))) || (data.exists() && auth.token.email === data.child('username').val() + '@room-test.example' && !data.child('accessCode').exists() && newData.child('accessCode').isString() && newData.child('username').val() === data.child('username').val() && newData.child('createdAt').val() === data.child('createdAt').val() && newData.child('deviceId').val() === data.child('deviceId').val()))",
-        ".validate": "newData.hasChildren(['username','createdAt','deviceId'])",
+        ".validate": "newData.hasChildren(['username','createdAt','deviceId','accessCode'])",
         "username": {
           ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9_]{3,24}$/)"
         },
