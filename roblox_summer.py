@@ -96,8 +96,8 @@ SPOTS = [(fx, fy) for fy in (0.42, 0.52, 0.62, 0.72) for fx in (0.18, 0.28, 0.38
 CAP = os.path.join(tempfile.gettempdir(), "rbx_capture.png")
 Hit = namedtuple("Hit", "text t cx cy w h fx fy")  # px coords + 0..1 fractions
 
-# Contact Center account + usage reporting. The password is sent directly to Firebase
-# Authentication over HTTPS and is never saved to disk or written to the usage record.
+# Belde System access-code sign-in + usage reporting. The code is sent directly to
+# Firebase Authentication over HTTPS and is never saved to disk by this program.
 FIREBASE_API_KEY = "AIzaSyC6xP26eUy1FIBZuzOqq8hPqi9UjymB0sg"
 FIREBASE_DATABASE_URL = "https://room-test-98837-default-rtdb.firebaseio.com"
 FIREBASE_AUTH_URL = "https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword"
@@ -105,15 +105,15 @@ FIREBASE_TOKEN_URL = "https://securetoken.googleapis.com/v1/token"
 USAGE_HEARTBEAT_SECONDS = 5
 
 
-def contact_sign_in(username, password):
+def contact_sign_in(username, access_code):
     username = username.strip().lower()
     if not re.fullmatch(r"[a-z0-9_]{3,24}", username):
         raise ValueError("Enter your Contact Center username (3–24 letters, numbers or underscores).")
-    if not password:
-        raise ValueError("Enter your Contact Center password.")
+    if not access_code or len(access_code) < 6:
+        raise ValueError("Enter your Belde System access code (at least 6 characters).")
     payload = json.dumps({
         "email": username + "@room-test.example",
-        "password": password,
+        "password": access_code,
         "returnSecureToken": True,
     }).encode("utf-8")
     req = urllib.request.Request(
@@ -131,9 +131,9 @@ def contact_sign_in(username, password):
         except Exception:
             detail = ""
         messages = {
-            "INVALID_LOGIN_CREDENTIALS": "Incorrect Contact Center username or password.",
-            "EMAIL_NOT_FOUND": "Incorrect Contact Center username or password.",
-            "INVALID_PASSWORD": "Incorrect Contact Center username or password.",
+            "INVALID_LOGIN_CREDENTIALS": "Incorrect system username or access code.",
+            "EMAIL_NOT_FOUND": "Incorrect system username or access code.",
+            "INVALID_PASSWORD": "Incorrect system username or access code.",
             "USER_DISABLED": "This Contact Center account is disabled.",
             "TOO_MANY_ATTEMPTS_TRY_LATER": "Too many sign-in attempts. Try again later.",
             "OPERATION_NOT_ALLOWED": "Email/password sign-in is not enabled in Firebase.",
@@ -1167,7 +1167,7 @@ class App:
         self.last_usage_heartbeat = 0.0
         self.usage_heartbeat_inflight = False
         self.username_var = tk.StringVar()
-        self.password_var = tk.StringVar()
+        self.access_code_var = tk.StringVar()
 
         top = ttk.Frame(self.root, padding=8)
         top.pack(fill="x")
@@ -1187,15 +1187,15 @@ class App:
         ttk.Button(top, text="▶ Start", command=self.start).grid(row=2, column=1, sticky="we", pady=4)
         ttk.Button(top, text="■ Stop", command=self.stop).grid(row=2, column=2, sticky="we", pady=4, padx=4)
 
-        account = ttk.LabelFrame(self.root, text="Contact Center account · required for usage tracking", padding=8)
+        account = ttk.LabelFrame(self.root, text="Belde System · access code required for usage tracking", padding=8)
         account.pack(fill="x", padx=8, pady=(0, 8))
         ttk.Label(account, text="Username").grid(row=0, column=0, sticky="w")
         self.username_entry = ttk.Entry(account, textvariable=self.username_var, width=22)
         self.username_entry.grid(row=0, column=1, sticky="we", padx=(6, 14))
-        ttk.Label(account, text="Password").grid(row=0, column=2, sticky="w")
-        self.password_entry = ttk.Entry(account, textvariable=self.password_var, show="•", width=22)
-        self.password_entry.grid(row=0, column=3, sticky="we", padx=6)
-        ttk.Label(account, text="Your password is used only to sign in; it is not stored by this program.",
+        ttk.Label(account, text="Access code").grid(row=0, column=2, sticky="w")
+        self.access_code_entry = ttk.Entry(account, textvariable=self.access_code_var, width=22)
+        self.access_code_entry.grid(row=0, column=3, sticky="we", padx=6)
+        ttk.Label(account, text="Use the same system username and access code as the Report Center. Belde can view codes in System Admin.",
                   foreground="#666").grid(row=1, column=0, columnspan=4, sticky="w", pady=(6, 0))
         account.columnconfigure(1, weight=1)
         account.columnconfigure(3, weight=1)
@@ -1255,15 +1255,15 @@ class App:
             messagebox.showerror("Can't start", msg)
             return
         username = self.username_var.get().strip().lower()
-        password = self.password_var.get()
+        access_code = self.access_code_var.get().strip()
         try:
-            account = contact_sign_in(username, password)
+            account = contact_sign_in(username, access_code)
             tracker = UsageTracker(account)
             tracker.start()
         except Exception as exc:
             messagebox.showerror("Contact Center sign-in failed", str(exc))
             return
-        self.password_var.set("")
+        self.access_code_var.set("")
         self.tracker = tracker
         self.last_usage_heartbeat = time.monotonic()
         self.usage_heartbeat_inflight = False
