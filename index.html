@@ -44,6 +44,22 @@
     .report-card p{max-width:590px;color:var(--muted)}
     .report-card button{margin-top:10px;min-width:190px}
     .privacy{margin-top:18px!important;font-size:12px!important}
+    .download-card{margin-top:18px}
+    .download-card h2{font-size:25px;letter-spacing:-.7px}
+    .admin-dialog{width:min(1100px,calc(100vw - 28px));max-height:88dvh;overflow:auto;margin:auto;padding:24px;background:#17232d;color:var(--fg);border:1px solid var(--line);border-radius:16px;box-shadow:0 24px 80px #0009}
+    .admin-dialog::backdrop{background:#000a}
+    .admin-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .admin-head h2{margin:0 0 14px;font-size:27px}
+    .admin-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0}
+    .admin-stats>div{padding:14px;background:#101a22;border:1px solid var(--line);border-radius:10px;display:grid;gap:4px}
+    .admin-stats span{color:var(--muted);font-size:12px}
+    .admin-stats strong{font-size:22px}
+    .admin-table-wrap{overflow:auto}
+    .admin-table{width:100%;border-collapse:collapse;font-size:13px}
+    .admin-table th,.admin-table td{padding:11px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+    .admin-table th{color:#c7dda2;font-size:11px;text-transform:uppercase;letter-spacing:.6px}
+    .admin-table td:first-child{font-weight:700}
+    @media(max-width:640px){.admin-dialog{padding:15px}.admin-stats{grid-template-columns:1fr}.admin-table{font-size:12px}}
     @media(max-width:520px){.auth{padding:22px}.workspace{margin:24px auto}.report-card{padding:22px}.topbar{padding:13px 16px}}
   </style>
 </head>
@@ -62,13 +78,7 @@
         <input id="username" required maxlength="24" placeholder="Your username" autocomplete="username" autocapitalize="none" spellcheck="false">
         <label for="password">Password</label>
         <input id="password" required type="password" placeholder="Your password" autocomplete="current-password" maxlength="128">
-        <ul class="checks" id="checks" hidden>
-          <li id="len">At least 8 characters</li>
-          <li id="upper">One uppercase letter</li>
-          <li id="lower">One lowercase letter</li>
-          <li id="special">One special character</li>
-        </ul>
-        <p class="muted" id="deviceNote" hidden style="margin:12px 0 0">One new account per browser profile. Existing accounts can sign in on any device.</p>
+        <p class="muted" id="deviceNote" hidden style="margin:12px 0 0">Choose a simple password if you prefer. No uppercase or symbol requirements; Firebase requires at least 6 characters.</p>
         <button class="wide" id="submit" disabled>Log in</button>
       </form>
       <p class="status" id="status" role="status" aria-live="polite">Connecting…</p>
@@ -81,6 +91,7 @@
       <div class="account">
         <strong id="identity"></strong>
         <span id="adminBadge" class="pill" hidden>ADMIN</span>
+        <button id="openAdmin" class="ghost" type="button" hidden>Admin dashboard</button>
         <button id="logout" class="ghost" type="button">Log out</button>
       </div>
     </header>
@@ -92,7 +103,33 @@
         <button id="openContact" type="button">Open Report Center</button>
         <p class="privacy">Your reports are private and visible only to you and the administrator.</p>
       </article>
+      <article class="report-card download-card">
+        <div class="eyebrow">Belde Tools</div>
+        <h2>Roblox Summer Auto-Loop</h2>
+        <p>Download the Python utility. Sign in inside the program with your Contact Center account to record its active usage time for Belde's admin dashboard.</p>
+        <button id="downloadBtn" type="button">Download Python script</button>
+        <p class="privacy" id="downloadStatus" role="status">The download is available to signed-in users.</p>
+      </article>
     </main>
+    <dialog id="adminDialog" class="admin-dialog">
+      <header class="admin-head">
+        <div><div class="eyebrow">Private · Belde only</div><h2>Admin dashboard</h2></div>
+        <button id="closeAdmin" class="ghost" type="button">Close</button>
+      </header>
+      <div class="admin-stats">
+        <div><span>Accounts</span><strong id="adminAccountCount">—</strong></div>
+        <div><span>Download requests</span><strong id="adminDownloadCount">—</strong></div>
+        <div><span>Total tracked usage</span><strong id="adminUsageTotal">—</strong></div>
+      </div>
+      <p class="muted">Passwords are never shown. Usage is the time the Roblox Summer program was running while signed in.</p>
+      <p id="adminStatus" class="status" role="status"></p>
+      <div class="admin-table-wrap">
+        <table class="admin-table">
+          <thead><tr><th>Username</th><th>Created</th><th>Downloads</th><th>Roblox Summer time</th><th>Last activity</th></tr></thead>
+          <tbody id="adminAccounts"></tbody>
+        </table>
+      </div>
+    </dialog>
   </section>
 
   <script type="module">
@@ -112,13 +149,6 @@
     const claimedKey = "room-test-claimed-v1";
     const validName = n => /^[a-z0-9_]{3,24}$/.test(n);
     const email = n => n + "@" + domain;
-    const specialChars = "^$*.[]{}()?\"!@#%&/\\,><':;|_~";
-    const checks = p => [
-      p.length >= 8,
-      /[A-Z]/.test(p),
-      /[a-z]/.test(p),
-      [...p].some(c => specialChars.includes(c))
-    ];
 
     let mode = "login";
     let busy = false;
@@ -126,6 +156,10 @@
     let auth = null;
     let db = null;
     let contact = null;
+    let storage = null;
+    let dbApi = null;
+    let adminStops = [];
+    let adminData = { profiles: {}, downloads: {}, usage: {} };
 
     function status(message, isError = false) {
       $("status").textContent = message;
@@ -138,8 +172,7 @@
       $("loginTab").classList.toggle("active", !signup);
       $("signupTab").classList.toggle("active", signup);
       $("heading").textContent = signup ? "Create your account." : "Welcome back.";
-      $("subtitle").textContent = signup ? "Choose a unique username." : "Sign in to submit a report or follow up on one.";
-      $("checks").hidden = !signup;
+      $("subtitle").textContent = signup ? "Choose a unique username and password." : "Sign in to submit a report or follow up on one.";
       $("deviceNote").hidden = !signup;
       $("password").autocomplete = signup ? "new-password" : "current-password";
       $("submit").textContent = signup ? "Create account" : "Log in";
@@ -162,21 +195,30 @@
         "auth/wrong-password": "Incorrect username or password.",
         "auth/user-not-found": "Incorrect username or password.",
         "auth/operation-not-allowed": "Email/password authentication is not enabled in Firebase.",
-        "auth/password-does-not-meet-requirements": "Password does not meet the required policy.",
+        "auth/password-does-not-meet-requirements": "Firebase still has a password policy enabled. Set Authentication > Password policy to No requirements.",
         "auth/too-many-requests": "Too many attempts. Please try again later.",
-        "auth/weak-password": "Choose a stronger password.",
-        "PERMISSION_DENIED": "Database access denied. Check the published Contact Center rules."
+        "auth/weak-password": "Firebase requires a password of at least 6 characters."
       };
       return messages[error.code] || error.message || String(error);
     }
 
+    function stopAdminListeners() {
+      for (const stop of adminStops) {
+        try { stop(); } catch (_) {}
+      }
+      adminStops = [];
+    }
+
     function cleanup() {
       if (contact) contact.close();
+      stopAdminListeners();
+      if ($("adminDialog").open) $("adminDialog").close();
       me = null;
       $("home").hidden = true;
       $("auth").hidden = false;
       $("identity").textContent = "";
       $("adminBadge").hidden = true;
+      $("openAdmin").hidden = true;
     }
 
     async function loadProfile(user, get, ref, set, update, serverTimestamp) {
@@ -208,11 +250,7 @@
           }
           try {
             await update(ref(db), {
-              ["profiles/" + uid]: {
-                username,
-                createdAt: serverTimestamp(),
-                deviceId
-              },
+              ["profiles/" + uid]: { username, createdAt: serverTimestamp(), deviceId },
               ["devices/" + deviceId]: uid
             });
           } catch (error) {
@@ -231,19 +269,108 @@
       me = await loadProfile(user, get, ref, set, update, serverTimestamp);
       $("identity").textContent = me.username === "belde" ? "Belde" : me.username;
       $("adminBadge").hidden = !me.isAdmin;
+      $("openAdmin").hidden = !me.isAdmin;
       $("password").value = "";
       $("auth").hidden = true;
       $("home").hidden = false;
       status("");
     }
 
+    function formatDuration(value) {
+      const seconds = Math.max(0, Math.floor(value || 0));
+      const days = Math.floor(seconds / 86400);
+      const hours = Math.floor((seconds % 86400) / 3600);
+      const minutes = Math.floor((seconds % 3600) / 60);
+      if (days) return days + "d " + hours + "h " + minutes + "m";
+      if (hours) return hours + "h " + minutes + "m";
+      return minutes + "m";
+    }
+
+    function renderAdmin() {
+      const profiles = Object.entries(adminData.profiles || {}).sort((a, b) =>
+        String(a[1].username || "").localeCompare(String(b[1].username || ""))
+      );
+      const downloads = adminData.downloads || {};
+      const usage = adminData.usage || {};
+      let totalDownloads = 0;
+      let totalUsage = 0;
+      for (const events of Object.values(downloads)) {
+        totalDownloads += Object.values(events || {}).filter(event => event.file === "roblox_summer.py").length;
+      }
+
+      const tbody = $("adminAccounts");
+      tbody.replaceChildren();
+      for (const [uid, profile] of profiles) {
+        const userDownloads = Object.values(downloads[uid] || {}).filter(event => event.file === "roblox_summer.py").length;
+        const sessions = Object.values((usage[uid] || {}).sessions || {});
+        let seconds = sessions.reduce((sum, item) => sum + Number(item.seconds || 0), 0);
+        const active = sessions.some(item =>
+          item.active && item.lastSeenAt && Date.now() - Number(item.lastSeenAt) < 45000
+        );
+        for (const item of sessions) {
+          if (item.active && item.lastSeenAt && Date.now() - Number(item.lastSeenAt) < 45000) {
+            seconds += Math.max(0, Math.floor((Date.now() - Number(item.lastSeenAt)) / 1000));
+          }
+        }
+        totalUsage += seconds;
+
+        const lastSeen = sessions.reduce((latest, item) => Math.max(latest, Number(item.lastSeenAt || 0)), 0);
+        const row = document.createElement("tr");
+        const cells = [
+          profile.username || "Unknown",
+          profile.createdAt ? new Date(profile.createdAt).toLocaleDateString() : "—",
+          String(userDownloads),
+          formatDuration(seconds),
+          active ? "Running now" : (lastSeen ? new Date(lastSeen).toLocaleString() : "Not used")
+        ];
+        for (const value of cells) {
+          const cell = document.createElement("td");
+          cell.textContent = value;
+          row.append(cell);
+        }
+        tbody.append(row);
+      }
+
+      $("adminAccountCount").textContent = String(profiles.length);
+      $("adminDownloadCount").textContent = String(totalDownloads);
+      $("adminUsageTotal").textContent = formatDuration(totalUsage);
+      if (!profiles.length) {
+        const row = document.createElement("tr");
+        const cell = document.createElement("td");
+        cell.colSpan = 5;
+        cell.textContent = "No Contact Center account profiles found yet.";
+        row.append(cell);
+        tbody.append(row);
+      }
+    }
+
+    function openAdmin() {
+      if (!me || !me.isAdmin || $("adminDialog").open) return;
+      stopAdminListeners();
+      adminData = { profiles: {}, downloads: {}, usage: {} };
+      $("adminStatus").textContent = "Loading accounts and activity…";
+      $("adminDialog").showModal();
+      const { ref, onValue } = dbApi;
+      adminStops.push(onValue(ref(db, "profiles"), snap => {
+        adminData.profiles = snap.val() || {};
+        renderAdmin();
+        $("adminStatus").textContent = "";
+      }, error => { $("adminStatus").textContent = "Could not load accounts: " + (error.message || error); }));
+      adminStops.push(onValue(ref(db, "downloadEvents"), snap => {
+        adminData.downloads = snap.val() || {};
+        renderAdmin();
+      }, error => { $("adminStatus").textContent = "Could not load download statistics: " + (error.message || error); }));
+      adminStops.push(onValue(ref(db, "botUsage"), snap => {
+        adminData.usage = snap.val() || {};
+        renderAdmin();
+      }, error => { $("adminStatus").textContent = "Could not load usage data: " + (error.message || error); }));
+    }
+
     $("loginTab").addEventListener("click", () => setMode("login"));
     $("signupTab").addEventListener("click", () => setMode("signup"));
-    $("password").addEventListener("input", () => {
-      checks($("password").value).forEach((ok, index) => {
-        $(["len", "upper", "lower", "special"][index]).classList.toggle("ok", ok);
-      });
-    });
+    $("openAdmin").addEventListener("click", openAdmin);
+    $("closeAdmin").addEventListener("click", () => $("adminDialog").close());
+    $("adminDialog").addEventListener("close", stopAdminListeners);
 
     try {
       status("Loading Contact Center…");
@@ -251,26 +378,68 @@
       const [
         { initializeApp },
         { getAuth, setPersistence, browserLocalPersistence, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut },
-        { getDatabase, ref, get, set, update, push, onValue, serverTimestamp }
+        databaseApi,
+        storageApi
       ] = await Promise.all([
         import(base + "firebase-app.js"),
         import(base + "firebase-auth.js"),
-        import(base + "firebase-database.js")
+        import(base + "firebase-database.js"),
+        import(base + "firebase-storage.js")
       ]);
 
       const app = initializeApp(firebaseConfig);
       auth = getAuth(app);
-      db = getDatabase(app);
+      db = databaseApi.getDatabase(app);
+      storage = storageApi.getStorage(app);
+      dbApi = databaseApi;
       await setPersistence(auth, browserLocalPersistence);
 
-      const { createContact } = await import("./contact.js?v=1");
+      const { createContact } = await import("./contact.js?v=2");
       contact = createContact({
-        db, ref, get, update, push, onValue, serverTimestamp,
+        db,
+        ref: databaseApi.ref,
+        get: databaseApi.get,
+        set: databaseApi.set,
+        update: databaseApi.update,
+        push: databaseApi.push,
+        onValue: databaseApi.onValue,
+        serverTimestamp: databaseApi.serverTimestamp,
+        storage,
+        storageRef: storageApi.ref,
+        uploadBytesResumable: storageApi.uploadBytesResumable,
+        getDownloadURL: storageApi.getDownloadURL,
+        deleteObject: storageApi.deleteObject,
         identity: () => me ? { uid: me.uid, username: me.username, admin: me.isAdmin } : null
       });
 
       $("openContact").addEventListener("click", () => {
         if (me) contact.open();
+      });
+
+      $("downloadBtn").addEventListener("click", async () => {
+        if (!me) return;
+        const button = $("downloadBtn");
+        button.disabled = true;
+        $("downloadStatus").textContent = "Recording download…";
+        try {
+          const eventRef = databaseApi.push(databaseApi.ref(db, "downloadEvents/" + me.uid));
+          await databaseApi.set(eventRef, {
+            username: me.username,
+            file: "roblox_summer.py",
+            createdAt: databaseApi.serverTimestamp()
+          });
+          const anchor = document.createElement("a");
+          anchor.href = "./roblox_summer.py";
+          anchor.download = "roblox_summer.py";
+          document.body.append(anchor);
+          anchor.click();
+          anchor.remove();
+          $("downloadStatus").textContent = "Download started.";
+        } catch (error) {
+          $("downloadStatus").textContent = "Could not record or start the download: " + errorMessage(error);
+        } finally {
+          button.disabled = false;
+        }
       });
 
       $("logout").addEventListener("click", async () => {
@@ -303,8 +472,8 @@
           status("Belde is reserved for the administrator.", true);
           return;
         }
-        if (signup && !checks(password).every(Boolean)) {
-          status("Your password must meet all four requirements.", true);
+        if (signup && password.length < 6) {
+          status("Firebase requires a password of at least 6 characters.", true);
           return;
         }
 
@@ -321,7 +490,7 @@
           const result = signup
             ? await createUserWithEmailAndPassword(auth, email(username), password)
             : await signInWithEmailAndPassword(auth, email(username), password);
-          await enter(result.user, get, ref, set, update, serverTimestamp);
+          await enter(result.user, databaseApi.get, databaseApi.ref, databaseApi.set, databaseApi.update, databaseApi.serverTimestamp);
         } catch (error) {
           if (auth.currentUser) await signOut(auth).catch(() => {});
           cleanup();
@@ -344,7 +513,7 @@
         busy = true;
         $("submit").disabled = true;
         try {
-          await enter(user, get, ref, set, update, serverTimestamp);
+          await enter(user, databaseApi.get, databaseApi.ref, databaseApi.set, databaseApi.update, databaseApi.serverTimestamp);
         } catch (error) {
           await signOut(auth).catch(() => {});
           cleanup();

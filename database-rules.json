@@ -35,11 +35,11 @@
     "arenaReports": {
       ".read": "auth != null && auth.uid === root.child('adminUid').val()",
       "$uid": {
-        ".read": "((auth != null && auth.uid === $uid && root.child('profiles').child($uid).exists()) || (auth != null && auth.uid === root.child('adminUid').val()))",
+        ".read": "auth != null && (auth.uid === $uid || auth.uid === root.child('adminUid').val())",
         "$report": {
           ".validate": "newData.hasChildren(['details','status'])",
           "details": {
-            ".write": "(auth != null && auth.uid === $uid && root.child('profiles').child($uid).exists()) && !data.exists() && newData.exists()",
+            ".write": "auth != null && auth.uid === $uid && root.child('profiles').child($uid).exists() && !data.exists() && newData.exists()",
             ".validate": "newData.hasChildren(['title','body','device','username','createdAt'])",
             "title": {
               ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 120"
@@ -59,6 +59,35 @@
             "category": {
               ".validate": "newData.val() === 'Bug report' || newData.val() === 'General feedback'"
             },
+            "attachments": {
+              "$file": {
+                ".validate": "newData.hasChildren(['name','path','url','contentType','size','uploadedBy','uploadedAt'])",
+                "name": {
+                  ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 200"
+                },
+                "path": {
+                  ".validate": "newData.isString() && newData.val().matches(/^reports\\/.*$/)"
+                },
+                "url": {
+                  ".validate": "newData.isString() && newData.val().matches(/^https:\\/\\/firebasestorage\\.googleapis\\.com\\/.*$/)"
+                },
+                "contentType": {
+                  ".validate": "newData.isString() && (newData.val().matches(/^image\\/.*$/) || newData.val().matches(/^video\\/.*$/))"
+                },
+                "size": {
+                  ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() <= 1073741824"
+                },
+                "uploadedBy": {
+                  ".validate": "newData.val() === auth.uid"
+                },
+                "uploadedAt": {
+                  ".validate": "newData.isNumber() && newData.val() <= now && newData.val() >= now - 60000"
+                },
+                "$other": {
+                  ".validate": false
+                }
+              }
+            },
             "$other": {
               ".validate": false
             }
@@ -70,15 +99,44 @@
           "messages": {
             "$message": {
               ".write": "((auth != null && auth.uid === $uid && root.child('profiles').child($uid).exists()) || (auth != null && auth.uid === root.child('adminUid').val())) && !data.exists() && newData.exists() && root.child('arenaReports').child($uid).child($report).child('details').exists()",
-              ".validate": "newData.hasChildren(['author','text','createdAt'])",
+              ".validate": "newData.hasChildren(['author','text','createdAt']) && (newData.child('text').val().length > 0 || newData.child('attachments').hasChildren())",
               "author": {
                 ".validate": "newData.val() === auth.uid"
               },
               "text": {
-                ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 2000"
+                ".validate": "newData.isString() && newData.val().length <= 2000"
               },
               "createdAt": {
                 ".validate": "newData.isNumber() && newData.val() <= now && newData.val() >= now - 60000"
+              },
+              "attachments": {
+                "$file": {
+                  ".validate": "newData.hasChildren(['name','path','url','contentType','size','uploadedBy','uploadedAt'])",
+                  "name": {
+                    ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 200"
+                  },
+                  "path": {
+                    ".validate": "newData.isString() && newData.val().matches(/^reports\\/.*$/)"
+                  },
+                  "url": {
+                    ".validate": "newData.isString() && newData.val().matches(/^https:\\/\\/firebasestorage\\.googleapis\\.com\\/.*$/)"
+                  },
+                  "contentType": {
+                    ".validate": "newData.isString() && (newData.val().matches(/^image\\/.*$/) || newData.val().matches(/^video\\/.*$/))"
+                  },
+                  "size": {
+                    ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() <= 1073741824"
+                  },
+                  "uploadedBy": {
+                    ".validate": "newData.val() === auth.uid"
+                  },
+                  "uploadedAt": {
+                    ".validate": "newData.isNumber() && newData.val() <= now && newData.val() >= now - 60000"
+                  },
+                  "$other": {
+                    ".validate": false
+                  }
+                }
               },
               "$other": {
                 ".validate": false
@@ -87,6 +145,61 @@
           },
           "$other": {
             ".validate": false
+          }
+        }
+      }
+    },
+    "downloadEvents": {
+      ".read": "auth != null && auth.uid === root.child('adminUid').val()",
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || auth.uid === root.child('adminUid').val())",
+        "$event": {
+          ".write": "auth != null && auth.uid === $uid && root.child('profiles').child($uid).exists() && !data.exists() && newData.exists()",
+          ".validate": "newData.hasChildren(['username','file','createdAt'])",
+          "username": {
+            ".validate": "newData.val() === root.child('profiles').child($uid).child('username').val()"
+          },
+          "file": {
+            ".validate": "newData.val() === 'roblox_summer.py'"
+          },
+          "createdAt": {
+            ".validate": "newData.isNumber() && newData.val() <= now && newData.val() >= now - 60000"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
+    },
+    "botUsage": {
+      ".read": "auth != null && auth.uid === root.child('adminUid').val()",
+      "$uid": {
+        ".read": "auth != null && auth.uid === root.child('adminUid').val()",
+        "sessions": {
+          "$session": {
+            ".write": "auth != null && auth.uid === $uid && root.child('profiles').child($uid).exists() && (!data.exists() || (newData.child('username').val() === data.child('username').val() && newData.child('startedAt').val() === data.child('startedAt').val()))",
+            ".validate": "newData.hasChildren(['username','startedAt','lastSeenAt','seconds','active'])",
+            "username": {
+              ".validate": "newData.val() === root.child('profiles').child($uid).child('username').val()"
+            },
+            "startedAt": {
+              ".validate": "newData.isNumber() && (!data.exists() || newData.val() === data.val()) && newData.val() <= now && newData.val() >= now - 60000"
+            },
+            "lastSeenAt": {
+              ".validate": "newData.isNumber() && newData.val() <= now + 60000 && newData.val() >= now - 60000"
+            },
+            "seconds": {
+              ".validate": "newData.isNumber() && newData.val() >= (data.exists() ? data.val() : 0) && newData.val() <= ((now - newData.parent().child('startedAt').val()) / 1000) + 120"
+            },
+            "active": {
+              ".validate": "newData.isBoolean() && (newData.val() || newData.parent().child('endedAt').exists())"
+            },
+            "endedAt": {
+              ".validate": "newData.isNumber() && newData.val() >= newData.parent().child('startedAt').val() && newData.val() <= now + 60000"
+            },
+            "$other": {
+              ".validate": false
+            }
           }
         }
       }

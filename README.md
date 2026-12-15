@@ -1,27 +1,37 @@
 # Belde Contact Center
 
-This repository now serves only the private Contact / Report Center.
+This repository serves the private Contact / Report Center and the Roblox Summer utility download.
 
-## Kept
-- Existing username/password sign-in and account creation.
+## Contact Center
+- Username/password sign-in and account creation.
 - Bug reports and general feedback.
-- Device selection and report descriptions.
+- Image and video attachments on reports and private replies.
+- Resumable Firebase Storage uploads; up to 8 attachments per message, 1 GB per file.
 - Private report conversations between each user and Belde.
 - Admin report search, Open/Resolved filters, replies, resolve, and reopen.
 
-## Removed from the active branch
-All game pages, gameplay modules, game assets, game APIs, matchmaking, shops, wallets, and game-record features have been removed from the current `main` tree. Earlier source remains in Git history.
+## Roblox Summer utility
+- `roblox_summer.py` is downloadable beneath the Report Center.
+- Each download click is recorded as a download request and shown to Belde.
+- The desktop program signs in with the user's Contact Center account before it starts.
+- While the program is running, it writes a heartbeat every 15 seconds and records the elapsed active session time.
+- Belde's admin dashboard shows account profiles, per-user download requests, total download requests, and per-user Roblox Summer runtime.
+- Passwords are sent directly to Firebase Authentication over HTTPS. The desktop program does not save them or write them to the database.
 
-## Firebase
-The existing Firebase Authentication users, profile records, device registrations, and `arenaReports` data are not deleted. The included `database-rules.json` retains only the Contact Center permissions and denies access to game-specific database paths.
+## Admin dashboard
+The Admin dashboard is visible only to the account whose UID is stored at `adminUid` in Realtime Database. It displays Contact Center profile records, not passwords. Accounts that have never completed their first Contact Center sign-in may not yet have a profile record.
 
-To publish the Contact-only database rules from a local clone:
+## Firebase setup and deployment
+1. Enable Email/Password under Firebase Authentication.
+2. In Authentication > Settings > Password policy, choose no additional composition requirements. Firebase email/password accounts still require at least 6 characters.
+3. Enable Firebase Storage and make sure the configured default bucket exists. Storage/bandwidth billing requirements depend on the Firebase project and plan.
+4. Publish the database and Storage rules from this repository:
 
 ```bash
-firebase deploy --only database --project room-test-98837
+firebase deploy --only database,storage --project room-test-98837
 ```
 
-Publishing these rules disables access to game database features but does not erase their stored data.
+The Storage rules allow only the report owner and the Belde administrator to read report media. Each uploaded object is limited to 1 GB and image/video MIME types.
 
 ## Website
-The site is a static page. Deploy the repository root to Vercel or GitHub Pages. The entry point is `index.html`.
+Deploy the repository root to Vercel. The entry point is `index.html`. If Vercel is connected to the `main` branch, the GitHub commit triggers a deployment.

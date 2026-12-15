@@ -1,0 +1,18 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /reports/{uid}/{reportId}/{filePath=**} {
+      function ownerOrAdmin() {
+        return request.auth != null &&
+          (request.auth.uid == uid || request.auth.token.email == 'belde@room-test.example');
+      }
+      allow read: if ownerOrAdmin();
+      allow create: if ownerOrAdmin()
+        && request.resource.size <= 1073741824
+        && request.resource.contentType != null
+        && (request.resource.contentType.matches('image/.*') ||
+            request.resource.contentType.matches('video/.*'));
+      allow update, delete: if false;
+    }
+  }
+}
