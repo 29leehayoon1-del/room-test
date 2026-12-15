@@ -189,7 +189,7 @@
               ".validate": "newData.isNumber() && newData.val() >= (data.exists() ? data.val() : 0) && newData.val() <= ((now - newData.parent().child('startedAt').val()) / 1000) + 120"
             },
             "active": {
-              ".validate": "newData.isBoolean() && (newData.val() || newData.parent().child('endedAt').exists())"
+              ".validate": "newData.isBoolean() && (newData.val() === true || newData.parent().child('endedAt').exists())"
             },
             "endedAt": {
               ".validate": "newData.isNumber() && newData.val() >= newData.parent().child('startedAt').val() && newData.val() <= now + 60000"
