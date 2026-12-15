@@ -12,9 +12,8 @@ Loop: Play -> "Pick Teleport" menu: click SUMMER EVENT -> walk to the Forecast /
       -> loaded in ("Vote start" panel, Units button left, minimap bottom-right): press YES
       -> press the Elyssia (Abyssal) card, and once 2000 yen is in hand hover spots and click only
          where the placement dome is BLUE (valid); try spot after spot until one sticks
-      -> right after the first unit is placed: click the yellow F arrow (right edge)
-      -> F opens the Unit Overview panel: press the Upg button of each unit in turn, one click per
-         second, until Victory/Defeat
+      -> after placement, repeat: press 2 five times, then make five random gameplay clicks,
+         until Victory/Defeat (unit upgrades are not attempted)
       -> Next -> click randomly (1/sec) until "Return to Lobby" is visible -> click it
       -> wait for Play -> repeat.
 
@@ -83,15 +82,15 @@ RED_SKIP = 0.025          # skip a hover spot if more than this share of pixels 
 SEARCH_KEYS = ("a", "d")  # strafe left / right to look for open ground when no spot works
 # candidate click spots (fractions of the window): below the vote panel, above the unit bar,
 # clear of the Units button (left), Level info panel (right) and minimap (bottom-right)
-# --- placing on blue ground, F, upgrading ---
+# --- placing on blue ground, then repeating the replacement action sequence ---
 BLUE_MIN = 0.12           # share of blue "range glow" pixels around the cursor needed before a click
                           # (measured on real frames: valid 0.20-0.23, invalid 0.01, plain scenery <= 0.07)
 SCAN_BATCH = 10           # hover at most this many spots per tick so Victory/Defeat is still noticed
-F_SPOT = (0.968, 0.522)   # the yellow "F" arrow on the right edge, used only if text/colour can't find it
-UNITS_BEFORE_UPGRADE = UNIT_LIMIT   # place this many before upgrading (set 1 to start upgrading after the first)
-UPG_INTERVAL = 1.0        # seconds between Upg clicks
-UPG_REPEATS = 3           # extra clicks at the same spot between screenshots (keeps a true 1 s rhythm)
-UPG_ONLY_WHEN_GREEN = False   # True = only click while the button is bright green (affordable)
+F_SPOT = (0.968, 0.522)   # retained for compatibility; the upgrade panel is no longer opened
+UNITS_BEFORE_UPGRADE = UNIT_LIMIT
+ACTION_2_PRESSES = 5      # press the 2 hotkey five times...
+ACTION_RANDOM_CLICKS = 5  # ...then make five random gameplay clicks; repeat until Victory/Defeat
+ACTION_DELAY = 0.12       # short pause between each keypress/click
 SPOTS = [(fx, fy) for fy in (0.42, 0.52, 0.62, 0.72) for fx in (0.18, 0.28, 0.38, 0.48, 0.58, 0.68, 0.76)]
 
 CAP = os.path.join(tempfile.gettempdir(), "rbx_capture.png")
@@ -102,6 +101,8 @@ Hit = namedtuple("Hit", "text t cx cy w h fx fy")  # px coords + 0..1 fractions
 FIREBASE_API_KEY = "AIzaSyC6xP26eUy1FIBZuzOqq8hPqi9UjymB0sg"
 FIREBASE_DATABASE_URL = "https://room-test-98837-default-rtdb.firebaseio.com"
 FIREBASE_AUTH_URL = "https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword"
+FIREBASE_TOKEN_URL = "https://securetoken.googleapis.com/v1/token"
+USAGE_HEARTBEAT_SECONDS = 5
 
 
 def contact_sign_in(username, password):
@@ -143,38 +144,100 @@ def contact_sign_in(username, password):
     return {
         "uid": data["localId"],
         "id_token": data["idToken"],
+        "refresh_token": data["refreshToken"],
+        "expires_in": int(data.get("expiresIn", 3600)),
         "username": username,
     }
 
 
 class UsageTracker:
-    """Records active bot runtime for the signed-in Contact Center account."""
+    """Records active bot runtime and refreshes Firebase auth for long-running sessions."""
     def __init__(self, account):
         self.uid = account["uid"]
         self.id_token = account["id_token"]
+        self.refresh_token = account.get("refresh_token", "")
+        self.token_expires_at = time.monotonic() + int(account.get("expires_in", 3600))
         self.username = account["username"]
         self.session_id = uuid.uuid4().hex
         self.started = time.monotonic()
-        self.lock = threading.Lock()
+        self.lock = threading.RLock()
         self.closed = False
+        self._update_url()
+
+    def _update_url(self):
         query = urllib.parse.urlencode({"auth": self.id_token})
         self.url = (f"{FIREBASE_DATABASE_URL}/botUsage/{self.uid}/sessions/"
                     f"{self.session_id}.json?{query}")
 
-    def _send(self, method, payload):
+    @staticmethod
+    def _http_detail(exc):
+        try:
+            raw = exc.read().decode("utf-8", "replace")
+            try:
+                return json.loads(raw).get("error", raw)
+            except Exception:
+                return raw
+        except Exception:
+            return str(exc)
+
+    def _refresh_auth(self, force=False):
+        # Firebase ID tokens expire after about an hour. Refresh five minutes early.
+        if not self.refresh_token:
+            if force:
+                raise RuntimeError("Firebase did not return a refresh token; sign in again.")
+            return
+        if not force and time.monotonic() < self.token_expires_at - 300:
+            return
+        payload = urllib.parse.urlencode({
+            "grant_type": "refresh_token",
+            "refresh_token": self.refresh_token,
+        }).encode("utf-8")
+        req = urllib.request.Request(
+            FIREBASE_TOKEN_URL + "?key=" + urllib.parse.quote(FIREBASE_API_KEY),
+            data=payload,
+            headers={"Content-Type": "application/x-www-form-urlencoded"},
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=15) as response:
+                data = json.loads(response.read().decode("utf-8"))
+        except urllib.error.HTTPError as exc:
+            raise RuntimeError("Firebase sign-in refresh failed: " + str(self._http_detail(exc))) from exc
+        except Exception as exc:
+            raise RuntimeError("Could not refresh Firebase sign-in: " + str(exc)) from exc
+        self.id_token = data["id_token"]
+        self.refresh_token = data.get("refresh_token", self.refresh_token)
+        self.token_expires_at = time.monotonic() + int(data.get("expires_in", 3600))
+        self._update_url()
+
+    def _send_once(self, method, payload):
         body = json.dumps(payload).encode("utf-8")
         req = urllib.request.Request(
             self.url, data=body,
             headers={"Content-Type": "application/json"},
             method=method,
         )
+        with urllib.request.urlopen(req, timeout=12) as response:
+            raw = response.read().decode("utf-8")
+            return json.loads(raw) if raw else None
+
+    def _send(self, method, payload):
+        self._refresh_auth()
         try:
-            with urllib.request.urlopen(req, timeout=12) as response:
-                raw = response.read().decode("utf-8")
-                return json.loads(raw) if raw else None
+            return self._send_once(method, payload)
         except urllib.error.HTTPError as exc:
-            detail = exc.read().decode("utf-8", "replace")
-            raise RuntimeError("Usage tracking was denied by Firebase: " + detail) from exc
+            detail = self._http_detail(exc)
+            if exc.code in (401, 403) and self.refresh_token:
+                self._refresh_auth(force=True)
+                try:
+                    return self._send_once(method, payload)
+                except urllib.error.HTTPError as retry_exc:
+                    raise RuntimeError(
+                        f"Firebase usage write failed (HTTP {retry_exc.code}): {self._http_detail(retry_exc)}"
+                    ) from retry_exc
+            raise RuntimeError(f"Firebase usage write failed (HTTP {exc.code}): {detail}") from exc
+        except urllib.error.URLError as exc:
+            raise RuntimeError("Could not reach Firebase while recording usage: " + str(exc.reason)) from exc
 
     def start(self):
         self._send("PUT", {
@@ -200,7 +263,6 @@ class UsageTracker:
         with self.lock:
             if self.closed:
                 return
-            self.closed = True
             elapsed = max(0, int(time.monotonic() - self.started))
             self._send("PATCH", {
                 "seconds": elapsed,
@@ -208,6 +270,7 @@ class UsageTracker:
                 "endedAt": {".sv": "timestamp"},
                 "active": False,
             })
+            self.closed = True
 
 
 # ---------------------------------------------------------------- windows ----
@@ -882,14 +945,7 @@ class Bot(threading.Thread):
                 if placing:           # ghost still on the cursor - drop it so F isn't read as a placement
                     pyautogui.press("q")
                     self.sleep(0.2)
-                if not self.f_done:   # right after the first unit is placed: click F
-                    self.press_f(img, hits)
-                    opened = False
-                else:
-                    opened = any(is_upg(h.t) for h in hits)
-                if not opened:
-                    self.click_xy(*self.fxy(fx, fy - 0.03))   # click the unit to open its Upg panel
-                    self.sleep(0.3)
+                # Do not open the Unit Overview or select a unit: the upgrade phase is replaced.
                 return "again"
             self.log("that spot didn't work" + ("" if placing else " (unit got deselected)"))
             if not placing:       # placement mode dropped - press the card again next tick
@@ -903,16 +959,9 @@ class Bot(threading.Thread):
         return "again"
 
     def press_f(self, img, hits):
-        """Click the yellow F arrow on the right edge - once per match."""
-        if img is None:
-            img = grab(self.win)
-            if img is None:
-                return
-        x, y, how = find_f(img, hits)
-        self.log(f"clicking F ({how})")
-        self.click_xy(*self.px(x, y))
+        """The old upgrade-panel shortcut is intentionally disabled."""
         self.f_done = True
-        self.sleep(0.4)
+        self.log("skipping the upgrade panel; starting the key-2 + random-click sequence")
 
     def select_unit(self, hits):
         """Click a placed unit so its Upgrade panel opens."""
@@ -928,32 +977,28 @@ class Bot(threading.Thread):
         self.log(f"clicking a unit to open its panel ({fx:.2f},{fy:.2f})")
         self.click_xy(*self.fxy(fx, fy))
 
-    def upgrade_step(self, img, hits):
-        """Press Upg once per second until Victory/Defeat shows. F opens the Unit Overview panel, which has
-        one Upg button per unit: click them in turn (affordable = green ones first, so a unit at 35000 yen
-        doesn't hog the clicks while the other is at 5000). Each screenshot (OCR) takes longer than a
-        second, so after reading the buttons it clicks them UPG_REPEATS more times at an exact
-        UPG_INTERVAL, then looks again (which also notices Victory/Defeat or the panel closing)."""
-        ups = [h for h in hits if is_upg(h.t)]
-        if not ups:
-            if not find(hits, "max", exact=True) and self.ready("select", 4):
-                self.select_unit(hits)
+    def repeat_action_step(self, img, hits):
+        """Replacement for upgrades: spam 2, then random gameplay clicks, and repeat."""
+        if self.stop_flag.is_set():
             return
-        ups.sort(key=lambda u: (round(u.cy / 40), u.cx))
-        green = [u for u in ups if is_green(img, u)]
-        if UPG_ONLY_WHEN_GREEN and not green:
-            return
-        targets = [self.pt(u) for u in (green or ups)]
-        for _ in range(1 + UPG_REPEATS):
+        if time.time() - self.last_focus > 20:
+            self.focus()
+        for _ in range(ACTION_2_PRESSES):
             if self.stop_flag.is_set():
                 return
-            self.sleep(UPG_INTERVAL - (time.time() - self.last_upg))
-            self.last_upg = time.time()
-            x, y = targets[self.upg_clicks % len(targets)]
-            self.click_xy(x, y)
-            self.upg_clicks += 1
-            if self.upg_clicks % 10 == 1:
-                self.log(f"Upg click #{self.upg_clicks} ({len(targets)} unit button(s), one click per second)")
+            pyautogui.press("2")
+            self.sleep(ACTION_DELAY)
+        for _ in range(ACTION_RANDOM_CLICKS):
+            if self.stop_flag.is_set():
+                return
+            self.random_click()
+            self.sleep(ACTION_DELAY)
+        self.upg_clicks += 1
+        if self.upg_clicks == 1 or self.upg_clicks % 10 == 0:
+            self.log(
+                f"replacement cycle #{self.upg_clicks}: "
+                f"{ACTION_2_PRESSES}x key 2, then {ACTION_RANDOM_CLICKS} random click(s)"
+            )
 
     def try_vote(self, img, hits):
         """Step 1 once loaded in: press YES on the 'Vote start' panel. True once the panel is gone."""
@@ -993,7 +1038,7 @@ class Bot(threading.Thread):
                 self.press_f(img, hits)
                 return
         # 3) press Upg once per second until Victory/Defeat
-        self.upgrade_step(img, hits)
+        self.repeat_action_step(img, hits)
 
     def tick(self):
         t0 = time.time()
@@ -1038,7 +1083,7 @@ class Bot(threading.Thread):
             if self.ready("find", 3):
                 self.click(b, "Find Match")
             return
-        # 6) in game: Yes, then Elyssia on blue ground, F, then Upg every second
+        # 6) in game: Yes, place Elyssia, then repeat key 2 + random clicks (no upgrades).
         if self.phase == "lobby" and find_vote_label(hits):   # e.g. the bot was started mid-queue
             self.log("'Vote start' panel detected - switching to in-game mode")
             self.phase = "ingame"
@@ -1120,6 +1165,7 @@ class App:
         self.q = queue.Queue()
         self.tracker = None
         self.last_usage_heartbeat = 0.0
+        self.usage_heartbeat_inflight = False
         self.username_var = tk.StringVar()
         self.password_var = tk.StringVar()
 
@@ -1220,7 +1266,8 @@ class App:
         self.password_var.set("")
         self.tracker = tracker
         self.last_usage_heartbeat = time.monotonic()
-        self.log(f"Usage tracking started for {username}")
+        self.usage_heartbeat_inflight = False
+        self.log(f"Firebase usage session started for {username}; token refresh is automatic")
         self.bot = Bot(
             self.win, self.mode.get(), self.log,
             lambda fr: setattr(self, "frame", fr),
@@ -1232,11 +1279,18 @@ class App:
         tracker, self.tracker = self.tracker, None
         if tracker:
             def finish():
-                try:
-                    tracker.stop()
-                    self.log(f"Usage session saved for {tracker.username}")
-                except Exception as exc:
-                    self.log(f"Could not save final usage time: {exc}")
+                for attempt in range(3):
+                    try:
+                        tracker.stop()
+                        elapsed = max(0, int(time.monotonic() - tracker.started))
+                        self.log(f"Usage session saved for {tracker.username}: {elapsed}s")
+                        return
+                    except Exception as exc:
+                        if attempt == 2:
+                            self.log(f"Could not save final usage time after 3 attempts: {exc}")
+                        else:
+                            self.log(f"Final usage save failed; retrying: {exc}")
+                            time.sleep(1)
             threading.Thread(target=finish, daemon=False).start()
 
     def stop(self):
@@ -1249,14 +1303,19 @@ class App:
         self.root.destroy()
 
     def poll(self):
-        if self.tracker and time.monotonic() - self.last_usage_heartbeat >= 15:
+        if (self.tracker and not self.usage_heartbeat_inflight
+                and time.monotonic() - self.last_usage_heartbeat >= USAGE_HEARTBEAT_SECONDS):
             tracker = self.tracker
             self.last_usage_heartbeat = time.monotonic()
+            self.usage_heartbeat_inflight = True
             def heartbeat():
                 try:
                     tracker.heartbeat()
                 except Exception as exc:
                     self.log(f"Usage heartbeat failed: {exc}")
+                    self.last_usage_heartbeat = time.monotonic() - USAGE_HEARTBEAT_SECONDS + 2
+                finally:
+                    self.usage_heartbeat_inflight = False
             threading.Thread(target=heartbeat, daemon=True).start()
         if self.bot and not self.bot.is_alive() and self.tracker:
             self.end_usage_session()
