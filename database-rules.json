@@ -154,11 +154,8 @@
       "$uid": {
         ".read": "auth != null && (auth.uid === $uid || auth.uid === root.child('adminUid').val())",
         "$event": {
-          ".write": "auth != null && auth.uid === $uid && root.child('profiles').child($uid).exists() && !data.exists() && newData.exists()",
-          ".validate": "newData.hasChildren(['username','file','createdAt'])",
-          "username": {
-            ".validate": "newData.val() === root.child('profiles').child($uid).child('username').val()"
-          },
+          ".write": "auth != null && auth.uid === $uid && !data.exists() && newData.exists()",
+          ".validate": "newData.hasChildren(['file','createdAt'])",
           "file": {
             ".validate": "newData.val() === 'roblox_summer.py'"
           },
