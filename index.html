@@ -420,23 +420,29 @@
         if (!me) return;
         const button = $("downloadBtn");
         button.disabled = true;
-        $("downloadStatus").textContent = "Recording download…";
+
+        // Start the download immediately during the user's click. A database
+        // permission error must never prevent the file from downloading.
+        const anchor = document.createElement("a");
+        anchor.href = "./roblox_summer.py";
+        anchor.download = "roblox_summer.py";
+        document.body.append(anchor);
+        anchor.click();
+        anchor.remove();
+        $("downloadStatus").textContent = "Download started. Saving your download record…";
+
         try {
           const eventRef = databaseApi.push(databaseApi.ref(db, "downloadEvents/" + me.uid));
           await databaseApi.set(eventRef, {
-            username: me.username,
             file: "roblox_summer.py",
             createdAt: databaseApi.serverTimestamp()
           });
-          const anchor = document.createElement("a");
-          anchor.href = "./roblox_summer.py";
-          anchor.download = "roblox_summer.py";
-          document.body.append(anchor);
-          anchor.click();
-          anchor.remove();
-          $("downloadStatus").textContent = "Download started.";
+          $("downloadStatus").textContent = "Download started and recorded.";
         } catch (error) {
-          $("downloadStatus").textContent = "Could not record or start the download: " + errorMessage(error);
+          const detail = errorMessage(error);
+          $("downloadStatus").textContent =
+            "Your download has started, but Firebase did not record it: " + detail +
+            " If this continues, deploy the latest database-rules.json with: firebase deploy --only database --project room-test-98837";
         } finally {
           button.disabled = false;
         }
