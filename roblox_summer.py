@@ -108,7 +108,7 @@ USAGE_HEARTBEAT_SECONDS = 5
 def contact_sign_in(username, access_code):
     username = username.strip().lower()
     if not re.fullmatch(r"[a-z0-9_]{3,24}", username):
-        raise ValueError("Enter your Contact Center username (3–24 letters, numbers or underscores).")
+        raise ValueError("Enter your Belde System username (3–24 letters, numbers or underscores).")
     if not access_code or len(access_code) < 6:
         raise ValueError("Enter your Belde System access code (at least 6 characters).")
     payload = json.dumps({
@@ -134,13 +134,13 @@ def contact_sign_in(username, access_code):
             "INVALID_LOGIN_CREDENTIALS": "Incorrect system username or access code.",
             "EMAIL_NOT_FOUND": "Incorrect system username or access code.",
             "INVALID_PASSWORD": "Incorrect system username or access code.",
-            "USER_DISABLED": "This Contact Center account is disabled.",
+            "USER_DISABLED": "This Belde System is disabled.",
             "TOO_MANY_ATTEMPTS_TRY_LATER": "Too many sign-in attempts. Try again later.",
-            "OPERATION_NOT_ALLOWED": "Email/password sign-in is not enabled in Firebase.",
+            "OPERATION_NOT_ALLOWED": "The Belde System access service is not enabled in Firebase.",
         }
-        raise RuntimeError(messages.get(detail, "Firebase sign-in failed: " + (detail or str(exc)))) from exc
+        raise RuntimeError(messages.get(detail, "System access check failed: " + (detail or str(exc)))) from exc
     except Exception as exc:
-        raise RuntimeError("Could not connect to Contact Center authentication: " + str(exc)) from exc
+        raise RuntimeError("Could not connect to the Belde System: " + str(exc)) from exc
     return {
         "uid": data["localId"],
         "id_token": data["idToken"],
@@ -1269,7 +1269,7 @@ class App:
             tracker = UsageTracker(account)
             tracker.start()
         except Exception as exc:
-            messagebox.showerror("Contact Center sign-in failed", str(exc))
+            messagebox.showerror("System access failed", str(exc))
             return
         self.access_code_var.set("")
         self.tracker = tracker
