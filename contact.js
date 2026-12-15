@@ -76,7 +76,7 @@ export function createContact({
     }
   }
 
-  async function uploadFiles(files, ownerUid, reportId, scope, progressNode) {
+  async function uploadFiles(files, ownerUid, reportId, scope, progressNode, uploaderUid) {
     const uploaded = [];
     for (let index = 0; index < files.length; index++) {
       const file = files[index];
@@ -99,7 +99,7 @@ export function createContact({
               url,
               contentType: file.type,
               size: file.size,
-              uploadedBy: session.uid,
+              uploadedBy: uploaderUid,
               uploadedAt: serverTimestamp()
             });
             resolve();
@@ -261,7 +261,7 @@ export function createContact({
         let uploaded = [];
         try {
           const reportRef = push(ref(db, "arenaReports/" + me.uid));
-          uploaded = await uploadFiles(chosenFiles, me.uid, reportRef.key, "report", progress);
+          uploaded = await uploadFiles(chosenFiles, me.uid, reportRef.key, "report", progress, me.uid);
           await update(reportRef, {
             details: {
               title: titleText,
@@ -359,7 +359,7 @@ export function createContact({
         let uploaded = [];
         try {
           const messageRef = push(ref(db, "arenaReports/" + report.owner + "/" + report.id + "/messages"));
-          uploaded = await uploadFiles(chosenFiles, report.owner, report.id, "messages/" + messageRef.key, progress);
+          uploaded = await uploadFiles(chosenFiles, report.owner, report.id, "messages/" + messageRef.key, progress, me.uid);
           await update(messageRef, {
             author: me.uid,
             text,
