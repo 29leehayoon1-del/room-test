@@ -358,9 +358,16 @@ def is_sign(t):
 
 
 def sign_fx(hits):
-    """Where (0..1 across the window) the Forecast / Summer Event boards are, from their text."""
-    xs = [h.fx for h in hits if h.fy < 0.8 and is_sign(h.t)]
+    """Where (0..1 across the window) the Forecast / Summer Event boards are, from their text.
+    Ignore the top event-announcement banner: it also contains the words Summer and Event."""
+    xs = [h.fx for h in hits if 0.16 < h.fy < 0.86 and is_sign(h.t)]
     return sum(xs) / len(xs) if xs else None
+
+
+def back_to_lobby_visible(hits):
+    """The glowing Back to Lobby portal sits at spawn and is not the Summer Event board."""
+    joined = " ".join(h.t for h in hits)
+    return "back to lobby" in joined or ("back to" in joined and "lobby" in joined)
 
 
 def find_frame(img):
@@ -393,7 +400,7 @@ def find_frame(img):
         xs, ys = [p[0] for p in pts], [p[1] for p in pts]
         bw, bh = max(xs) - min(xs) + 1, max(ys) - min(ys) + 1
         # a board frame is big, hollow and roughly square-ish
-        if bw >= W * 0.04 and len(pts) / (bw * bh) < 0.35 and 0.5 < bw / bh < 2.5:
+        if bw >= W * 0.04 and bh >= H * 0.10 and len(pts) / (bw * bh) < 0.35 and 0.5 < bw / bh < 2.5:
             centres.append((min(xs) + max(xs)) / 2 / W)
     return sum(centres) / len(centres) if centres else None
 
@@ -1116,10 +1123,15 @@ class Bot(threading.Thread):
         if not self.need_play and self.teleported_at and time.time() - self.teleported_at > 150:
             self.log("still in the lobby 150s after teleporting - pressing Play again")
             self.need_play = True
+        # The central golden Back to Lobby pad can look like a glowing board frame.
+        # Never steer toward it; ignore the frame-colour fallback while its label is visible.
+        back_portal = back_to_lobby_visible(hits)
         fx = sign_fx(hits)
         how = "text"
-        if fx is None:
+        if fx is None and not back_portal:
             fx, how = find_frame(img), "frame colour"
+        if back_portal and fx is None and self.ready("ignore_lobby_pad", 8):
+            self.log("Back to Lobby pad detected at spawn - ignoring it and searching for the Summer Event boards")
         if fx is not None:
             self.miss, self.last_seen = 0, time.time()
             if self.ready("signlog", 6):
@@ -1129,12 +1141,8 @@ class Bot(threading.Thread):
             self.miss += 1
             if time.time() - self.last_seen < 5 and self.miss < LOST_LOOKS:
                 return              # only just lost it - look again before moving (OCR can flicker)
-            # just teleported and never saw the boards: they are far ahead and too small to read - walk at them
-            if (self.teleported_at and self.last_seen < self.teleported_at
-                    and self.blind_tries < BLIND_TRIES and self.ready("blind", 3)):
-                self.blind_tries += 1
-                self.walk_straight(blind=True)
-                return
+            # Never blind-walk from spawn: the camera may face the Back to Lobby portal.
+            # Rotate in place until the actual Forecast / Summer Event board is identified.
             self.search_turn()      # tiny steps until the board is in view
 
     def run(self):
