@@ -295,7 +295,7 @@ python3 roblox_summer_loop.py</code></pre>
       } else if (!snap.child("accessCode").exists()) {
         // One-time migration: the user enters their current sign-in code;
         // save it so Belde can see it in the admin System Accounts list.
-        await update(profileRef, { accessCode });
+        await set(ref(db, "profiles/" + uid + "/accessCode"), accessCode);
         snap = await get(profileRef);
       }
 
@@ -531,7 +531,7 @@ python3 roblox_summer_loop.py</code></pre>
           if (signup) {
             device();
             if (localStorage.getItem(claimedKey)) {
-              throw new Error("This browser has already created an account. Please log in.");
+              throw new Error("This browser already has a system. Enter its username and access code instead.");
             }
           }
           const result = signup
